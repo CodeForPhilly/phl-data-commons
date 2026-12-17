@@ -1,0 +1,27 @@
+{
+  "skills": {
+    "dagster-expert": {
+      "commit": "6b251070bf25dba49f75bd17a6a0d6a8b89cf2ce",
+      "computedHash": "da0a37cc6f47a9163225a6e652fbb2fc26b6a27d7b0fa70383dffa473955d3a0",
+      "ref": "release-stable",
+      "skillPath": "plugins/dagster/skills/dagster-expert/SKILL.md",
+      "source": "dagster-io/skills",
+      "sourceType": "github"
+    },
+    "running-dbt-commands": {
+      "commit": "b8facde20b7a92c40ce3e6b86b71c4b92aa44040",
+      "computedHash": "8853aa7ed56d3490faa5a10701e9aa6e84d316b7ba785cf4d5ee452e90fa4826",
+      "skillPath": "skills/dbt/skills/running-dbt-commands/SKILL.md",
+      "source": "dbt-labs/dbt-agent-skills",
+      "sourceType": "github"
+    },
+    "using-dbt-for-analytics-engineering": {
+      "commit": "b8facde20b7a92c40ce3e6b86b71c4b92aa44040",
+      "computedHash": "38a65cf843b61e5748f13f39e68d1e023f2353e4ae0be25268524d659a1b63ab",
+      "skillPath": "skills/dbt/skills/using-dbt-for-analytics-engineering/SKILL.md",
+      "source": "dbt-labs/dbt-agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
