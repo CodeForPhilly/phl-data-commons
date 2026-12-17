@@ -10,10 +10,17 @@
 
 locals {
   # Browsers (map viewers reading PMTiles, DuckDB-Wasm reading Parquet) read by range request.
+  # Cloud Storage uses response_header both for the response headers a page may read and for the
+  # request headers a preflight allows, so the list carries Range and the conditional-request
+  # headers (If-*) a reader sends to check that a file did not change between two ranged reads; the
+  # Portolan profile's hosting rules ask for all of them (rashid's PTL-LIV-005).
   data_cors = {
-    origin          = ["*"]
-    method          = ["GET", "HEAD"]
-    response_header = ["Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Range"]
+    origin = ["*"]
+    method = ["GET", "HEAD"]
+    response_header = [
+      "Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Range",
+      "If-Match", "If-None-Match", "If-Modified-Since", "If-Unmodified-Since",
+    ]
     max_age_seconds = 3600
   }
 }
