@@ -7,9 +7,10 @@ place name was edited for the test), one was added and one was removed; one stay
 import json
 from pathlib import Path
 
-import duckdb
 import pytest
 from dbt.cli.main import dbtRunner
+
+from phl_data_commons.lib.publish import connect  # installs DuckDB's spatial extension if missing
 
 FIXTURES = Path(__file__).parent / "fixtures"
 DBT_DIR = Path(__file__).resolve().parents[1] / "dbt"
@@ -21,8 +22,7 @@ def write_snapshot(root: Path, name: str) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     rows_file = out.with_suffix(".json")
     rows_file.write_text(json.dumps(snap["rows"]))
-    con = duckdb.connect()
-    con.execute("load spatial")
+    con = connect()
     con.execute(f"""
         copy (select cast(cartodb_id as double) as cartodb_id, cast(ward as integer) as ward,
                      cast(division as integer) as division, precinct, placename, street_address, zip_code,
@@ -42,8 +42,7 @@ def history(tmp_path, monkeypatch):
                               "--profiles-dir", str(DBT_DIR), "--target-path", str(tmp_path / "target"),
                               "--quiet"])
     assert res.success, res.exception
-    con = duckdb.connect()
-    con.execute("load spatial")
+    con = connect()
     con.execute(f"create view h as select * from '{tmp_path}/build/polling_places_history.parquet'")
     return con
 
