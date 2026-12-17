@@ -1,5 +1,5 @@
 -- depends_on: {{ ref('district_year_indicators') }}
--- depends_on: {{ ref('philly_gun_violence_dashboard_rows') }}
+-- depends_on: {{ ref('philly_gun_violence_dashboard_shootings') }}
 -- depends_on: {{ ref('philly_gun_violence_dashboard_stats') }}
 -- Every published model (staging and marts) and every one of its columns has a description, and
 -- every column a built model has is listed in its YAML. The descriptions are what Dagster shows

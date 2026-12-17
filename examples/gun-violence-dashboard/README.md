@@ -19,7 +19,7 @@ loads from its API, so a frontend written for that project could read them witho
 | Table (under `public_safety/` in the bucket) | Mirrors | One row per |
 | --- | --- | --- |
 | `philly_gun_violence_dashboard_stats` | `GET /stats.json` | one row: the whole document, nested lists and structs included |
-| `philly_gun_violence_dashboard_rows` | `GET /shootings/rows/{version}/{year}.ndjson` | person shot (all years in one file, with a `year` column) |
+| `philly_gun_violence_dashboard_shootings` | `GET /shootings/rows/{version}/{year}.ndjson` | person shot (all years in one file, with a `year` column) |
 
 Column descriptions are in each table's `collection.json`. The rows follow that project's
 definitions: officer-involved shootings left out, a Latino victim of any race counted as Hispanic,

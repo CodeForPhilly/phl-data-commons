@@ -24,15 +24,15 @@ async function readTable(id, columns) {
   return { rows: await parquetReadObjects({ file, columns, compressors }), bytes: file.byteLength };
 }
 
-const [statsTable, rowsTable] = await Promise.all([
+const [statsTable, shootingsTable] = await Promise.all([
   readTable("philly_gun_violence_dashboard_stats"),
-  readTable("philly_gun_violence_dashboard_rows", ["year", "date", "fatal", "lon", "lat"]),
+  readTable("philly_gun_violence_dashboard_shootings", ["year", "date", "fatal", "lon", "lat"]),
 ]).catch((err) => {
   $("status").textContent = `Could not load the data (${err.message}).`;
   throw err;
 });
 const stats = statsTable.rows[0];
-const kb = Math.round((statsTable.bytes + rowsTable.bytes) / 1024);
+const kb = Math.round((statsTable.bytes + shootingsTable.bytes) / 1024);
 $("status").textContent = `Read 2 tables (${fmt.format(kb)} KB) from ${base.href}`;
 $("files-link").href = new URL("catalog.json", base).href;
 
@@ -111,7 +111,7 @@ const layer = L.layerGroup().addTo(map);
 
 function drawPoints(year) {
   layer.clearLayers();
-  for (const p of rowsTable.rows) {
+  for (const p of shootingsTable.rows) {
     if ((year !== null && p.year !== year) || p.lat == null) continue;
     L.circleMarker([p.lat, p.lon], {
       radius: 3.5, weight: 0.5, color: "#fff", fillOpacity: 0.8,

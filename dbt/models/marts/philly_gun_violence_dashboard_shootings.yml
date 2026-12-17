@@ -1,7 +1,7 @@
 version: 2
 
 models:
-  - name: philly_gun_violence_dashboard_rows
+  - name: philly_gun_violence_dashboard_shootings
     description: >
       One row per person shot in Philadelphia since 2015, shaped like the shooting rows the
       Philadelphia Gun Violence Dashboard (https://github.com/nickhand/philly-gun-violence-dashboard,

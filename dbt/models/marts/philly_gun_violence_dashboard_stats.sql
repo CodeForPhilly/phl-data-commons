@@ -2,10 +2,10 @@
 -- (github.com/nickhand/philly-gun-violence-dashboard): one row holding the fields of the
 -- document its frontend loads (GET /stats.json), with the same names and nesting, so a frontend
 -- written for that document can read this row without reshaping it. Counted from
--- philly_gun_violence_dashboard_rows. The homicide fields stay null: the Police Department
+-- philly_gun_violence_dashboard_shootings. The homicide fields stay null: the Police Department
 -- publishes homicide totals only on a web page, not as open data.
 with victims as (
-    select *, cast(left(date, 10) as date) as day from {{ ref('philly_gun_violence_dashboard_rows') }}
+    select *, cast(left(date, 10) as date) as day from {{ ref('philly_gun_violence_dashboard_shootings') }}
 ),
 
 bounds as (

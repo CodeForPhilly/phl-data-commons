@@ -12,8 +12,8 @@ attributes:
     # The two documents the Philadelphia Gun Violence Dashboard's frontend loads
     # (github.com/nickhand/philly-gun-violence-dashboard), field for field; see
     # examples/gun-violence-dashboard.
-    - model: philly_gun_violence_dashboard_rows
-      title: "Shooting Rows for the Philadelphia Gun Violence Dashboard"
+    - model: philly_gun_violence_dashboard_shootings
+      title: "Shootings for the Philadelphia Gun Violence Dashboard"
       topic: public_safety
       update_frequency: daily
     - model: philly_gun_violence_dashboard_stats

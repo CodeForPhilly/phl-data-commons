@@ -27,7 +27,7 @@ Runs locally, and is deployed on Google Cloud Run (project `phl-data-commons`, r
   one partition per year).
 - One mart, `district_year_indicators`, counts shootings per council district and year, plus
   polling places, rail stations and kilometres of bike network per district.
-- Two marts back one civic project as it is: `philly_gun_violence_dashboard_rows` and
+- Two marts back one civic project as it is: `philly_gun_violence_dashboard_shootings` and
   `philly_gun_violence_dashboard_stats` carry, field for field, the shooting rows and the
   statistics document that the
   [Philadelphia Gun Violence Dashboard](https://github.com/nickhand/philly-gun-violence-dashboard)

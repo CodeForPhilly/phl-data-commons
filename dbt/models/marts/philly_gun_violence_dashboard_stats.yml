@@ -7,7 +7,7 @@ models:
       (https://github.com/nickhand/philly-gun-violence-dashboard, MIT License) shows on its
       statistics page and category charts, as one row with the fields and nesting of the document
       its frontend loads from GET /stats.json, so a frontend written for that document can read
-      this row as it is. Counted from philly_gun_violence_dashboard_rows, so it follows the same
+      this row as it is. Counted from philly_gun_violence_dashboard_shootings, so it follows the same
       definitions (officer-involved shootings left out). The homicide fields are null: the Police
       Department publishes its homicide totals on a web page, not as open data.
     columns:
