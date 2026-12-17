@@ -1,7 +1,8 @@
-"""Cache-Control on published objects: no-cache for anything replaced in place, a long cache only
-for dated snapshots, and a metadata-only fix for objects published before that."""
+"""Cache-Control on published objects: no-cache on every one, since any path can be replaced (a dated
+snapshot too, on a second change the same day), and a metadata-only fix for objects published
+before that."""
 
-from phl_data_commons.lib.store import IMMUTABLE, NO_CACHE, GcsStore, cache_control
+from phl_data_commons.lib.store import NO_CACHE, GcsStore, cache_control
 
 
 class FakeBlob:
@@ -40,12 +41,11 @@ def gcs() -> GcsStore:
     return s
 
 
-def test_only_dated_snapshots_keep_a_long_cache():
-    for rel in ["boundaries/wards/wards.parquet", "public_safety/shootings/year=2025/shootings.parquet",
+def test_every_path_is_no_cache():
+    for rel in ["boundaries/wards/snapshots/snapshot_date=2026-12-01/wards.parquet", "boundaries/wards/wards.parquet", "public_safety/shootings/year=2025/shootings.parquet",
                 "boundaries/wards/wards.pmtiles", "boundaries/wards/collection.json", "catalog.json",
                 "docs/index.html", "elections_politics/pp_history/pp_history.parquet"]:
         assert cache_control(rel) == NO_CACHE, rel
-    assert cache_control("boundaries/wards/snapshots/snapshot_date=2026-12-01/wards.parquet") == IMMUTABLE
 
 
 def test_every_upload_sets_its_cache_control(tmp_path):
@@ -56,7 +56,7 @@ def test_every_upload_sets_its_cache_control(tmp_path):
     s.put_text("docs/index.html", "<html></html>")
     objs = s.bucket.objects
     assert objs["boundaries/wards/wards.parquet"].cache_control == NO_CACHE
-    assert objs["boundaries/wards/snapshots/snapshot_date=2026-12-01/wards.parquet"].cache_control == IMMUTABLE
+    assert objs["boundaries/wards/snapshots/snapshot_date=2026-12-01/wards.parquet"].cache_control == NO_CACHE
     assert objs["docs/index.html"].cache_control == NO_CACHE
     assert objs["docs/index.html"].content_type == "text/html; charset=utf-8"
 
@@ -89,3 +89,33 @@ def test_publishing_unchanged_rows_corrects_the_header(tmp_path, monkeypatch):
     publish.publish(item(), src, local, now=DAY2)
     assert fixed == ["transportation/stops/stops.parquet"]
 
+
+
+def test_a_snapshot_rewritten_the_same_day_is_no_cache(tmp_path, monkeypatch):
+    """Two changes on one day write the same snapshot path twice; neither copy may be cached."""
+    from datetime import UTC, datetime
+
+    from phl_data_commons.lib import publish
+    from tests.test_publish import build, item
+
+    monkeypatch.setattr(publish.shutil, "which", lambda _: None)
+    s = gcs()
+    s.read_text = lambda rel: None if rel not in s.bucket.objects else s._texts[rel]
+    s._texts = {}
+    put_text = s.put_text
+
+    def keep_text(rel, text):
+        s._texts[rel] = text
+        put_text(rel, text)
+
+    s.put_text = keep_text
+    con = publish.connect()
+    src = tmp_path / "build" / "stops.parquet"
+    snap = "transportation/stops/snapshots/snapshot_date=2026-12-01/stops.parquet"
+    build(con, src, [(1, "a", -75.16)])
+    publish.publish(item(), src, s, now=datetime(2026, 12, 1, 4, 0, tzinfo=UTC))
+    build(con, src, [(1, "a", -75.16), (2, "b", -75.15)])
+    publish.publish(item(), src, s, now=datetime(2026, 12, 1, 16, 0, tzinfo=UTC))
+    blob = s.bucket.objects[snap]
+    assert blob.uploads == 2  # the same object, written twice
+    assert blob.cache_control == NO_CACHE

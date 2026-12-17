@@ -26,19 +26,18 @@ def _type(rel: str) -> str:
     return CONTENT_TYPES.get(Path(rel).suffix, "application/octet-stream")
 
 
-# Cache-Control for each published object. Cloud Storage serves a public object with
+# Cache-Control for every published object. Cloud Storage serves a public object with
 # "public, max-age=3600" unless told otherwise, and caches answer byte-range requests from what
 # they hold: for up to an hour after a file is replaced, a reader of the same URL can get some
-# ranges from the old file and some from the new one. So every object written at a fixed path and
-# later replaced (the current Parquet, a year's file, PMTiles, collection.json, catalog.json, the
-# docs page) is no-cache: a cache must revalidate it on every read. A dated snapshot is written
-# once and never changes, so it keeps a long cache.
+# ranges from the old file and some from the new one. Every path the store writes can be replaced:
+# the current Parquet, a year's file, PMTiles, collection.json, catalog.json and the docs page on
+# each change, and even a dated snapshot, which a second change on the same day rewrites. So every
+# object is no-cache: a cache must revalidate it on every read.
 NO_CACHE = "no-cache"
-IMMUTABLE = "public, max-age=31536000, immutable"
 
 
 def cache_control(rel: str) -> str:
-    return IMMUTABLE if "/snapshots/" in f"/{rel}" else NO_CACHE
+    return NO_CACHE
 
 
 class LocalStore:
