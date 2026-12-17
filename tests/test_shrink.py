@@ -148,8 +148,8 @@ def test_the_blocking_check_also_stops_the_marts_built_from_the_shrunk_table(dat
         yield dg.MaterializeResult(asset_key=sv.STAGING)
         yield dg.MaterializeResult(asset_key="a_mart")
 
-    assets = [dbt_build, published_asset(dg.AssetKey(sv.STAGING), table),
-              published_asset(dg.AssetKey("a_mart"), mart), sv.partitions_never_shrink]
+    assets = [dbt_build, published_asset(dg.AssetKey(sv.STAGING), table, {}),
+              published_asset(dg.AssetKey("a_mart"), mart, {}), sv.partitions_never_shrink]
     result = dg.materialize(assets, raise_on_error=False, instance=instance)
     [check] = [e for e in result.get_asset_check_evaluations() if e.check_name == "partitions_never_shrink"]
     assert not check.passed

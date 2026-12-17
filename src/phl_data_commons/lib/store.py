@@ -19,6 +19,8 @@ CONTENT_TYPES = {
     ".json": "application/json",
     ".pmtiles": "application/vnd.pmtiles",
     ".html": "text/html; charset=utf-8",
+    ".md": "text/markdown; charset=utf-8",
+    ".png": "image/png",
 }
 
 

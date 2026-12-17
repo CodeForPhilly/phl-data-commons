@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from dbt.cli.main import dbtRunner
 
-from phl_data_commons.lib.publish import connect  # installs DuckDB's spatial extension if missing
+from phl_data_commons.lib.publish import _write, connect  # connect installs DuckDB's spatial extension
 
 FIXTURES = Path(__file__).parent / "fixtures"
 DBT_DIR = Path(__file__).resolve().parents[1] / "dbt"
@@ -32,12 +32,7 @@ def write_snapshot(root: Path, name: str) -> None:
     rows_file.unlink()
 
 
-@pytest.fixture
-def history(tmp_path, monkeypatch):
-    monkeypatch.setenv("PDC_DATA_ROOT", str(tmp_path))
-    (tmp_path / "build").mkdir()
-    write_snapshot(tmp_path, "polling_places_snapshot_2026-12-01.json")
-    write_snapshot(tmp_path, "polling_places_snapshot_2026-12-08.json")
+def build_history(tmp_path):
     res = dbtRunner().invoke(["build", "--select", "polling_places_history", "--project-dir", str(DBT_DIR),
                               "--profiles-dir", str(DBT_DIR), "--target-path", str(tmp_path / "target"),
                               "--quiet"])
@@ -45,6 +40,30 @@ def history(tmp_path, monkeypatch):
     con = connect()
     con.execute(f"create view h as select * from '{tmp_path}/build/polling_places_history.parquet'")
     return con
+
+
+@pytest.fixture
+def history(tmp_path, monkeypatch):
+    monkeypatch.setenv("PDC_DATA_ROOT", str(tmp_path))
+    (tmp_path / "build").mkdir()
+    write_snapshot(tmp_path, "polling_places_snapshot_2026-12-01.json")
+    write_snapshot(tmp_path, "polling_places_snapshot_2026-12-08.json")
+    return build_history(tmp_path)
+
+
+def test_the_bbox_column_of_newer_snapshots_starts_no_version(tmp_path, monkeypatch):
+    """A snapshot published as GeoParquet 1.1 has a bbox covering column the older ones lack; the
+    same rows must still hash the same, so the switch starts no new version of any row."""
+    monkeypatch.setenv("PDC_DATA_ROOT", str(tmp_path))
+    (tmp_path / "build").mkdir()
+    write_snapshot(tmp_path, "polling_places_snapshot_2026-12-01.json")
+    snaps = tmp_path / "snapshots" / "polling_places"
+    _write(connect(), snaps / "snapshot_date=2026-12-01" / "polling_places.parquet",
+           snaps / "snapshot_date=2026-12-08" / "polling_places.parquet", spatial=True)
+    h = build_history(tmp_path)
+    assert "bbox" not in [r[0] for r in h.execute("describe h").fetchall()]
+    rows = h.execute("select precinct, valid_from::varchar, valid_to from h order by precinct").fetchall()
+    assert rows == [(p, "2026-12-01", None) for p in ("0101", "0102", "0103")]
 
 
 def test_each_version_has_a_validity_window(history):
