@@ -53,18 +53,22 @@ RUN mkdir -p /opt/dagster/dagster_home
 COPY deploy/dagster.yaml /opt/dagster/dagster_home/dagster.yaml
 COPY deploy/workspace.yaml /opt/dagster/dagster_home/workspace.yaml
 ENV DAGSTER_HOME=/opt/dagster/dagster_home
-# dagster-webserver and dagster-daemon read workspace.yaml from the working directory.
-COPY deploy/workspace.yaml /opt/dagster/workspace.yaml
 
 
+# dagster-webserver and dagster-daemon read workspace.yaml from the working directory. They run in
+# DAGSTER_HOME, not the project root: there pyproject.toml's [tool.dg] section would win, and they
+# would load the code in-process as a location named after the module, which the run launcher's
+# job_name_by_code_location does not know.
 FROM base AS webserver
 LABEL org.opencontainers.image.description="Philly Data Commons: Dagster webserver"
+WORKDIR /opt/dagster/dagster_home
 EXPOSE 3000
 CMD ["dagster-webserver", "--host", "0.0.0.0", "--port", "3000"]
 
 
 FROM base AS daemon
 LABEL org.opencontainers.image.description="Philly Data Commons: Dagster daemon"
+WORKDIR /opt/dagster/dagster_home
 CMD ["dagster-daemon", "run"]
 
 
