@@ -4,10 +4,11 @@
 #
 # The schedules are not set here: the kit's export writes schedules.auto.tfvars.json.
 
-project_id  = "phl-data-commons"
-region      = "us-east4"
-data_bucket = "phl-data-commons"
-public_read = true
+project_id    = "phl-data-commons"
+region        = "us-east4"
+data_bucket   = "phl-data-commons" # the first bucket, kept
+public_bucket = "data.phl.io"      # where the pipeline lands and publishes
+public_read   = true
 
 # Who may open the UI through `gcloud run services proxy`. Personal: keep it out of git.
 ui_members = ["user:<you>@<domain>"]

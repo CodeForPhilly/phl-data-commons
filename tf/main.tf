@@ -57,12 +57,13 @@ module "dagster" {
     }
   }
 
-  # Where the pipeline lands raw rows and publishes (src/phl_data_commons/lib/config.py). The run
-  # worker's working files live in /tmp, which is the Job's memory.
+  # Where the pipeline lands raw rows and publishes (src/phl_data_commons/lib/config.py): both in
+  # the one public bucket, var.public_bucket (data.tf). The run worker's working files live in
+  # /tmp, which is the Job's memory.
   extra_env = {
     PDC_DATA_ROOT  = "/tmp/pdc"
-    PDC_RAW_URL    = "gs://${google_storage_bucket.data.name}/raw"
-    PDC_PUBLIC_URL = "gs://${google_storage_bucket.data.name}"
+    PDC_RAW_URL    = "gs://${google_storage_bucket.public.name}/raw"
+    PDC_PUBLIC_URL = "gs://${google_storage_bucket.public.name}"
   }
 
   run_timeout_seconds = 7200
