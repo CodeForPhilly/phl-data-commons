@@ -47,7 +47,7 @@ Every table goes through three assets:
 | --- | --- | --- |
 | `<publisher>/<table>` | a Dagster asset under `src/phl_data_commons/defs/<publisher>/`, landing rows with dlt | Parquet under `raw/<publisher>/<table>/` |
 | `stg_<publisher>__<table>` | dbt-duckdb, `materialized: external` | GeoParquet under `data/build/` |
-| `published/<id>` | the publish step (`defs/published.py`), for each dbt model whose YAML has `meta.published` | `<public>/<topic>/<id>/`: the current file, dated snapshots, PMTiles, `collection.json` |
+| `published/<id>` | the publish step (`defs/published.py`), for each dbt model whose YAML has `meta.published` | `<public>/<topic>/<id>/`: the current file, dated snapshots, PMTiles, a thumbnail and style, `collection.json`, `README.md`, `AGENTS.md` |
 
 Names start with the publisher (`phila` for the City, `septa`, `indego`), then the table; the
 system a table comes from (ArcGIS, Carto, a JSON feed) is never part of a name. dbt has one
@@ -64,10 +64,30 @@ as dated snapshots:
 <topic>/<id>/snapshots/snapshot_date=<YYYY-MM-DD>/<id>.parquet  each extract that changed (not tables published by year)
 <topic>/<id>/year=<YYYY>/<id>.parquet                      tables published by year: one file per year
 <topic>/<id>/<id>.pmtiles                                  vector tiles (when tippecanoe is installed)
+<topic>/<id>/styles/default.json                           the MapLibre style for the tiles
+<topic>/<id>/thumbnail.png                                 a preview drawn with that style (spatial tables)
 <topic>/<id>/collection.json                               STAC: columns, snapshots, checksums
-catalog.json                                               the root STAC catalog
+<topic>/<id>/README.md, AGENTS.md                          what the table is, for people and for agents
+catalog.json, README.md, AGENTS.md                         the root STAC catalog and its descriptions
 docs/index.html                                            the dbt docs site, one page
 ```
+
+**The catalog follows the [Portolan profile](https://github.com/portolan-sdi/portolan-spec) v0.3.0**,
+checked in CI with [rashid](https://github.com/portolan-sdi/rashid) (and STAC with
+stac-validator; `tests/test_conformance.py`). Everything it needs is generated at publish time from
+what the project already knows: the dbt description and columns, the source page and update
+frequency in `meta.published`, and who produced the data. Each collection lists its producer (the
+publisher, from the staging model's name, `stg_<publisher>__`; see `PUBLISHERS` in
+`lib/publish.py`) and then Philly Data Commons as host, and links its source page (`via`) and the
+terms there (`license`). A table built from several sources (a mart) lists each of them.
+
+Spatial tables are GeoParquet 1.1: the geometry as WKB (as before), and a `bbox` column added after
+the table's own columns, whose per-row-group statistics let a reader skip row groups by extent. Rows
+are Hilbert-ordered. A file published before this is rewritten once in place with the same rows
+(its asset's `pdc:format` says which format it is in) and takes no new snapshot, because its rows did
+not change. Dated snapshots are never rewritten by publishing; the one-time command
+`scripts/rewrite_snapshots_geoparquet_1_1.py` (run by hand, dry run unless `--apply`) rewrites the
+older ones, which the profile's format rules also cover.
 
 A snapshot is written only when the rows change. The change test is an order-independent hash
 of every row, so a source that returns the same rows in another order writes nothing. A second
@@ -104,7 +124,8 @@ objects:
 | `https://storage.googleapis.com/data.phl.io/` | HTTPS: browsers, DuckDB-WASM, PMTiles viewers, anything on a secure page |
 | `http://data.phl.io/` | The bucket's own hostname (a CNAME to `c.storage.googleapis.com`). Plain HTTP only: serving it over HTTPS would need a load balancer, which this project does not run |
 
-Both answer range requests from any origin (CORS allows `GET` and `HEAD` with `Range`), so a
+Both answer range requests from any origin (CORS allows `GET` and `HEAD` with `Range` and the
+conditional-request headers `If-Match`, `If-None-Match`, `If-Modified-Since`, `If-Unmodified-Since`), so a
 reader fetches only the bytes it needs. DuckDB can also list the bucket anonymously as
 `gs://data.phl.io/`. Every link inside the catalog is relative, so `catalog.json` works from
 either address.
@@ -256,6 +277,7 @@ Other commands:
 
 ```bash
 uv run pytest                                      # tests: recorded responses, no calls to the services
+                                                   # (tests/test_conformance.py runs rashid and stac-validator)
 uv run ruff check
 (cd dbt && uv run dbt parse --profiles-dir .)      # after a dbt change, before the tests or dg
 (cd dbt && uv run dbt build --profiles-dir .)      # dbt on its own, after the raw loads
@@ -289,7 +311,8 @@ one Dagster asset that makes its request, shapes the rows a little, and lands th
 4. To publish it, add `meta.published` to the model: `id` (the file and folder name; use the
    Open Data Philly listing's id when there is one), `topic`, `title`, `source_page`,
    `update_frequency`. Then `(cd dbt && uv run dbt parse --profiles-dir .)` and
-   `uv run dg check defs`.
+   `uv run dg check defs`. A new publisher also needs its name and URL in `PUBLISHERS` in
+   `lib/publish.py`: it is named as the producer of every table built from it.
 
 **Another ArcGIS layer or Carto table from the City** is one line: add it to
 `defs/phila/arcgis_layers.yaml` or `defs/phila/carto_tables.yaml`, then steps 3 and 4.
@@ -318,7 +341,7 @@ src/phl_data_commons/
   defs/schedules.py                 the refresh job and nightly_refresh
   components/staged_dbt.py          the dbt component, copying raw rows and snapshots to disk first
   lib/land.py                       the dlt pipeline for a table, and GeoJSON features as rows
-  lib/publish.py                    snapshots, PMTiles, STAC
+  lib/publish.py                    snapshots, PMTiles, STAC, thumbnails, styles, README.md and AGENTS.md
   lib/store.py                      the public folder or bucket the publish step writes to
   lib/docs.py                       the dbt docs page, cleaned of local paths and run metadata
 dbt/
@@ -329,6 +352,7 @@ dbt/
   models/overview.md                the first page of the docs site
   tests/                            the description checks
 scripts/new_collection.py           writes a staging model from a table's landed rows
+scripts/rewrite_snapshots_geoparquet_1_1.py   one-time, by hand: older snapshots to GeoParquet 1.1
 examples/gun-violence-dashboard/    a static page drawn only from published marts
 Containerfile, deploy/              the three images and the Dagster instance for Cloud Run
 cloud_scheduler.py                  the deployment module's schedule kit, unchanged
@@ -388,8 +412,6 @@ module (v0.6.1), following its complete example and an earlier deployment of the
 
   After a change to a schedule, re-export `tf/schedules.auto.tfvars.json` from the code-server
   image (the CI check `check-dagster.yml` fails until it matches), then plan and apply.
-
-Not built yet: thumbnails and map styles, which the ported catalog has.
 
 ## Credits
 
