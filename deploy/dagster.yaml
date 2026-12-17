@@ -1,0 +1,76 @@
+# Dagster instance for the Cloud Run deployment, from the module's complete example
+# (JarvusInnovations/terraform-google-dagster-cloud-run, examples/complete, v0.6.1). Baked into
+# every image as $DAGSTER_HOME/dagster.yaml. Runtime values come from environment variables the
+# module sets on every container and Job.
+#
+# Two lines carry the module's name_prefix (phl-dagster, tf/main.tf): the run-worker Job name and
+# the scheduler's name_prefix. The location key `commons` must match tf/main.tf and
+# deploy/workspace.yaml.
+
+# Runs, event log, schedules and daemon heartbeats in the module's private state bucket, through
+# dagster-gcs-storage (experimental). No concurrency pools and no dynamic partitions with it; the
+# yearly partitions here are static.
+storage:
+  custom:
+    module: dagster_gcs_storage
+    class: GCSDagsterStorage
+    config:
+      bucket:
+        env: DAGSTER_STATE_BUCKET
+      prefix:
+        env: DAGSTER_STATE_PREFIX
+
+# Each run in its own Cloud Run Job execution, so it keeps running after the instance scales to
+# zero.
+run_launcher:
+  module: dagster_contrib_gcp.cloud_run.run_launcher
+  class: CloudRunRunLauncher
+  config:
+    project:
+      env: GCP_PROJECT_ID
+    region:
+      env: GCP_REGION
+    job_name_by_code_location:
+      commons: phl-dagster-run-worker-commons
+    run_timeout: 7200
+
+# Queued runs start while the instance is up. Two at a time: the sources are public services,
+# asked politely.
+run_coordinator:
+  module: dagster.core.run_coordinator
+  class: QueuedRunCoordinator
+  config:
+    max_concurrent_runs: 2
+
+# Schedules fired by Cloud Scheduler through the module's tick Job, not by the daemon. Both
+# schedules ship stopped; the tick pauses a stopped schedule's Cloud Scheduler job.
+scheduler:
+  module: cloud_scheduler
+  class: CloudSchedulerScheduler
+  config:
+    project:
+      env: GCP_PROJECT_ID
+    region:
+      env: GCP_REGION
+    name_prefix: phl-dagster
+
+# Step logs in the module's logs bucket (deleted after 30 days).
+compute_logs:
+  module: dagster_gcp.gcs.compute_log_manager
+  class: GCSComputeLogManager
+  config:
+    bucket:
+      env: DAGSTER_LOGS_BUCKET
+    prefix: compute_logs
+
+retention:
+  schedule:
+    purge_after_days: 90
+  sensor:
+    purge_after_days:
+      skipped: 7
+      failure: 30
+      success: -1
+
+telemetry:
+  enabled: false

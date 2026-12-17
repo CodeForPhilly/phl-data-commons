@@ -1,0 +1,8 @@
+# One code location, `commons`: the code_locations key in tf/main.tf. The module sets
+# CODE_SERVER_HOST_COMMONS (localhost in the on-demand topology).
+load_from:
+  - grpc_server:
+      host:
+        env: CODE_SERVER_HOST_COMMONS
+      port: 3030
+      location_name: commons

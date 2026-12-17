@@ -6,7 +6,7 @@ from phl_data_commons.definitions import defs
 
 
 def test_each_dataset_is_three_assets_with_lineage_and_documented_columns():
-    graph = defs().resolve_asset_graph()
+    graph = defs.resolve_asset_graph()
     keys = {k.to_user_string() for k in graph.get_all_asset_keys()}
     for d in ["council_districts_2024", "shooting_victims", "zoning_descriptions"]:
         assert {f"raw/{d}", f"stg_{d}", f"published/{d}"} <= keys

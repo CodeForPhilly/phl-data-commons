@@ -1,0 +1,14 @@
+.git/
+.venv/
+.agents/
+.claude/
+.dg/
+.github/
+data/
+tf/
+tests/
+dbt/target/
+dbt/logs/
+dbt/.user.yml
+**/__pycache__/
+**/.local_defs_state/

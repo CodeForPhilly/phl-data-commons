@@ -43,7 +43,7 @@ registry_modules = [
 
 [tool.ruff]
 line-length = 120
-extend-exclude = ["dbt", ".agents"]
+extend-exclude = ["dbt", ".agents", "cloud_scheduler.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
