@@ -16,6 +16,7 @@ dev = [
     "dagster-dg-cli==1.13.33",
     "dagster-webserver==1.13.33",
     "pytest>=9.2.0",
+    "responses>=0.26.3",
     "ruff>=0.17.7",
 ]
 
@@ -36,3 +37,10 @@ registry_modules = [
 ]
 
 
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["dbt", ".agents"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
