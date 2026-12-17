@@ -1880,6 +1880,7 @@ dependencies = [
     { name = "dagster-dbt" },
     { name = "dagster-gcp" },
     { name = "dagster-gcs-storage" },
+    { name = "dagster-webserver" },
     { name = "dbt-duckdb" },
     { name = "dlt", extra = ["duckdb", "gs", "parquet"] },
     { name = "google-cloud-scheduler" },
@@ -1889,7 +1890,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "dagster-dg-cli" },
-    { name = "dagster-webserver" },
     { name = "pytest" },
     { name = "responses" },
     { name = "ruff" },
@@ -1902,6 +1902,7 @@ requires-dist = [
     { name = "dagster-dbt", specifier = "==0.29.33" },
     { name = "dagster-gcp", specifier = "==0.29.33" },
     { name = "dagster-gcs-storage", specifier = "==0.1.0" },
+    { name = "dagster-webserver", specifier = "==1.13.33" },
     { name = "dbt-duckdb", specifier = ">=1.12.0" },
     { name = "dlt", extras = ["duckdb", "gs", "parquet"], specifier = ">=1.33.0" },
     { name = "google-cloud-scheduler", specifier = ">=2.21.0" },
@@ -1911,7 +1912,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "dagster-dg-cli", specifier = "==1.13.33" },
-    { name = "dagster-webserver", specifier = "==1.13.33" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "responses", specifier = ">=0.26.3" },
     { name = "ruff", specifier = ">=0.17.7" },

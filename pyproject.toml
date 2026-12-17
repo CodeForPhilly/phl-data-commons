@@ -8,6 +8,7 @@ dependencies = [
     "dagster-dbt==0.29.33",
     "dagster-gcp==0.29.33",
     "dagster-gcs-storage==0.1.0",
+    "dagster-webserver==1.13.33",
     "dbt-duckdb>=1.12.0",
     "dlt[duckdb,gs,parquet]>=1.33.0",
     "google-cloud-scheduler>=2.21.0",
@@ -17,7 +18,6 @@ dependencies = [
 [dependency-groups]
 dev = [
     "dagster-dg-cli==1.13.33",
-    "dagster-webserver==1.13.33",
     "pytest>=9.2.0",
     "responses>=0.26.3",
     "ruff>=0.17.7",
