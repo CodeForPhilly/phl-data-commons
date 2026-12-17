@@ -209,4 +209,5 @@ src/phl_data_commons/defs/.local_defs_state/
 dbt/target/
 dbt/logs/
 dbt/dbt_packages/
+dbt/.user.yml
 !src/phl_data_commons/lib/
