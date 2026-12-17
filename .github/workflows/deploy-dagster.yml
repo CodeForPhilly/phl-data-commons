@@ -1,0 +1,75 @@
+# Deploy on merge, from the public module's complete example (v0.6.1). A push to develop that
+# touches the pipeline or its image calls the module's reusable workflow, which builds the three
+# images at the commit (tagged with its full SHA, reusing any already pushed for it), rolls the
+# service and every labelled Job to them by digest, verifies, and comments on the merged pull
+# request. It never runs tofu and never reads a secret. A schedule change still needs
+# `tofu apply` in tf/ after the merge.
+#
+# Repository variables, from `tofu output` in tf/:
+#   DAGSTER_DEPLOY_WIF_PROVIDER     deploy_workload_identity_provider
+#   DAGSTER_DEPLOY_SERVICE_ACCOUNT  deploy_service_account_email
+#
+# Rollback: run it by hand with `sha` set to the last good commit.
+name: Deploy Dagster
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - src/**
+      - dbt/**
+      - deploy/**
+      - datasets.yaml
+      - Containerfile
+      - pyproject.toml
+      - uv.lock
+      - cloud_scheduler.py
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Full commit SHA on this branch to deploy (to roll back: the last good one). Empty: the branch head."
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+concurrency:
+  group: deploy-dagster
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    uses: JarvusInnovations/terraform-google-dagster-cloud-run/.github/workflows/deploy.yml@v0.6.1
+    with:
+      project: phl-data-commons
+      region: us-east4
+      image_repository: us-east4-docker.pkg.dev/phl-data-commons/dagster
+      name_prefix: phl-dagster
+      containerfile: Containerfile
+      context: .
+      workload_identity_provider: ${{ vars.DAGSTER_DEPLOY_WIF_PROVIDER }}
+      service_account: ${{ vars.DAGSTER_DEPLOY_SERVICE_ACCOUNT }}
+      sha: ${{ inputs.sha }}
+
+  # The service has no sign-in page: it answers only callers with roles/run.invoker. A request
+  # with no credentials must be refused, never answered by Dagster.
+  private:
+    name: Check the service is private
+    needs: deploy
+    if: needs.deploy.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions: {}
+    env:
+      RUN_APP_URL: ${{ needs.deploy.outputs.url }}
+    steps:
+      - name: Probe without credentials
+        run: |
+          set -uo pipefail
+          code=$(curl -sS -o /dev/null --max-time 30 -w '%{http_code}' "${RUN_APP_URL%/}/" 2>/dev/null) || code=000
+          case "$code" in
+            401|403) echo "- ${RUN_APP_URL}: HTTP $code without credentials" | tee -a "$GITHUB_STEP_SUMMARY" ;;
+            *) echo "::error::${RUN_APP_URL} answered HTTP $code without credentials"; exit 1 ;;
+          esac

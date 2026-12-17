@@ -1,0 +1,36 @@
+# Fail when the committed tf/schedules.auto.tfvars.json differs from a fresh export of the
+# definitions, so a schedule change cannot land with a stale map. Builds the code-server image
+# (not pushed); needs no Google credentials.
+name: Check Dagster exports
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    paths:
+      - src/**
+      - dbt/**
+      - deploy/**
+      - datasets.yaml
+      - tf/*.auto.tfvars.json
+      - Containerfile
+      - pyproject.toml
+      - uv.lock
+      - cloud_scheduler.py
+
+permissions:
+  contents: read
+
+jobs:
+  exports:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The same tag as the module in tf/main.tf and the deploy workflow.
+      - uses: JarvusInnovations/terraform-google-dagster-cloud-run/.github/actions/export-check@v0.6.1
+        with:
+          module: phl_data_commons.definitions
+          code_location: commons
+          schedules_file: tf/schedules.auto.tfvars.json
