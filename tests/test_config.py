@@ -19,8 +19,8 @@ def load_script():
 
 def test_all_ported_rows_parse_and_some_are_enabled():
     every = config.load_datasets(enabled_only=False)
-    assert len(every) == 62
-    assert len({d.id for d in every}) == 62
+    assert len(every) == 68  # the 62 ported rows and six boundary sets
+    assert len({d.id for d in every}) == 68
     enabled = config.load_datasets()
     assert {d.source for d in enabled} == {"arcgis", "carto"}
     assert any(d.yearly for d in enabled) and any(d.kind == "table" for d in enabled)
