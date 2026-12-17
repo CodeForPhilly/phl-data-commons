@@ -5,14 +5,14 @@ Shared data pipelines for Philadelphia civic data, run by [Code for Philly](http
 The goal is one place where civic projects can run, watch and share their data jobs:
 
 - a [Dagster](https://dagster.io/) deployment that projects can publish their own pipelines to
-- cloud-native copies of public datasets (GeoParquet, PMTiles) in object storage, versioned, with
+- cloud-native copies of public data (GeoParquet, PMTiles) in object storage, versioned, with
   [STAC](https://stacspec.org/) metadata
-- [dbt](https://www.getdbt.com/) models that clean those datasets and join them into tables a
+- [dbt](https://www.getdbt.com/) models that clean those tables and join them into tables a
   resident, reporter or organizer can use without GIS software
 
-Each dataset should cost a config row, not a pipeline. The work is done by
-[dlt](https://dlthub.com/) (loading), dbt (cleaning, joining and documenting) and Dagster
-(lineage, checks, schedules), each through its standard patterns.
+Each source is one small file of ordinary Dagster code that anyone who has done the Dagster
+tutorial can read and fix. The work is done by [dlt](https://dlthub.com/) (landing rows), dbt
+(cleaning, joining and documenting) and Dagster (lineage, checks, schedules).
 
 ## Status
 
@@ -21,12 +21,14 @@ Runs locally, and is deployed on Google Cloud Run (project `phl-data-commons`, r
 `data.phl.io`, starting at <https://storage.googleapis.com/data.phl.io/catalog.json>
 (see [Where the files are](#where-the-files-are)).
 
-- `datasets.yaml` lists 68 datasets: the 62 ported OpenDataPhilly rows and six boundary sets added
-  for the gun violence dashboard. Fourteen are enabled and run end to end: council districts,
-  political wards, the bike network, SEPTA Regional Rail stations, zoning descriptions (a table
-  with no geometry), polling places (Carto), shooting victims (Carto, one partition per year), and
-  the city limits, ZIP codes, police districts, neighborhoods, elementary school catchments and
-  state House and Senate districts.
+- 23 tables from three publishers load and publish end to end:
+  - **phila**, the City of Philadelphia: 11 ArcGIS layers (council districts, political wards,
+    the bike network, zoning descriptions, city limits, ZIP codes, police districts,
+    neighborhoods, elementary school catchments, state House and Senate districts), 8 Carto tables
+    (polling places, L&I demolitions, imminently dangerous and unsafe buildings, and the four
+    Complaints Against Police tables), and shooting victims (Carto, one partition per year)
+  - **septa**: Regional Rail stations
+  - **indego**: bike share stations
 - One mart, `district_year_indicators`, counts shootings per council district and year, plus
   polling places, rail stations and kilometres of bike network per district.
 - Two marts back one civic project as it is: `philly_gun_violence_dashboard_shootings` and
@@ -35,16 +37,22 @@ Runs locally, and is deployed on Google Cloud Run (project `phl-data-commons`, r
   [Philadelphia Gun Violence Dashboard](https://github.com/nickhand/philly-gun-violence-dashboard)
   frontend loads. [`examples/gun-violence-dashboard/`](examples/gun-violence-dashboard/) is a
   static page that draws them and does no counting of its own.
+- `backlog.yaml` lists 47 more Open Data Philly listings not loaded yet. No code reads it.
 
 ## How it works
 
-Each enabled row of `datasets.yaml` becomes three Dagster assets:
+Every table goes through three assets:
 
 | Asset | Made by | Output |
 | --- | --- | --- |
-| `raw/<id>` | dlt, through one of two reusable sources (`arcgis_layer`, `carto_table`) built on dlt's `rest_api` source | Parquet under `data/raw/<id>/` |
-| `stg_<id>` | dbt-duckdb, `materialized: external` | GeoParquet under `data/build/` |
-| `published/<id>` | the publish step | `<public>/<topic>/<id>/`: the current file, dated snapshots, PMTiles, `collection.json` |
+| `<publisher>/<table>` | a Dagster asset under `src/phl_data_commons/defs/<publisher>/`, landing rows with dlt | Parquet under `raw/<publisher>/<table>/` |
+| `stg_<publisher>__<table>` | dbt-duckdb, `materialized: external` | GeoParquet under `data/build/` |
+| `published/<id>` | the publish step (`defs/published.py`), for each dbt model whose YAML has `meta.published` | `<public>/<topic>/<id>/`: the current file, dated snapshots, PMTiles, `collection.json` |
+
+Names start with the publisher (`phila` for the City, `septa`, `indego`), then the table; the
+system a table comes from (ArcGIS, Carto, a JSON feed) is never part of a name. dbt has one
+source per publisher (`source('phila', 'shooting_victims')`) and one staging model per table.
+Published collection ids and paths keep the names of the Open Data Philly listings.
 
 `<public>` is `data/public/` locally and the bucket `gs://data.phl.io` when deployed.
 
@@ -53,8 +61,8 @@ as dated snapshots:
 
 ```
 <topic>/<id>/<id>.parquet                                  the current data; its URL never changes
-<topic>/<id>/snapshots/snapshot_date=<YYYY-MM-DD>/<id>.parquet  each extract that changed (not yearly datasets)
-<topic>/<id>/year=<YYYY>/<id>.parquet                      yearly datasets: one file per year
+<topic>/<id>/snapshots/snapshot_date=<YYYY-MM-DD>/<id>.parquet  each extract that changed (not tables published by year)
+<topic>/<id>/year=<YYYY>/<id>.parquet                      tables published by year: one file per year
 <topic>/<id>/<id>.pmtiles                                  vector tiles (when tippecanoe is installed)
 <topic>/<id>/collection.json                               STAC: columns, snapshots, checksums
 catalog.json                                               the root STAC catalog
@@ -65,32 +73,26 @@ A snapshot is written only when the rows change. The change test is an order-ind
 of every row, so a source that returns the same rows in another order writes nothing. A second
 change on the same day replaces that day's snapshot.
 
-**Descriptions live in one place: dbt's YAML.** Each staging model's YAML describes every
-column. Dagster shows those descriptions on the assets, and the publish step copies them into
-each `collection.json` (`table:columns`). A dbt test, `assert_columns_described`, fails the build
-if a model or column has no description, or if a built model has a column its YAML does not list.
-Columns still carrying the generator's stub text show up as a warning from
-`assert_no_stub_descriptions` until someone writes what they mean.
+**Descriptions and publishing settings live in one place: dbt's YAML.** Each staging model's
+YAML describes every column, and its `meta.published` says what to publish it as: `id`, `topic`,
+`title`, `source_page`, `update_frequency`. Dagster shows the descriptions on the assets, and the
+publish step copies them into each `collection.json` (`table:columns`). A dbt test,
+`assert_columns_described`, fails the build if a model or column has no description, or if a
+built model has a column its YAML does not list. Columns still carrying the generator's stub
+text ("Not yet documented") show up as a warning from `assert_no_stub_descriptions` until someone
+writes what they mean.
 
-**Checks.** Every dbt test is a Dagster asset check. Each load checks that it landed as many rows
-as the service reports. Each publish checks for rows without a geometry. A yearly dataset's
-staging model has a blocking check that no year shrinks (see [Current and historical
-queries](#current-and-historical-queries)). Published datasets
-whose source states a cadence (daily, weekly and so on) get a Dagster freshness policy.
+**Checks.** Every dbt test is a Dagster asset check. Each publish checks for rows without a
+geometry. The shooting victims staging model has a blocking check that no year shrinks (see
+[Current and historical queries](#current-and-historical-queries)). Published tables whose source
+states a cadence (daily, weekly and so on) get a Dagster freshness policy.
 
-**Change detection.** Two schedules ship turned off:
+**Schedules.** Two, both RUNNING by default in the code:
 
-- `nightly_shooting_victims_years` asks the source for row counts per year. It reloads any year
-  whose count changed, plus the two newest years every `min_days`.
-- `nightly_refresh` asks each service for its last edit time and row count. It loads only the
-  datasets that changed and are at least `min_days` past their last load. Then it rebuilds and
-  republishes everything downstream of them. It also runs, without reloading any source, when
-  something published is behind the code: a mart, dataset, history table or the docs page that
-  was never published, a dbt model whose code version (dbt's checksum of its SQL) differs from
-  the one its last build recorded, or a change to the dbt project's files (YAML descriptions
-  included), which is the docs page's code version. Its run key is the date and a digest of
-  those reasons, so a repeated tick cannot start the same run twice and a failed run is tried
-  again the next day.
+- `nightly_shooting_victims_years` (3:30 am) asks the source for its row count per year and
+  reloads any year never loaded or whose count changed, plus the two newest years once a week.
+- `nightly_refresh` (4:00 am) runs the `refresh` job: every other source, dbt, publishing, the
+  catalog and the docs page. Publishing writes nothing for a file whose rows did not change.
 
 ## Where the files are
 
@@ -139,10 +141,10 @@ The first bucket, `phl-data-commons`, keeps the files as they were on 2026-12-17
 
 ## Current and historical queries
 
-History starts at the first capture: this project knows nothing about a dataset before the
+History starts at the first capture: this project knows nothing about a table before the
 first day it published it.
 
-**Every snapshot dataset** keeps each changed extract as a Hive partition, so DuckDB (or any
+**Every table published with snapshots** keeps each changed extract as a Hive partition, so DuckDB (or any
 Parquet reader) can query today or any past day (DuckDB reads URLs with the `httpfs`
 extension):
 
@@ -159,7 +161,7 @@ where snapshot_date = (select max(snapshot_date) from read_parquet(
       where snapshot_date <= date '2027-01-15');
 ```
 
-**Yearly datasets** (shooting victims, and any row with `mode: yearly`) are logs partitioned by
+**Tables published by year** (shooting victims) are logs partitioned by
 year. A log is its own history, so they keep no dated snapshots, only one file per year:
 
 ```sql
@@ -173,13 +175,13 @@ A year's file is only ever replaced by one with at least as many rows: closed pa
 response from the source (no rows, or far fewer) cannot wipe out a published year, in two ways:
 
 1. **The pipeline refuses it.** The blocking asset check `partitions_never_shrink` on the
-   dataset's staging model compares each year dbt built with the row count `collection.json`
+   staging model `stg_phila__shooting_victims` compares each year dbt built with the row count `collection.json`
    records for that year. If any year has fewer rows, or is missing, the check fails and the
    publish step in that run does not start. The publish step makes the same comparison itself
    before it writes anything, so a run that leaves out the check cannot shrink a year either.
-   `shrink_tolerance` in `src/phl_data_commons/defs/datasets/defs.yaml` is the fraction of a
-   year's published rows a new build may lose; it is `0`, no loss at all. When the publisher
-   really did delete rows, raise it for one run, or fix the source.
+   The check and the publish step allow no loss at all (the `tolerance` argument of
+   `publish.shrinkage`, 0). When the publisher really did delete rows, pass a tolerance for one
+   run (`src/phl_data_commons/defs/phila/shooting_victims.py`), or fix the source.
 2. **The bucket keeps what was replaced.** Object versioning is on in `data.phl.io`: an
    overwritten or deleted file stays as a noncurrent version for 90 days
    (`noncurrent_version_days` in `tf/`), and can be listed with
@@ -189,8 +191,7 @@ When the source revises rows of a past year in place without changing the count,
 file is replaced and the earlier rows are kept only as a noncurrent version for those 90 days;
 tracking those revisions row by row is not built yet.
 
-**Row-level history** is built for one dataset so far: polling places, whose row has
-`history_key: precinct` in `datasets.yaml`. The precinct is the four-digit ward and division
+**Row-level history** is built for one table so far: polling places, keyed on `precinct`. The precinct is the four-digit ward and division
 code the polling place serves (`0101` is ward 1, division 1). It is the City's own identifier for
 an election division, it is unique in every extract, and it changes only when the divisions are
 redrawn, so it follows the same row from one extract to the next. (ArcGIS object ids and Carto's
@@ -218,9 +219,10 @@ where valid_from > date '2027-01-01' and valid_from <= date '2027-02-01'
 order by precinct, valid_from;
 ```
 
-To give another dataset a row-level history, add `history_key: <column>` to its row (the column
-must be unique and stable) and run `uv run python scripts/new_collection.py`, which writes
-`dbt/models/history/<id>_history.sql` (one line, `{{ history('<id>', '<key>') }}`) and its YAML.
+To give another published table a row-level history, pick a column that is unique and stable,
+write `dbt/models/history/<id>_history.sql` as one line, `{{ history('<id>', '<key>') }}`, copy
+`polling_places_history.yml` for its YAML (with `meta.published` and `snapshots: false`), and add
+the collection to the `snapshots` source in `dbt/models/history/_snapshots__sources.yml`.
 
 ## Run it locally
 
@@ -234,7 +236,7 @@ uv sync
 uv run dg dev         # the Dagster UI at http://localhost:3000
 ```
 
-In the UI, materialize everything except `raw/shooting_victims`, then materialize that asset's
+In the UI, materialize everything except `phila/shooting_victims`, then materialize that asset's
 year partitions as a backfill. From the command line instead:
 
 ```bash
@@ -245,8 +247,8 @@ done
 uv run dg launch --job refresh
 ```
 
-The loop fetches every year of the yearly dataset, one run per year. The last command loads the
-other datasets, builds dbt and publishes. Requests go out one page at a time (1,000 rows per page).
+The loop fetches every year of shooting victims, one run per year. The last command loads the
+other tables, builds dbt and publishes. Requests go out one page at a time (1,000 rows per page).
 
 Everything is written under `data/`, which git ignores. To put it elsewhere, set `PDC_DATA_ROOT`.
 
@@ -255,79 +257,78 @@ Other commands:
 ```bash
 uv run pytest                                      # tests: recorded responses, no calls to the services
 uv run ruff check
+(cd dbt && uv run dbt parse --profiles-dir .)      # after a dbt change, before the tests or dg
 (cd dbt && uv run dbt build --profiles-dir .)      # dbt on its own, after the raw loads
 uv run dg check defs
 ```
 
-## Add a dataset
+## Add a source
 
-1. Add a row to `datasets.yaml`, or set `enabled: true` on one of the 54 ported rows that are
-   off:
+A source is one Python file under `src/phl_data_commons/defs/<publisher>/`, named for the table:
+one Dagster asset that makes its request, shapes the rows a little, and lands them with dlt. Copy
+[`defs/indego/stations.py`](src/phl_data_commons/defs/indego/stations.py), the shortest one:
 
-   ```yaml
-   - id: council_districts_2024
-     title: "City Council Districts (2024)"
-     topic: boundaries
-     source: arcgis
-     url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Council_Districts_2024/FeatureServer/0
-     kind: layer
-     update_frequency: "as needed"
-     frequency_source: https://opendataphilly.org/datasets/city-council-districts/
-     min_days: 1
-     enabled: true
-   ```
-
-   A Carto table gives `source: carto` and `table: <name>` instead of `url`. A large dated Carto
-   table adds `mode: yearly` and `date_col: <column>` to get one partition per year.
-
-2. Generate its dbt files from the service's field list:
+1. Give the asset the key `[<publisher>, <table>]` and `group_name=<publisher>`. The publisher is
+   who publishes the data (`phila` for the City); the table is what it is (`stations`), with no
+   publisher prefix and no word for the system it comes from.
+2. Write the request out in the function (URL, headers, parameters) and turn the response into
+   a list or generator of flat dicts. Land them with
+   `pipeline(<publisher>, <table>).run(rows, table_name="rows", write_disposition="replace", loader_file_format="parquet")`;
+   pass `columns=` with dlt types when a column can be empty in every row.
+3. Load it once (`uv run dg launch --assets <publisher>/<table>`), then write its staging model
+   from what landed:
 
    ```bash
-   uv run python scripts/new_collection.py council_districts_2024
+   uv run python scripts/new_collection.py <publisher> <table>
    ```
 
-   That writes `dbt/models/staging/<topic>/stg_<id>.sql`, which is one line
-   (`{{ stage('<id>') }}`), and `stg_<id>.yml`, which lists the columns. It also rewrites
-   `dbt/models/staging/_sources.yml`.
+   That writes `dbt/models/staging/<publisher>/stg_<publisher>__<table>.sql` (one line,
+   `{{ stage('<publisher>', '<table>') }}`) and its YAML, and prints the entry to add to
+   `_<publisher>__sources.yml`. Replace each "Not yet documented" description with what the
+   column means, and use `meta.expr` or `data_type` where a column needs converting.
+4. To publish it, add `meta.published` to the model: `id` (the file and folder name; use the
+   Open Data Philly listing's id when there is one), `topic`, `title`, `source_page`,
+   `update_frequency`. Then `(cd dbt && uv run dbt parse --profiles-dir .)` and
+   `uv run dg check defs`.
 
-3. Replace each "Not yet documented" description in the YAML with what the column means. Add
-   a `data_type` where a column needs a cast.
+**Another ArcGIS layer or Carto table from the City** is one line: add it to
+`defs/phila/arcgis_layers.yaml` or `defs/phila/carto_tables.yaml`, then steps 3 and 4.
+`arcgis.py` and `carto.py` are written as a matched pair: `diff` them to see the only parts a new
+system of the same shape needs (the endpoint, the request parameters, how pages end, where the
+rows sit in the response, the YAML keys); the Dagster code around them is the same text.
 
-| Field | Meaning |
-| --- | --- |
-| `id` | Asset and file name; unique |
-| `title`, `topic` | Display name; folder under `data/public/` |
-| `source` | `arcgis` (a FeatureServer layer `url`) or `carto` (a `table` on the City's Carto SQL API) |
-| `kind` | `layer` (has a geometry) or `table` |
-| `mode`, `date_col`, `first_year` | `yearly`: partition by the year of `date_col`, from `first_year` (default 2015) |
-| `update_frequency`, `frequency_source` | The cadence the publisher states, and the page that states it; also the dataset's terms page |
-| `min_days` | Never reload sooner than this many days after the last load |
-| `history_key` | Optional: a stable key column; adds the row-level history table `<id>_history` |
-| `enabled` | Only enabled rows become assets |
+A table too large to reload whole each night needs loading by year or incrementally first, as
+`defs/phila/shooting_victims.py` does. `backlog.yaml` lists the Open Data Philly listings not
+loaded yet.
 
 ## Layout
 
 ```
-datasets.yaml                       one row per dataset
+backlog.yaml                        Open Data Philly listings not loaded yet (read by no code)
 src/phl_data_commons/
-  lib/sources.py                    arcgis_layer and carto_table (dlt rest_api) and their probes
-  lib/land.py                       dlt pipeline: a dataset (or a year of it) to Parquet
+  definitions.py                    load_from_defs_folder: everything under defs/
+  defs/indego/stations.py           one plain asset: Indego's station feed
+  defs/septa/regional_rail_stations.py   one plain asset: one ArcGIS layer of SEPTA's
+  defs/phila/arcgis.py, arcgis_layers.yaml   the City's ArcGIS layers: one multi-asset over a list
+  defs/phila/carto.py, carto_tables.yaml     the City's Carto tables: the same, for Carto
+  defs/phila/shooting_victims.py    yearly partitions, the shrink check and the years schedule
+  defs/dbt/transform, dbt/history   the dbt project as Dagster assets (dagster-dbt's component)
+  defs/published.py                 published/<id> for each model with meta.published, and the catalog
+  defs/docs.py                      published/docs, the dbt docs page
+  defs/schedules.py                 the refresh job and nightly_refresh
+  components/staged_dbt.py          the dbt component, copying raw rows and snapshots to disk first
+  lib/land.py                       the dlt pipeline for a table, and GeoJSON features as rows
   lib/publish.py                    snapshots, PMTiles, STAC
   lib/store.py                      the public folder or bucket the publish step writes to
   lib/docs.py                       the dbt docs page, cleaned of local paths and run metadata
-  components/dataset_collection.py  turns rows into assets, checks and schedules
-  defs/datasets/defs.yaml           that component's settings (marts to publish, schedule times)
-  components/staged_dbt.py          the dbt component, copying raw rows and snapshots to disk first
-  defs/transform/defs.yaml          the dbt project as Dagster assets, except history models
-  defs/history/defs.yaml            the history models, which run after publishing
 dbt/
   macros/stage.sql                  the body of every staging model
-  models/staging/<topic>/           stg_<id>.sql (one line) and stg_<id>.yml (the columns)
+  models/staging/<publisher>/       stg_<publisher>__<table>.sql and .yml, and the publisher's source
   models/marts/                     joined tables, such as district_year_indicators
   models/history/                   row-level history from snapshots, such as polling_places_history
   models/overview.md                the first page of the docs site
   tests/                            the description checks
-scripts/new_collection.py           generates a dataset's dbt files from the service
+scripts/new_collection.py           writes a staging model from a table's landed rows
 examples/gun-violence-dashboard/    a static page drawn only from published marts
 Containerfile, deploy/              the three images and the Dagster instance for Cloud Run
 cloud_scheduler.py                  the deployment module's schedule kit, unchanged
@@ -350,8 +351,9 @@ module (v0.6.1), following its complete example and an earlier deployment of the
 - Runs land raw rows in `gs://data.phl.io/raw/` and publish to the bucket root; the bucket is
   `public_bucket` in `tf/`, and from it the service and Jobs get `PDC_RAW_URL` and
   `PDC_PUBLIC_URL`. dlt keeps its load records and schema beside the raw rows, and the dbt step
-  rebuilds every dataset (every year of a yearly one) from them, so a new bucket needs the old
-  one's `raw/` copied in too (`gcloud storage rsync -r`). DuckDB
+  rebuilds every table (every year of shooting victims) from them, so a new bucket needs the old
+  one's `raw/` copied in too (`gcloud storage rsync -r`). Rows land under
+  `raw/<publisher>/<table>/`. DuckDB
   cannot read Cloud Storage with Google credentials (only with HMAC keys, which this project does
   not create), so the dbt step first copies the raw rows and snapshots it needs to the run's own
   disk.
@@ -391,12 +393,12 @@ Not built yet: thumbnails and map styles, which the ported catalog has.
 
 ## Credits
 
-`datasets.yaml` is ported from `tools/sources.json` in
+The Open Data Philly listings in `backlog.yaml`, and the first tables loaded here, are ported from `tools/sources.json` in
 [rcheetham/ODP-Portolan](https://github.com/rcheetham/ODP-Portolan), licensed under the
 [Apache License 2.0](https://github.com/rcheetham/ODP-Portolan/blob/main/LICENSE). The
 published layout, version scheme and change detection follow that project's design. The data
-comes from the City of Philadelphia and other publishers under their own terms. Each dataset's
-`frequency_source` page links to them.
+comes from the City of Philadelphia and other publishers under their own terms, linked from
+each published table's source page.
 
 ## License
 

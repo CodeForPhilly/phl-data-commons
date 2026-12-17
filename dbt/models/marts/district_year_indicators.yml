@@ -38,4 +38,4 @@ models:
       - name: unit
         description: Unit of value (people, places, stations or km).
       - name: source_dataset
-        description: The id in datasets.yaml of the dataset the measure is computed from.
+        description: The published collection id of the table the measure is computed from.

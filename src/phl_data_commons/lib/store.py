@@ -2,7 +2,7 @@
 
 Publishing builds each new file on local disk, then puts it here. It reads only small JSON
 (collection.json) back, and archives a version with a copy inside the store (a server-side copy
-in Cloud Storage), so a run never downloads a dataset it is not changing.
+in Cloud Storage), so a run never downloads a file it is not changing.
 
 On Cloud Run the run worker's own service account is used (Application Default Credentials);
 no key is needed.

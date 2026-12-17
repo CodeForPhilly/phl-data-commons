@@ -14,9 +14,9 @@ the lineage graph (the button at the bottom right) showing which tables each one
 
 | Layer | What it holds |
 | --- | --- |
-| __staging__ (`stg_<id>`) | One table per source dataset: the columns its YAML lists, typed and described. Geometries are in longitude and latitude (EPSG:4326). |
-| __marts__ | Tables joined from several datasets, such as counts per City Council district and year. |
-| __history__ (`<id>_history`) | One row per version of each row of a dataset, with `valid_from` and `valid_to`, built from the dated snapshots this project has captured. History starts at the first capture. |
+| __staging__ (`stg_<publisher>__<table>`) | One table per source table: the columns its YAML lists, typed and described. Geometries are in longitude and latitude (EPSG:4326). |
+| __marts__ | Tables joined from several sources, such as counts per City Council district and year. |
+| __history__ (`<id>_history`) | One row per version of each row of a published table, with `valid_from` and `valid_to`, built from the dated snapshots this project has captured. History starts at the first capture. |
 
 ## Where the files are
 
@@ -27,7 +27,7 @@ list of every published table, with its columns, is the STAC catalog at
 
 Each table is a Parquet file at `<topic>/<id>/<id>.parquet`; spatial ones are GeoParquet, and
 most also have vector tiles beside them (`<id>.pmtiles`). Staging tables are published under the
-dataset id, without the `stg_` prefix.
+id of their Open Data Philly listing (for example `bike_network`), not the staging model's name.
 
 ## Query one
 
@@ -40,6 +40,6 @@ where measure = 'shooting_victims'
 order by district_num, year;
 ```
 
-Each dataset's terms are on its source page, linked from the table's description and from its
+Each table's terms are on its source page, linked from the table's description and from its
 `collection.json`.
 {% enddocs %}

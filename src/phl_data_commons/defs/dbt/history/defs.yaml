@@ -1,6 +1,6 @@
 type: phl_data_commons.components.staged_dbt.StagedDbtProjectComponent
 
-# The row-level history models (dbt/models/history). They read a dataset's published snapshots,
+# The row-level history models (dbt/models/history). They read a published collection's snapshots,
 # so they run after published/<id>, in a component of their own: one dbt component holding both
 # would sit on both sides of the publish step.
 attributes:
