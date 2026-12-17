@@ -18,6 +18,7 @@ CONTENT_TYPES = {
     ".parquet": "application/vnd.apache.parquet",
     ".json": "application/json",
     ".pmtiles": "application/vnd.pmtiles",
+    ".html": "text/html; charset=utf-8",
 }
 
 
@@ -34,7 +35,7 @@ class LocalStore:
 
     def read_text(self, rel: str) -> str | None:
         p = self.root / rel
-        return p.read_text() if p.exists() else None
+        return p.read_text(encoding="utf-8") if p.exists() else None
 
     def put_file(self, local: Path, rel: str) -> None:
         dst = self.root / rel
@@ -47,7 +48,7 @@ class LocalStore:
         dst = self.root / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         tmp = dst.with_name(dst.name + ".tmp")
-        tmp.write_text(text)
+        tmp.write_text(text, encoding="utf-8")
         os.replace(tmp, dst)
 
     def get_file(self, rel: str, local: Path) -> None:
@@ -89,7 +90,7 @@ class GcsStore:
 
     def put_text(self, rel: str, text: str) -> None:
         blob = self.bucket.blob(self._key(rel))
-        blob.cache_control = "no-cache"  # the catalog and collections change in place
+        blob.cache_control = "no-cache"  # the catalog, collections and docs page change in place
         blob.upload_from_string(text, content_type=_type(rel))
 
     def get_file(self, rel: str, local: Path) -> None:

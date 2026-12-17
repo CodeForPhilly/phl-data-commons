@@ -109,3 +109,5 @@ def test_catalog_links_every_collection(tmp_path, monkeypatch):
     publish.write_catalog(LocalStore(tmp_path / "public"))
     cat = json.loads((tmp_path / "public" / "catalog.json").read_text())
     assert [link["href"] for link in cat["links"] if link["rel"] == "child"] == ["./transportation/stops/collection.json"]
+    docs = [link for link in cat["links"] if link["rel"] == "describedby"]
+    assert docs == [{"rel": "describedby", "href": "./docs/index.html", "type": "text/html", "title": docs[0]["title"]}]

@@ -36,3 +36,19 @@ def test_the_refresh_schedule_sees_each_dbt_models_code_version():
     versions = dbt_code_versions(defs.get_repository_def(), config.load_datasets(), ["district_year_indicators"])
     assert versions[dg.AssetKey("district_year_indicators")]
     assert versions[dg.AssetKey("stg_council_districts_2024")]
+
+
+def test_the_docs_page_comes_after_every_model_and_the_catalog_and_versions_with_the_project():
+    from phl_data_commons.components.dataset_collection import DOCS_KEY, dbt_code_versions
+    from phl_data_commons.lib import config, docs
+
+    graph = defs.resolve_asset_graph()
+    node = graph.get(DOCS_KEY)
+    assert dg.AssetKey(["published", "catalog"]) in node.parent_keys
+    for model in ["stg_council_districts_2024", "district_year_indicators", "polling_places_history"]:
+        assert dg.AssetKey(model) in node.parent_keys
+    assert node.code_version == docs.project_version(config.DBT_DIR)
+    assert not node.child_keys  # nothing waits on it
+    versions = dbt_code_versions(defs.get_repository_def(), config.load_datasets(), ["district_year_indicators"])
+    assert versions[DOCS_KEY] == node.code_version
+    assert DOCS_KEY in defs.get_job_def("refresh").asset_layer.selected_asset_keys

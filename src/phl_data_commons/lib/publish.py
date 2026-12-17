@@ -322,12 +322,16 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
 
 
 def write_catalog(store, title: str = "Philly Data Commons") -> str:
-    """The root STAC Catalog: a child link to every <topic>/<id>/collection.json in the store."""
+    """The root STAC Catalog: a child link to every <topic>/<id>/collection.json in the store, and a
+    describedby link to the dbt docs page (docs/index.html, written after the catalog in the same
+    run)."""
     children = [c for c in store.list(suffix="/collection.json") if c.count("/") == 2]
     cat = {
         "type": "Catalog", "stac_version": STAC_VERSION, "id": "phl-data-commons", "title": title,
         "description": "Philadelphia civic datasets as GeoParquet and PMTiles, versioned, with column descriptions.",
-        "links": [{"rel": "root", "href": "./catalog.json", "type": "application/json"}]
+        "links": [{"rel": "root", "href": "./catalog.json", "type": "application/json"},
+                  {"rel": "describedby", "href": "./docs/index.html", "type": "text/html",
+                   "title": "dbt docs: every table, its columns and types, its SQL, and lineage"}]
         + [{"rel": "child", "href": f"./{c}", "type": "application/json",
             "title": json.loads(store.read_text(c)).get("title")} for c in children],
     }
