@@ -21,10 +21,12 @@ Runs locally, and is deployed on Google Cloud Run (project `phl-data-commons`, r
 `data.phl.io`, starting at <https://storage.googleapis.com/data.phl.io/catalog.json>
 (see [Where the files are](#where-the-files-are)).
 
-- `datasets.yaml` lists 62 OpenDataPhilly datasets. Seven are enabled and run end to end:
-  council districts, political wards, the bike network, SEPTA Regional Rail stations, zoning
-  descriptions (a table with no geometry), polling places (Carto) and shooting victims (Carto,
-  one partition per year).
+- `datasets.yaml` lists 68 datasets: the 62 ported OpenDataPhilly rows and six boundary sets added
+  for the gun violence dashboard. Fourteen are enabled and run end to end: council districts,
+  political wards, the bike network, SEPTA Regional Rail stations, zoning descriptions (a table
+  with no geometry), polling places (Carto), shooting victims (Carto, one partition per year), and
+  the city limits, ZIP codes, police districts, neighborhoods, elementary school catchments and
+  state House and Senate districts.
 - One mart, `district_year_indicators`, counts shootings per council district and year, plus
   polling places, rail stations and kilometres of bike network per district.
 - Two marts back one civic project as it is: `philly_gun_violence_dashboard_shootings` and
@@ -229,7 +231,7 @@ uv run dg check defs
 
 ## Add a dataset
 
-1. Add a row to `datasets.yaml`, or set `enabled: true` on one of the 55 ported rows that are
+1. Add a row to `datasets.yaml`, or set `enabled: true` on one of the 54 ported rows that are
    off:
 
    ```yaml

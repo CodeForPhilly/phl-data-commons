@@ -100,7 +100,7 @@ datasets:
     update_frequency: "as needed"
     frequency_source: https://opendataphilly.org/datasets/city-limits/
     min_days: 7
-    enabled: false
+    enabled: true
   - id: council_districts_1990
     title: "City Council Districts (1990)"
     topic: boundaries
@@ -638,3 +638,63 @@ datasets:
     frequency_source: https://opendataphilly.org/datasets/zoning-overlays/
     min_days: 7
     enabled: false
+  - id: zip_codes
+    title: "ZIP Codes"
+    topic: boundaries
+    source: arcgis
+    url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Zipcodes_Poly/FeatureServer/0
+    kind: layer
+    update_frequency: "as needed"
+    frequency_source: https://opendataphilly.org/datasets/zip-codes/
+    min_days: 7
+    enabled: true
+  - id: police_districts
+    title: "Police Districts"
+    topic: boundaries
+    source: arcgis
+    url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Boundaries_District/FeatureServer/0
+    kind: layer
+    update_frequency: "as needed"
+    frequency_source: https://opendataphilly.org/datasets/police-districts/
+    min_days: 7
+    enabled: true
+  - id: neighborhoods
+    title: "Neighborhoods (Gun Violence Dashboard)"
+    topic: boundaries
+    source: arcgis
+    url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Gun_Violence_Dashboard_Neighborhoods/FeatureServer/0
+    kind: layer
+    update_frequency: "as needed"
+    frequency_source: https://www.arcgis.com/home/item.html?id=9307cc985b9a41678fe49b0375194e1f
+    min_days: 7
+    enabled: true
+  - id: school_catchments_elementary
+    title: "Elementary School Catchments"
+    topic: boundaries
+    source: arcgis
+    url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/SchoolDist_Catchments_ES/FeatureServer/0
+    kind: layer
+    update_frequency: "as needed"
+    frequency_source: https://www.arcgis.com/home/item.html?id=891775c24b7b40229d1152b7d02c0fd7
+    min_days: 7
+    enabled: true
+  - id: pa_house_districts_2022
+    title: "Pennsylvania House Districts (2022)"
+    topic: boundaries
+    source: arcgis
+    url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/State_House_Rep_2022/FeatureServer/0
+    kind: layer
+    update_frequency: "as needed"
+    frequency_source: https://www.arcgis.com/home/item.html?id=d5685bb756cd40b7881510975425a0b7
+    min_days: 7
+    enabled: true
+  - id: pa_senate_districts_2022
+    title: "Pennsylvania Senate Districts (2022)"
+    topic: boundaries
+    source: arcgis
+    url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/State_Senate_2022/FeatureServer/0
+    kind: layer
+    update_frequency: "as needed"
+    frequency_source: https://www.arcgis.com/home/item.html?id=31f65b2bc9484e03bd62bffb91399f5d
+    min_days: 7
+    enabled: true
