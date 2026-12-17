@@ -24,11 +24,15 @@ DBT_DIR = REPO_ROOT / "dbt"
 NULL_YEAR = "__HIVE_DEFAULT_PARTITION__"  # Hive's name for rows with no date
 FIRST_YEAR = 2015  # default first partition of a yearly dataset; override with first_year
 
+# dbt runs in a subprocess (and from a copy of the project that Dagster keeps), so the data root
+# must be an absolute path in the environment before anything starts it.
+# dbt-duckdb also needs the folder it writes files to (build/) to exist already.
+os.environ["PDC_DATA_ROOT"] = str(Path(os.environ.get("PDC_DATA_ROOT", REPO_ROOT / "data")).resolve())
+(Path(os.environ["PDC_DATA_ROOT"]) / "build").mkdir(parents=True, exist_ok=True)
+
 
 def data_root() -> Path:
-    root = Path(os.environ.get("PDC_DATA_ROOT", REPO_ROOT / "data")).resolve()
-    os.environ.setdefault("PDC_DATA_ROOT", str(root))  # dbt reads it too
-    return root
+    return Path(os.environ.get("PDC_DATA_ROOT", REPO_ROOT / "data")).resolve()
 
 
 def raw_url() -> str:

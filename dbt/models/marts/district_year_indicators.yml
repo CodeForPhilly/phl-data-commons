@@ -8,11 +8,6 @@ models:
       district, year and measure. A point is counted in the district whose polygon contains it;
       a point outside every district (for example a station outside the city) is not counted.
       Join to council_districts_2024 on district_num for the shapes.
-    meta:
-      dataset: district_year_indicators
-      topic: indicators
-      title: "Council District Indicators by Year"
-      update_frequency: "daily"
     data_tests:
       - unique_combination:
           arguments:

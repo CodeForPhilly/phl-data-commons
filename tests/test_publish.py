@@ -85,10 +85,7 @@ def test_yearly_publishes_only_the_years_that_changed(tmp_path, monkeypatch):
     assert res.rows == 3
 
 
-def test_manifest_item_and_catalog(tmp_path, monkeypatch):
-    manifest = {"nodes": {"model.x.stg_stops": {"resource_type": "model", "name": "stg_stops", "description": "D",
-                                                "columns": {"id": {"description": "Id."}}, "meta": {"topic": "t"}}}}
-    assert publish.manifest_item(manifest, "stg_stops") == ("D", {"id": "Id."}, {"topic": "t"})
+def test_catalog_links_every_collection(tmp_path, monkeypatch):
     monkeypatch.setattr(publish.shutil, "which", lambda _: None)
     con = publish.connect()
     src = tmp_path / "build" / "stops.parquet"

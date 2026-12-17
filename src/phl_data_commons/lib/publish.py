@@ -17,7 +17,8 @@ day). A file whose rows hash the same as the current version's is not published 
 is order-independent, so a source that returns the same rows in another order changes nothing.
 
 The collection.json is the record of what is published, so publishing needs no other state.
-Column descriptions come from the dbt manifest: dbt's YAML is the one place they are written.
+Column descriptions come from dbt's YAML (through the Dagster asset metadata), the one place they
+are written.
 """
 
 from __future__ import annotations
@@ -57,7 +58,7 @@ class Item:
     title: str
     topic: str
     description: str
-    columns: dict[str, str]  # column name -> description, from the dbt manifest
+    columns: dict[str, str]  # column name -> description, from dbt (via Dagster metadata)
     source_page: str | None = None
     update_frequency: str | None = None
     spatial: bool = True
@@ -95,12 +96,6 @@ def multihash(path: Path) -> str:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return "1220" + h.hexdigest()
-
-
-def manifest_item(manifest: dict, model: str, **kw) -> tuple[str, dict[str, str], dict]:
-    """A model's description, column descriptions and meta from dbt's manifest.json."""
-    node = next(n for n in manifest["nodes"].values() if n["resource_type"] == "model" and n["name"] == model)
-    return node.get("description", ""), {c: v.get("description", "") for c, v in node["columns"].items()}, node.get("meta", {})
 
 
 def _next_version(today: str, taken: set[str]) -> str:

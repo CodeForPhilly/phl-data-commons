@@ -1,0 +1,17 @@
+"""The whole project loads, and dbt's descriptions reach the Dagster assets (dbt parse only)."""
+
+import dagster as dg
+
+from phl_data_commons.definitions import defs
+
+
+def test_each_dataset_is_three_assets_with_lineage_and_documented_columns():
+    graph = defs().resolve_asset_graph()
+    keys = {k.to_user_string() for k in graph.get_all_asset_keys()}
+    for d in ["council_districts_2024", "shooting_victims", "zoning_descriptions"]:
+        assert {f"raw/{d}", f"stg_{d}", f"published/{d}"} <= keys
+        assert dg.AssetKey(["raw", d]) in graph.get(dg.AssetKey(f"stg_{d}")).parent_keys
+    schema = graph.get(dg.AssetKey("stg_council_districts_2024")).metadata["dagster/column_schema"]
+    assert all(c.description for c in schema.columns)
+    assert graph.get(dg.AssetKey(["raw", "shooting_victims"])).partitions_def is not None
+    assert "published/district_year_indicators" in keys and "published/catalog" in keys

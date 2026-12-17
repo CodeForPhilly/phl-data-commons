@@ -81,6 +81,16 @@ def _raw_asset(d: config.Dataset) -> dg.AssetsDefinition:
     return _load
 
 
+def dbt_docs(context: dg.AssetExecutionContext, model: str) -> tuple[str, dict[str, str]]:
+    """A dbt model's description and column descriptions, as Dagster already holds them: the dbt
+    component puts the YAML's column descriptions into the asset's dagster/column_schema."""
+    node = context.repository_def.asset_graph.get(stg_key(model))
+    schema = node.metadata.get("dagster/column_schema")
+    columns = {c.name: c.description or "" for c in schema.columns} if schema else {}
+    description = (node.description or "").split("\n\n#### Raw SQL")[0].strip()
+    return description, columns
+
+
 def _published_asset(item_id: str, model: str, *, title: str, topic: str, spatial: bool, yearly: bool,
                      source_page: str | None, update_frequency: str | None,
                      freshness: timedelta | None) -> dg.AssetsDefinition:
@@ -98,8 +108,7 @@ def _published_asset(item_id: str, model: str, *, title: str, topic: str, spatia
 
     @dg.multi_asset(name=f"publish_{item_id}", specs=[spec], check_specs=checks)
     def _publish(context: dg.AssetExecutionContext):
-        manifest = json.loads((config.DBT_DIR / "target" / "manifest.json").read_text())
-        description, columns, _ = publish.manifest_item(manifest, model)
+        description, columns = dbt_docs(context, model)
         build = config.build_root() / (model if yearly else f"{model}.parquet")
         item = publish.Item(id=item_id, title=title, topic=topic, description=description, columns=columns,
                             source_page=source_page, update_frequency=update_frequency,
@@ -126,15 +135,25 @@ def _published_asset(item_id: str, model: str, *, title: str, topic: str, spatia
     return _publish
 
 
+class Mart(dg.Model):
+    """A dbt mart to publish like a dataset."""
+
+    model: str
+    title: str
+    topic: str = "indicators"
+    update_frequency: str | None = None
+    spatial: bool = False
+
+
 class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
-    """Assets, checks and the nightly schedule for every enabled row of datasets.yaml.
+    """Assets, checks and the nightly schedules for every enabled row of datasets.yaml.
 
     datasets_file is relative to the project root. marts lists dbt mart models to publish the
-    same way as datasets; their title, topic and update_frequency come from the model's meta.
+    same way as datasets.
     """
 
     datasets_file: str = "datasets.yaml"
-    marts: list[str] = []  # noqa: RUF012 - a pydantic field: each instance gets its own copy
+    marts: list[Mart] = []  # noqa: RUF012 - a pydantic field: each instance gets its own copy
     schedule_cron: str = "0 4 * * *"
     years_cron: str = "30 3 * * *"  # before schedule_cron, so the refresh builds on new years
     schedule_timezone: str = "America/New_York"
@@ -147,15 +166,11 @@ class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
             assets.append(_published_asset(
                 d.id, f"stg_{d.id}", title=d.title, topic=d.topic, spatial=d.spatial, yearly=d.yearly,
                 source_page=d.frequency_source, update_frequency=d.update_frequency, freshness=d.freshness))
-        mart_meta = _mart_meta(self.marts)
         for m in self.marts:
-            meta = mart_meta.get(m, {})
-            freq = meta.get("update_frequency")
             assets.append(_published_asset(
-                m, m, title=meta.get("title", m), topic=meta.get("topic", "indicators"),
-                spatial=bool(meta.get("spatial", False)), yearly=False, source_page=None,
-                update_frequency=freq, freshness=config.FRESHNESS.get(freq or "")))
-        published = [published_key(d.id) for d in datasets] + [published_key(m) for m in self.marts]
+                m.model, m.model, title=m.title, topic=m.topic, spatial=m.spatial, yearly=False, source_page=None,
+                update_frequency=m.update_frequency, freshness=config.FRESHNESS.get(m.update_frequency or "")))
+        published = [published_key(d.id) for d in datasets] + [published_key(m.model) for m in self.marts]
 
         @dg.asset(key=published_key("catalog"), deps=published, group_name="published", kinds={"stac"},
                   description="The root STAC catalog.json, linking every published collection.")
@@ -168,7 +183,7 @@ class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
         refresh = dg.define_asset_job(
             "refresh", selection=dg.AssetSelection.all() - dg.AssetSelection.assets(*[raw_key(d) for d in yearly]),
             description="Everything not partitioned: the unpartitioned loads, dbt, publishing.")
-        marts = list(self.marts)
+        marts = [m.model for m in self.marts]
 
         @dg.schedule(name="nightly_refresh", cron_schedule=self.schedule_cron,
                      execution_timezone=self.schedule_timezone, job=refresh)
@@ -190,14 +205,6 @@ def _years_schedule(d: config.Dataset, job, cron: str, tz: str) -> dg.ScheduleDe
         return plan_years(ctx.instance, d, ctx.scheduled_execution_time)
 
     return _years
-
-
-def _mart_meta(marts: list[str]) -> dict[str, dict]:
-    path = config.DBT_DIR / "target" / "manifest.json"
-    if not marts or not path.exists():
-        return {}
-    nodes = json.loads(path.read_text())["nodes"].values()
-    return {n["name"]: n.get("meta", {}) for n in nodes if n["resource_type"] == "model" and n["name"] in marts}
 
 
 # --- deciding what is due ---------------------------------------------------------------------
