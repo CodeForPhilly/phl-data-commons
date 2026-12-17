@@ -5,7 +5,8 @@
   stg_<publisher>__<table> reads raw/<publisher>/<table>/, a history model <id>_history reads the
   published snapshots of <id>
 - a model whose YAML has meta.published carries it as the asset metadata pdc/published, with its
-  description and column descriptions; defs/published.py makes the published files from it
+  description, column descriptions and the staging models it is built from; defs/published.py
+  makes the published files from it
 """
 
 import dagster as dg
@@ -15,6 +16,19 @@ from dagster_dbt import DbtCliResource, DbtProjectComponent
 from phl_data_commons.lib.land import stage_raw, stage_snapshots
 
 PUBLISHED = "pdc/published"
+
+
+def staging_ancestors(manifest, unique_id) -> list[str]:
+    """The staging models a model is built from, directly or through other models. Each published
+    asset depends on them too, so a blocking check on a staging model (partitions_never_shrink)
+    also stops publishing every table built from it in the same run."""
+    seen, todo = set(), [unique_id]
+    while todo:
+        for parent in manifest["nodes"].get(todo.pop(), {}).get("depends_on", {}).get("nodes", []):
+            if parent.startswith("model.") and parent not in seen:
+                seen.add(parent)
+                todo.append(parent)
+    return sorted(manifest["nodes"][m]["name"] for m in seen if manifest["nodes"][m]["name"].startswith("stg_"))
 
 
 class StagedDbtProjectComponent(DbtProjectComponent):
@@ -37,7 +51,7 @@ class StagedDbtProjectComponent(DbtProjectComponent):
         by_year = (node["config"].get("options") or {}).get("partition_by") == "year"
         return spec.merge_attributes(metadata={PUBLISHED: dg.MetadataValue.json({
             **published, "model": node["name"], "description": node["description"].strip(), "columns": columns,
-            "by_year": by_year, "geometry": "geometry" in columns})})
+            "by_year": by_year, "geometry": "geometry" in columns, "staging": staging_ancestors(manifest, unique_id)})})
 
     def execute(self, context: dg.AssetExecutionContext, dbt: DbtCliResource):
         names = [k.path[-1] for k in context.selected_asset_keys]

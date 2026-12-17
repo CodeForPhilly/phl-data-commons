@@ -109,3 +109,41 @@ def test_the_blocking_check_stops_the_publish_step_in_the_same_run(data_root, mo
     assert published == []
     doc = json.loads(store.read_text("public_safety/shooting_victims/collection.json"))
     assert doc["assets"]["shooting_victims-2024"]["table:row_count"] == 2
+
+
+def test_the_blocking_check_also_stops_the_marts_built_from_the_shrunk_table(data_root, monkeypatch):
+    """Only some years loaded: dbt builds the staging model and a mart from fewer rows. The check
+    fails, and neither the table nor the mart is published: both stay byte for byte as they were."""
+    from phl_data_commons.defs.published import published_asset
+
+    monkeypatch.setattr(publish.shutil, "which", lambda _: None)
+    monkeypatch.setenv("PDC_PUBLIC_URL", str(data_root / "public"))
+    store, con = LocalStore(data_root / "public"), publish.connect()
+    common = {"source_page": None, "update_frequency": None, "geometry": True, "snapshots": None, "columns": {},
+              "description": "d", "staging": [sv.STAGING]}
+    table = {**common, "id": "shooting_victims", "topic": "public_safety", "title": "T", "model": sv.STAGING,
+             "by_year": True}
+    mart = {**common, "id": "a_mart", "topic": "indicators", "title": "M", "model": "a_mart", "by_year": False}
+    publish.publish(publish.Item(id="shooting_victims", title="T", topic="public_safety", description="d",
+                                 columns={}, yearly=True),
+                    yearly(data_root, monkeypatch, {"2024": [A, B], "2025": [C]}), store, now=DAY1)
+    build(con, data_root / "mart.parquet", [A, B, C])
+    publish.publish(publish.Item(id="a_mart", title="M", topic="indicators", description="d", columns={}),
+                    data_root / "mart.parquet", store, now=DAY1)
+    before = published_state(data_root / "public")
+
+    # One step builds both, as dbt build does: the mart is built before the check can run.
+    @dg.multi_asset(specs=[dg.AssetSpec(sv.STAGING), dg.AssetSpec("a_mart", deps=[sv.STAGING])])
+    def dbt_build():  # 2025 not loaded yet: the staging build has 2024 only, and the mart follows it
+        publish.shutil.rmtree(config.build_root() / sv.STAGING, ignore_errors=True)
+        build(con, config.build_root() / sv.STAGING / "year=2024" / "data_0.parquet", [A, B])
+        build(con, config.build_root() / "a_mart.parquet", [A, B])
+        yield dg.MaterializeResult(asset_key=sv.STAGING)
+        yield dg.MaterializeResult(asset_key="a_mart")
+
+    assets = [dbt_build, published_asset(dg.AssetKey(sv.STAGING), table),
+              published_asset(dg.AssetKey("a_mart"), mart), sv.partitions_never_shrink]
+    result = dg.materialize(assets, raise_on_error=False)
+    [check] = [e for e in result.get_asset_check_evaluations() if e.check_name == "partitions_never_shrink"]
+    assert not check.passed
+    assert published_state(data_root / "public") == before

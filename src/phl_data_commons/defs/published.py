@@ -3,8 +3,9 @@ published/<id>, which versions the model's file into <public>/<topic>/<id>/ with
 collection.json; and published/catalog, the root catalog.json over all of them.
 
 What to publish, and its id, topic and title, live in the model's YAML beside its column
-descriptions (see components/staged_dbt.py). Publishing a file whose rows did not change writes
-nothing.
+descriptions (see components/staged_dbt.py). Each published asset also depends on the staging
+models its model is built from, so the blocking check on stg_phila__shooting_victims stops the
+marts built from it too. Publishing a file whose rows did not change writes nothing.
 """
 
 import json
@@ -22,7 +23,7 @@ def published_asset(model: dg.AssetKey, p: dict) -> dg.AssetsDefinition:
     key = dg.AssetKey(["published", p["id"]])
     freshness = config.FRESHNESS.get((p.get("update_frequency") or "").strip().lower())
     spec = dg.AssetSpec(
-        key, deps=[model], group_name="published", tags={"topic": p["topic"]},
+        key, deps=[model, *(dg.AssetKey(m) for m in p["staging"] if m != model.path[-1])], group_name="published", tags={"topic": p["topic"]},
         kinds={"parquet", "stac"} | ({"geoparquet", "pmtiles"} if p["geometry"] else set()),
         description=f"{p['title']}: the published, versioned files and their STAC collection.json.",
         freshness_policy=dg.FreshnessPolicy.time_window(fail_window=freshness) if freshness else None,

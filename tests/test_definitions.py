@@ -56,6 +56,10 @@ def test_shooting_victims_publishes_by_year_behind_a_blocking_check():
     assert p["by_year"] and p["model"] == "stg_phila__shooting_victims" and p["geometry"]
     spec = GRAPH.get_check_spec(dg.AssetCheckKey(dg.AssetKey("stg_phila__shooting_victims"), "partitions_never_shrink"))
     assert spec.blocking
+    for mart in ["public_safety/philly_gun_violence_dashboard_shootings", "public_safety/philly_gun_violence_dashboard_stats",
+                 "indicators/district_year_indicators"]:  # so the blocking check stops them too
+        key = dg.AssetKey(["published", mart.split("/")[1]])
+        assert dg.AssetKey("stg_phila__shooting_victims") in GRAPH.get(key).parent_keys
     assert not published()["public_safety/ppd_complaints"]["geometry"]
     assert published()["elections_politics/polling_places_history"]["snapshots"] is False
 
