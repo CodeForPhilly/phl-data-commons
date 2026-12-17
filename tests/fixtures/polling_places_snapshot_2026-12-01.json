@@ -1,0 +1,44 @@
+{
+ "snapshot_date": "2026-12-01",
+ "rows": [
+  {
+   "cartodb_id": 1.0,
+   "ward": 1,
+   "division": 1,
+   "precinct": "0101",
+   "placename": "SOUTH PHILA OLDER ADULT CENTER",
+   "street_address": "1430 E PASSYUNK AVE",
+   "zip_code": "19147",
+   "accessibility_code": "F",
+   "parking_code": "L",
+   "objectid": 1.0,
+   "geometry_wkt": "POINT (-75.162339 39.931766)"
+  },
+  {
+   "cartodb_id": 2.0,
+   "ward": 1,
+   "division": 2,
+   "precinct": "0102",
+   "placename": "EAST PASSYUNK COMMUNITY CENTER",
+   "street_address": "1025-33 MIFFLIN ST",
+   "zip_code": "19148",
+   "accessibility_code": "F",
+   "parking_code": "N",
+   "objectid": 2.0,
+   "geometry_wkt": "POINT (-75.163557 39.926797)"
+  },
+  {
+   "cartodb_id": 3.0,
+   "ward": 1,
+   "division": 3,
+   "precinct": "0103",
+   "placename": "SOUTH PHILA OLDER ADULT CENTER",
+   "street_address": "1430 E PASSYUNK AVE",
+   "zip_code": "19147",
+   "accessibility_code": "F",
+   "parking_code": "L",
+   "objectid": 3.0,
+   "geometry_wkt": "POINT (-75.162339 39.931766)"
+  }
+ ]
+}
