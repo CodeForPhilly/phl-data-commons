@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    name: Lint, tests, dbt parse, Dagster definitions
+    runs-on: ubuntu-latest
+    env:
+      PDC_DATA_ROOT: ${{ github.workspace }}/data
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: .tool-versions
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check
+
+      - name: Tests (recorded fixtures, no network)
+        run: uv run pytest -q
+
+      - name: Parse the dbt project
+        working-directory: dbt
+        run: uv run dbt parse --profiles-dir .
+
+      - name: Load the Dagster definitions
+        run: uv run dg check defs
