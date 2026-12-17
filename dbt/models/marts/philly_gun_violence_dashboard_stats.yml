@@ -2,6 +2,8 @@ version: 2
 
 models:
   - name: philly_gun_violence_dashboard_stats
+    meta:
+      published: {id: philly_gun_violence_dashboard_stats, topic: public_safety, title: "Statistics for the Philadelphia Gun Violence Dashboard", update_frequency: daily}
     description: >
       The statistics the Philadelphia Gun Violence Dashboard
       (https://github.com/nickhand/philly-gun-violence-dashboard, MIT License) shows on its

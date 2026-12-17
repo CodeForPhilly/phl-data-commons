@@ -1,0 +1,37 @@
+version: 2
+models:
+- name: stg_phila__polling_places
+  description: 'Polling Places, as the City publishes it, with types cast and the shape as a geometry.
+    Source page: https://opendataphilly.org/datasets/polling-places/'
+  meta:
+    published:
+      id: polling_places
+      topic: elections_politics
+      title: Polling Places
+      source_page: https://opendataphilly.org/datasets/polling-places/
+      update_frequency: continuously updated
+  columns:
+  - name: cartodb_id
+    description: 'Not yet documented: the source field cartodb_id (number).'
+  - name: ward
+    description: Political ward number (1 to 66) the polling place serves.
+    data_type: integer
+  - name: division
+    description: Division number within the ward that the polling place serves.
+    data_type: integer
+  - name: precinct
+    description: Ward and division together as a four-digit code (two digits each).
+  - name: placename
+    description: Name of the building used as the polling place.
+  - name: street_address
+    description: Street address of the polling place.
+  - name: zip_code
+    description: ZIP code of the polling place.
+  - name: accessibility_code
+    description: 'Not yet documented: the source field accessibility_code (string).'
+  - name: parking_code
+    description: 'Not yet documented: the source field parking_code (string).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (number).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

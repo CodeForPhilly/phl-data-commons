@@ -1,0 +1,72 @@
+version: 2
+models:
+- name: stg_phila__shooting_victims
+  description: 'Shooting Victims, as the City publishes it, with types cast and the shape as a geometry.
+    Source page: https://opendataphilly.org/datasets/shooting-victims/'
+  meta:
+    published:
+      id: shooting_victims
+      topic: public_safety
+      title: Shooting Victims
+      source_page: https://opendataphilly.org/datasets/shooting-victims/
+      update_frequency: not stated
+  config:
+    options:
+      partition_by: year
+      overwrite: true
+  columns:
+  - name: cartodb_id
+    description: 'Not yet documented: the source field cartodb_id (number).'
+  - name: source_year
+    description: Year of the shooting as the source records it in its own year field, as text.
+    meta:
+      expr: '"year"'
+  - name: dist
+    description: 'Not yet documented: the source field dist (string).'
+  - name: dc_key
+    description: 'Not yet documented: the source field dc_key (number).'
+  - name: code
+    description: 'Not yet documented: the source field code (string).'
+  - name: date_
+    description: Date of the shooting as the source writes it (YYYY-MM-DD text).
+    meta:
+      expr: '"datex"'
+  - name: time
+    description: 'Not yet documented: the source field time (string).'
+  - name: race
+    description: 'Not yet documented: the source field race (string).'
+  - name: sex
+    description: 'Not yet documented: the source field sex (string).'
+  - name: latino
+    description: 'Not yet documented: the source field latino (string).'
+  - name: age
+    description: Age of the victim in years.
+  - name: wound
+    description: 'Not yet documented: the source field wound (string).'
+  - name: inside
+    description: 'Not yet documented: the source field inside (string).'
+  - name: outside
+    description: 'Not yet documented: the source field outside (string).'
+  - name: fatal
+    description: '"1" when the victim died, "0" when not; null when the source does not say.'
+  - name: officer_involved
+    description: 'Not yet documented: the source field officer_involved (string).'
+  - name: offender_injured
+    description: 'Not yet documented: the source field offender_injured (string).'
+  - name: offender_deceased
+    description: 'Not yet documented: the source field offender_deceased (string).'
+  - name: location
+    description: Block-level address of the shooting.
+  - name: point_x
+    description: 'Not yet documented: the source field point_x (number).'
+  - name: point_y
+    description: 'Not yet documented: the source field point_y (number).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (number).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).
+  - name: year
+    description: Year of date_, as text; null when the row has no date. The published file is split into
+      one Hive partition per value.
+    meta:
+      expr: left(cast("datex" as varchar), 4)

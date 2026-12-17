@@ -2,6 +2,8 @@ version: 2
 
 models:
   - name: district_year_indicators
+    meta:
+      published: {id: district_year_indicators, topic: indicators, title: "Council District Indicators by Year", update_frequency: daily}
     description: >
       Counts by City Council district (2024 boundaries): shooting victims per year, and today's
       polling places, SEPTA Regional Rail stations and kilometres of bike network. One row per

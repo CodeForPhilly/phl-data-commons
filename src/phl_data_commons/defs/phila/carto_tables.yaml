@@ -1,0 +1,18 @@
+# Tables the City publishes on its Carto SQL API (the phl account).
+#
+#   table     the table's name in Carto
+#   name      our name for it, when it differs: the asset phila/<name>, rows under raw/phila/<name>/
+#   columns   the SELECT list (all columns when left out)
+#   where     a SQL filter (all rows when left out)
+#
+# Large tables need loading by year first (see shooting_victims.py); those wait in backlog.yaml.
+sql_api: https://phl.carto.com/api/v2/sql
+tables:
+  - {table: polling_places}
+  - {table: demolitions, name: li_demolitions}
+  - {table: imm_dang, name: li_imm_dang}
+  - {table: unsafe, name: li_unsafe}
+  - {table: ppd_complainant_demographics}
+  - {table: ppd_complaint_disciplines}
+  - {table: ppd_complaints}
+  - {table: ppd_complaints_history}

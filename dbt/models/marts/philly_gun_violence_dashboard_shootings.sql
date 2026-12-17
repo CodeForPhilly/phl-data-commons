@@ -8,7 +8,7 @@ with victims as (
     select
         *,
         cast(date_ as date) + cast(coalesce(nullif("time", '<Null>'), '00:00:00') as time) as incident_at
-    from {{ ref('stg_shooting_victims') }}
+    from {{ ref('stg_phila__shooting_victims') }}
     where officer_involved = 'N'
       and date_ is not null
 ),
@@ -22,28 +22,28 @@ dated as (
 located as (
     select d.cartodb_id, case when ST_Within(d.geometry, l.geometry) then d.geometry end as geometry
     from dated as d
-    cross join (select ST_Union_Agg(geometry) as geometry from {{ ref('stg_city_limits') }}) as l
+    cross join (select ST_Union_Agg(geometry) as geometry from {{ ref('stg_phila__city_limits') }}) as l
 ),
 
 -- Every area layer the dashboard's map can draw, as (layer, area name, polygon).
 areas as (
     select 'council_district' as layer, cast(district_num as varchar) as area, geometry
-    from {{ ref('stg_council_districts_2024') }}
+    from {{ ref('stg_phila__council_districts_2024') }}
     union all
     select 'police_district', cast(cast(dist_numc as integer) as varchar), geometry
-    from {{ ref('stg_police_districts') }}
+    from {{ ref('stg_phila__police_districts') }}
     union all
-    select 'zip_code', code, geometry from {{ ref('stg_zip_codes') }}
+    select 'zip_code', code, geometry from {{ ref('stg_phila__zip_codes') }}
     union all
-    select 'neighborhood', neighborhood, geometry from {{ ref('stg_neighborhoods') }}
+    select 'neighborhood', neighborhood, geometry from {{ ref('stg_phila__neighborhoods') }}
     union all
-    select 'school_name', es_name, geometry from {{ ref('stg_school_catchments_elementary') }}
+    select 'school_name', es_name, geometry from {{ ref('stg_phila__school_catchments_elementary') }}
     union all
     select 'house_district', cast(cast(district as integer) as varchar), geometry
-    from {{ ref('stg_pa_house_districts_2022') }}
+    from {{ ref('stg_phila__pa_house_districts_2022') }}
     union all
     select 'senate_district', cast(cast(district as integer) as varchar), geometry
-    from {{ ref('stg_pa_senate_districts_2022') }}
+    from {{ ref('stg_phila__pa_senate_districts_2022') }}
 ),
 
 -- The area of each layer that contains each point. A point on a shared boundary can fall in two

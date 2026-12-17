@@ -1,0 +1,34 @@
+version: 2
+models:
+- name: stg_phila__school_catchments_elementary
+  description: 'School District of Philadelphia elementary school catchment areas, as the City publishes
+    them; only the school''s id and name are kept. Source page: https://www.arcgis.com/home/item.html?id=891775c24b7b40229d1152b7d02c0fd7
+
+    '
+  meta:
+    published:
+      id: school_catchments_elementary
+      topic: boundaries
+      title: Elementary School Catchments
+      source_page: https://www.arcgis.com/home/item.html?id=891775c24b7b40229d1152b7d02c0fd7
+      update_frequency: as needed
+  columns:
+  - name: objectid
+    description: Row id the City's ArcGIS layer assigns; not stable across republishing.
+  - name: es_id
+    description: The School District's id for the elementary school.
+  - name: es_name
+    description: Name of the elementary school whose catchment this is, as the School District writes
+      it ("Jenks, Abram").
+  - name: shape__area
+    description: Area that ArcGIS Online computes for the polygon, in square metres of Web Mercator (inflated
+      at this latitude; do not use as a true area).
+    meta:
+      expr: '"shape_area"'
+  - name: shape__length
+    description: Perimeter that ArcGIS Online computes for the polygon, in metres of Web Mercator (inflated
+      at this latitude).
+    meta:
+      expr: '"shape_length"'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

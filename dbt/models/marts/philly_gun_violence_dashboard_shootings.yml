@@ -2,6 +2,8 @@ version: 2
 
 models:
   - name: philly_gun_violence_dashboard_shootings
+    meta:
+      published: {id: philly_gun_violence_dashboard_shootings, topic: public_safety, title: "Shootings for the Philadelphia Gun Violence Dashboard", update_frequency: daily}
     description: >
       One row per person shot in Philadelphia since 2015, shaped like the shooting rows the
       Philadelphia Gun Violence Dashboard (https://github.com/nickhand/philly-gun-violence-dashboard,

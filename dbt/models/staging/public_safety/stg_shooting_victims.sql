@@ -1,1 +1,0 @@
-{{ stage('shooting_victims') }}

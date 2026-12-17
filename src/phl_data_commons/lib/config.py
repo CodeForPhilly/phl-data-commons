@@ -1,4 +1,4 @@
-"""The dataset list (datasets.yaml) and where files go.
+"""Where files go.
 
 Every path is a URL-like root so the same code runs on a laptop (a local folder) and in the
 deployment (a bucket, gs://...).
@@ -15,18 +15,13 @@ with the run's own Google credentials, only with HMAC keys, which this project d
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 
-import yaml
-
 REPO_ROOT = Path(__file__).resolve().parents[3]
-DATASETS_FILE = REPO_ROOT / "datasets.yaml"
 DBT_DIR = REPO_ROOT / "dbt"
 
 NULL_YEAR = "__HIVE_DEFAULT_PARTITION__"  # Hive's name for rows with no date
-FIRST_YEAR = 2015  # default first partition of a yearly dataset; override with first_year
 
 # dbt runs in a subprocess (and from a copy of the project that Dagster keeps), so the data root
 # must be an absolute path in the environment before anything starts it.
@@ -70,70 +65,3 @@ FRESHNESS = {
     "yearly": timedelta(days=400),
     "annually": timedelta(days=400),
 }
-
-
-@dataclass(frozen=True)
-class Dataset:
-    id: str
-    title: str
-    topic: str
-    source: str  # "arcgis" or "carto"
-    kind: str  # "layer" (has geometry) or "table"
-    update_frequency: str
-    frequency_source: str
-    min_days: int
-    enabled: bool = False
-    url: str | None = None  # arcgis: the FeatureServer layer URL
-    table: str | None = None  # carto: the table name
-    mode: str | None = None  # "yearly": one partition per year of date_col
-    date_col: str | None = None
-    edit_col: str | None = None
-    first_year: int = FIRST_YEAR
-    history_key: str | None = None  # a stable key column: build <id>_history from the snapshots
-    extra: dict = field(default_factory=dict)
-
-    @property
-    def yearly(self) -> bool:
-        return self.mode == "yearly"
-
-    @property
-    def snapshots(self) -> bool:
-        """Whether publishing keeps dated snapshot copies of each changed extract. A dataset loaded
-        by year (mode: yearly) is a log partitioned by year: its year files are its own history, so
-        it keeps none. Every other dataset is a current-state extract and keeps them."""
-        return not self.yearly
-
-    @property
-    def spatial(self) -> bool:
-        return self.kind == "layer"
-
-    @property
-    def freshness(self) -> timedelta | None:
-        return FRESHNESS.get(self.update_frequency.strip().lower())
-
-    def years(self, today: datetime | None = None) -> list[str]:
-        """The static partition keys of a yearly dataset: every year to this one, then no-date."""
-        this_year = (today or datetime.now(UTC)).year
-        return [str(y) for y in range(self.first_year, this_year + 1)] + [NULL_YEAR]
-
-
-KNOWN = {f for f in Dataset.__dataclass_fields__ if f != "extra"}
-
-
-def load_datasets(path: Path = DATASETS_FILE, enabled_only: bool = True) -> list[Dataset]:
-    rows = yaml.safe_load(path.read_text())["datasets"]
-    out = []
-    for row in rows:
-        d = Dataset(**{k: v for k, v in row.items() if k in KNOWN},
-                    extra={k: v for k, v in row.items() if k not in KNOWN})
-        if d.source == "arcgis" and not d.url:
-            raise ValueError(f"{d.id}: an arcgis dataset needs url")
-        if d.source == "carto" and not d.table:
-            raise ValueError(f"{d.id}: a carto dataset needs table")
-        if d.yearly and not d.date_col:
-            raise ValueError(f"{d.id}: mode yearly needs date_col")
-        if d.history_key and not d.snapshots:
-            raise ValueError(f"{d.id}: history_key needs snapshots, which a dataset loaded by year does not keep")
-        if d.enabled or not enabled_only:
-            out.append(d)
-    return out
