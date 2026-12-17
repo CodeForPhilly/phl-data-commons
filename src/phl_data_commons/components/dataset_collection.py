@@ -97,7 +97,7 @@ def dbt_docs(context: dg.AssetExecutionContext, model: str) -> tuple[str, dict[s
 
 def _published_asset(item_id: str, model: str, *, title: str, topic: str, spatial: bool, yearly: bool,
                      source_page: str | None, update_frequency: str | None,
-                     freshness: timedelta | None, snapshots: bool = True) -> dg.AssetsDefinition:
+                     freshness: timedelta | None, snapshots: bool | None = None) -> dg.AssetsDefinition:
     key = published_key(item_id)
     spec = dg.AssetSpec(
         key,
@@ -169,7 +169,8 @@ class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
             assets.append(_raw_asset(d))
             assets.append(_published_asset(
                 d.id, f"stg_{d.id}", title=d.title, topic=d.topic, spatial=d.spatial, yearly=d.yearly,
-                source_page=d.frequency_source, update_frequency=d.update_frequency, freshness=d.freshness))
+                source_page=d.frequency_source, update_frequency=d.update_frequency, freshness=d.freshness,
+                snapshots=d.snapshots))
         for m in self.marts:
             assets.append(_published_asset(
                 m.model, m.model, title=m.title, topic=m.topic, spatial=m.spatial, yearly=False, source_page=None,

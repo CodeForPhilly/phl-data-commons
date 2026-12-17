@@ -1,6 +1,8 @@
 import json
 from datetime import UTC, datetime
 
+import pytest
+
 from phl_data_commons.lib import publish
 from phl_data_commons.lib.store import LocalStore
 
@@ -90,6 +92,12 @@ def test_yearly_publishes_only_the_years_that_changed_and_keeps_no_snapshots(tmp
     assert (folder / "year=2024" / "stops.parquet").exists()
     assert not (folder / "snapshots").exists()
     assert res.rows == 3
+
+
+def test_a_yearly_item_cannot_ask_for_snapshots():
+    assert item(yearly=True).snapshots is False and item().snapshots is True
+    with pytest.raises(ValueError, match="no snapshots"):
+        item(yearly=True, snapshots=True)
 
 
 def test_catalog_links_every_collection(tmp_path, monkeypatch):

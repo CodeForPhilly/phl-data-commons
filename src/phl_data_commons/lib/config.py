@@ -97,6 +97,13 @@ class Dataset:
         return self.mode == "yearly"
 
     @property
+    def snapshots(self) -> bool:
+        """Whether publishing keeps dated snapshot copies of each changed extract. A dataset loaded
+        by year (mode: yearly) is a log partitioned by year: its year files are its own history, so
+        it keeps none. Every other dataset is a current-state extract and keeps them."""
+        return not self.yearly
+
+    @property
     def spatial(self) -> bool:
         return self.kind == "layer"
 
@@ -125,8 +132,8 @@ def load_datasets(path: Path = DATASETS_FILE, enabled_only: bool = True) -> list
             raise ValueError(f"{d.id}: a carto dataset needs table")
         if d.yearly and not d.date_col:
             raise ValueError(f"{d.id}: mode yearly needs date_col")
-        if d.yearly and d.history_key:
-            raise ValueError(f"{d.id}: history_key needs snapshots, which yearly datasets do not keep")
+        if d.history_key and not d.snapshots:
+            raise ValueError(f"{d.id}: history_key needs snapshots, which a dataset loaded by year does not keep")
         if d.enabled or not enabled_only:
             out.append(d)
     return out

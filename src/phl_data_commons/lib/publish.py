@@ -15,6 +15,7 @@ The snapshot taken on a day is the current file as published that day; history s
 first capture. A second change on the same day replaces that day's snapshot.
 
 A yearly dataset keeps one current file per year instead, as a Hive partition, and no snapshots:
+a log partitioned by year is its own history.
 
     <public>/<topic>/<id>/year=<YYYY>/<id>.parquet
 
@@ -68,7 +69,15 @@ class Item:
     update_frequency: str | None = None
     spatial: bool = True
     yearly: bool = False
-    snapshots: bool = True  # keep each changed extract under snapshots/ (never for yearly items)
+    # Keep each changed extract under snapshots/. None: yes, unless the item is yearly. A yearly item
+    # is a log partitioned by year, its own history, and never keeps snapshots.
+    snapshots: bool | None = None
+
+    def __post_init__(self):
+        if self.snapshots is None:
+            self.snapshots = not self.yearly
+        if self.yearly and self.snapshots:
+            raise ValueError(f"{self.id}: a yearly item keeps no snapshots; its year files are its history")
 
 
 @dataclass
@@ -208,7 +217,7 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
                     f"select count(*) from read_parquet('{dst}') where geometry is null").fetchone()[0]
             store.put_file(dst, f"{folder}/{current_rel}")
             assets[key] = meta
-            if item.snapshots and not item.yearly:
+            if item.snapshots:
                 snap_rel = f"snapshots/snapshot_date={version}/{item.id}.parquet"
                 store.put_file(dst, f"{folder}/{snap_rel}")
                 assets[f"snapshot-{version}"] = {**meta, "href": f"./{snap_rel}", "roles": ["history"],
