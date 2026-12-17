@@ -1,0 +1,22 @@
+name: phl_data_commons
+version: "0.1.0"
+config-version: 2
+profile: phl_data_commons
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+# Every staging model and every mart is written as a file (dbt-duckdb's external
+# materialization) under $PDC_DATA_ROOT/build. Spatial models are GeoParquet. The publish step
+# in Dagster versions those files into the public layout and writes their STAC metadata from
+# this project's descriptions.
+models:
+  phl_data_commons:
+    +materialized: external
+    staging:
+      +group: staging
+    marts:
+      +group: marts

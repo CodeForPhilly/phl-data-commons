@@ -1,0 +1,10 @@
+phl_data_commons:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      # A scratch database: everything worth keeping is written out as a file.
+      path: "{{ env_var('PDC_DATA_ROOT', '../data') }}/warehouse.duckdb"
+      external_root: "{{ env_var('PDC_DATA_ROOT', '../data') }}/build"
+      extensions: [spatial]
+      threads: 1

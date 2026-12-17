@@ -1,0 +1,7 @@
+version: 2
+
+groups:
+  - name: staging
+    owner: {name: Philly Data Commons maintainers}
+  - name: marts
+    owner: {name: Philly Data Commons maintainers}
