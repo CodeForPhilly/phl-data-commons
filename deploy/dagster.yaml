@@ -43,7 +43,8 @@ run_coordinator:
     max_concurrent_runs: 2
 
 # Schedules fired by Cloud Scheduler through the module's tick Job, not by the daemon. Both
-# schedules ship stopped; the tick pauses a stopped schedule's Cloud Scheduler job.
+# schedules default to running in code; the tick pauses the Cloud Scheduler job of a schedule
+# someone stops in the UI.
 scheduler:
   module: cloud_scheduler
   class: CloudSchedulerScheduler

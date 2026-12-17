@@ -198,7 +198,8 @@ class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
         marts = [m.model for m in self.marts]
 
         @dg.schedule(name="nightly_refresh", cron_schedule=self.schedule_cron,
-                     execution_timezone=self.schedule_timezone, job=refresh)
+                     execution_timezone=self.schedule_timezone, job=refresh,
+                     default_status=dg.DefaultScheduleStatus.RUNNING)
         def nightly_refresh(ctx: dg.ScheduleEvaluationContext):
             return plan_refresh(ctx.instance, datasets, marts, ctx.scheduled_execution_time)
 
@@ -212,7 +213,8 @@ class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
 
 
 def _years_schedule(d: config.Dataset, job, cron: str, tz: str) -> dg.ScheduleDefinition:
-    @dg.schedule(name=f"nightly_{d.id}_years", cron_schedule=cron, execution_timezone=tz, job=job)
+    @dg.schedule(name=f"nightly_{d.id}_years", cron_schedule=cron, execution_timezone=tz, job=job,
+                 default_status=dg.DefaultScheduleStatus.RUNNING)
     def _years(ctx: dg.ScheduleEvaluationContext):
         return plan_years(ctx.instance, d, ctx.scheduled_execution_time)
 
