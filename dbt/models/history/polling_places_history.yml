@@ -1,0 +1,42 @@
+version: 2
+models:
+- name: polling_places_history
+  description: Every version of each row of Polling Places, one row per precinct per version, from the
+    dated snapshots this project published. precinct is the stable key. History starts at the first snapshot
+    this project captured.
+  columns:
+  - name: cartodb_id
+    description: 'Not yet documented: the source field cartodb_id (number).'
+  - name: ward
+    description: Political ward number (1 to 66) the polling place serves.
+  - name: division
+    description: Division number within the ward that the polling place serves.
+  - name: precinct
+    description: Ward and division together as a four-digit code (two digits each).
+  - name: placename
+    description: Name of the building used as the polling place.
+  - name: street_address
+    description: Street address of the polling place.
+  - name: zip_code
+    description: ZIP code of the polling place.
+  - name: accessibility_code
+    description: 'Not yet documented: the source field accessibility_code (string).'
+  - name: parking_code
+    description: 'Not yet documented: the source field parking_code (string).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (number).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).
+  - name: row_hash
+    description: md5 of every published column of this version of the row.
+  - name: valid_from
+    description: Date of the first snapshot that showed this version of the row.
+  - name: valid_to
+    description: Date of the first snapshot that no longer showed it (the row changed or was removed);
+      null while the row is current.
+  data_tests:
+  - unique_combination:
+      arguments:
+        columns:
+        - precinct
+        - valid_from

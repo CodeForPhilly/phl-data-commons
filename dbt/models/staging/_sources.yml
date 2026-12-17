@@ -56,3 +56,16 @@ sources:
         asset_key:
         - raw
         - zoning_descriptions
+- name: snapshots
+  description: Each opted-in dataset's published snapshots, copied to local disk before dbt runs.
+  meta:
+    external_location: read_parquet('{{ env_var('PDC_DATA_ROOT', '../data') }}/snapshots/{name}/*/*.parquet',
+      hive_partitioning = true, union_by_name = true)
+  tables:
+  - name: polling_places
+    description: 'Polling Places: every published snapshot.'
+    meta:
+      dagster:
+        asset_key:
+        - published
+        - polling_places

@@ -345,6 +345,7 @@ datasets:
     source: carto
     table: polling_places
     kind: layer
+    history_key: precinct
     update_frequency: "continuously updated"
     frequency_source: https://opendataphilly.org/datasets/polling-places/
     min_days: 7
