@@ -10,7 +10,8 @@ import pytest
 import responses
 
 FIXTURES = Path(__file__).parent / "fixtures"
-LAYER = "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Council_Districts_2024/FeatureServer/0"
+SERVICES = "https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services"
+LAYER = f"{SERVICES}/Council_Districts_2024/FeatureServer/0"
 CARTO = "https://phl.carto.com/api/v2/sql"
 
 
@@ -28,7 +29,7 @@ def data_root(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def arcgis():
+def arcgis_layer():
     """The council districts layer, served four features per page (three pages, as recorded)."""
     meta = fixture("arcgis_layer.json")
     meta["maxRecordCount"] = 4
@@ -50,7 +51,7 @@ def arcgis():
 
 
 @pytest.fixture
-def carto():
+def carto_sql():
     """The shootings table: field list, counts, and 7 recorded rows paged by LIMIT/OFFSET."""
     rows = fixture("carto_rows.geojson")
 

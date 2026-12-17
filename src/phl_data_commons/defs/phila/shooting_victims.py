@@ -72,7 +72,7 @@ def partitions_never_shrink() -> dg.AssetCheckResult:
                                metadata={"shrunk_years": ", ".join(shrunk) or "none"})
 
 
-load_years = dg.define_asset_job("load_shooting_victims_years", selection=[KEY], partitions_def=YEARS)
+load_years = dg.define_asset_job("load_shooting_victims_years", selection=[KEY])
 
 
 @dg.schedule(name="nightly_shooting_victims_years", job=load_years, cron_schedule="30 3 * * *",

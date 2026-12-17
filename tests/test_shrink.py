@@ -6,7 +6,7 @@ import json
 import dagster as dg
 import pytest
 
-from phl_data_commons.components import dataset_collection as dc
+from phl_data_commons.defs.phila import shooting_victims as sv
 from phl_data_commons.lib import config, publish
 from phl_data_commons.lib.store import LocalStore
 
@@ -86,28 +86,26 @@ def test_the_blocking_check_stops_the_publish_step_in_the_same_run(data_root, mo
     """The check on the staging model fails, so the step downstream of it never runs."""
     public = data_root / "public"
     monkeypatch.setenv("PDC_PUBLIC_URL", str(public))
-    d = config.Dataset(id="stops", title="Stops", topic="transportation", source="carto", kind="layer",
-                       update_frequency="daily", frequency_source="u", min_days=1, table="stops",
-                       mode="yearly", date_col="d")
     store = LocalStore(public)
-    publish.publish(item(yearly=True), yearly(data_root, monkeypatch, {"2024": [A, B]}), store, now=DAY1)
+    shootings = publish.Item(id="shooting_victims", title="Shooting Victims", topic="public_safety",
+                             description="d", columns={}, yearly=True)
+    publish.publish(shootings, yearly(data_root, monkeypatch, {"2024": [A, B]}), store, now=DAY1)
     con = publish.connect()
 
-    @dg.asset(key=dc.stg_key("stg_stops"))
-    def stg_stops():  # stands in for the dbt model: rebuilds the year with one row fewer
-        publish.shutil.rmtree(config.build_root() / "stg_stops", ignore_errors=True)
-        build(con, config.build_root() / "stg_stops" / "year=2024" / "data_0.parquet", [A])
+    @dg.asset(key=sv.STAGING)
+    def staging():  # stands in for the dbt model: rebuilds the year with one row fewer
+        publish.shutil.rmtree(config.build_root() / sv.STAGING, ignore_errors=True)
+        build(con, config.build_root() / sv.STAGING / "year=2024" / "data_0.parquet", [A])
 
     published = []
 
-    @dg.asset(key=dc.published_key("stops"), deps=[stg_stops])
-    def publish_stops():
+    @dg.asset(key=["published", "shooting_victims"], deps=[staging])
+    def publish_shootings():
         published.append(True)
 
-    check = dc._shrink_check(d, 0.0)
-    result = dg.materialize([stg_stops, publish_stops, check], raise_on_error=False)
+    result = dg.materialize([staging, publish_shootings, sv.partitions_never_shrink], raise_on_error=False)
     evals = result.get_asset_check_evaluations()
-    assert [e.check_name for e in evals] == [dc.SHRINK_CHECK] and not evals[0].passed
+    assert [e.check_name for e in evals] == ["partitions_never_shrink"] and not evals[0].passed
     assert published == []
-    doc = json.loads(store.read_text("transportation/stops/collection.json"))
-    assert doc["assets"]["stops-2024"]["table:row_count"] == 2
+    doc = json.loads(store.read_text("public_safety/shooting_victims/collection.json"))
+    assert doc["assets"]["shooting_victims-2024"]["table:row_count"] == 2
