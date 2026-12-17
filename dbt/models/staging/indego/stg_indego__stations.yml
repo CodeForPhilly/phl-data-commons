@@ -1,0 +1,53 @@
+version: 2
+models:
+- name: stg_indego__stations
+  description: >-
+    Indego bike share stations in Philadelphia, one row per station, with its address, its docks,
+    and the bikes and docks available at the time of the nightly load: availability is a nightly
+    snapshot of a live feed, not a count over the day. Source page:
+    https://opendataphilly.org/datasets/indego-bike-share-stations/
+  meta:
+    published:
+      id: indego_stations
+      topic: transportation
+      title: Indego Bike Share Stations
+      source_page: https://opendataphilly.org/datasets/indego-bike-share-stations/
+      update_frequency: daily
+  columns:
+  - name: id
+    description: Indego's station id (the kiosk id), for example 3004.
+    data_tests: [unique, not_null]
+  - name: name
+    description: The station's name as Indego shows it.
+  - name: address_street
+    description: Street address of the station.
+  - name: address_city
+    description: City of the station's address.
+  - name: address_state
+    description: State of the station's address.
+  - name: address_zip_code
+    description: ZIP code of the station's address.
+  - name: total_docks
+    description: Number of docks at the station.
+  - name: docks_available
+    description: Empty docks at the time of the nightly load.
+  - name: bikes_available
+    description: Bikes available to rent at the time of the nightly load, of any kind.
+  - name: classic_bikes_available
+    description: Classic (non-electric) bikes available at the time of the nightly load.
+  - name: electric_bikes_available
+    description: Electric bikes available at the time of the nightly load.
+  - name: kiosk_status
+    description: Indego's service status code for the station, as the feed gives it (for example FullService).
+  - name: kiosk_public_status
+    description: Whether the station is open to riders, as the feed gives it (for example Active).
+  - name: is_virtual
+    description: The feed's isVirtual flag for the station, as given.
+  - name: latitude
+    description: Latitude of the station (WGS 84).
+  - name: longitude
+    description: Longitude of the station (WGS 84).
+  - name: geometry
+    description: The station's location as a point, from longitude and latitude (EPSG:4326).
+    meta:
+      expr: ST_Point(longitude, latitude)
