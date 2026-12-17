@@ -35,3 +35,14 @@ resource "google_storage_bucket_iam_member" "run_worker_writes" {
   role   = "roles/storage.objectAdmin"
   member = "serviceAccount:${each.value}"
 }
+
+# dlt's filesystem destination (gcsfs) reads the bucket's own metadata before it writes, which
+# storage.objectAdmin does not allow (it reported "Bucket does not exist"). legacyBucketReader
+# adds storage.buckets.get on this bucket only.
+resource "google_storage_bucket_iam_member" "run_worker_bucket_reader" {
+  for_each = module.dagster.run_worker_service_account_emails
+
+  bucket = google_storage_bucket.data.name
+  role   = "roles/storage.legacyBucketReader"
+  member = "serviceAccount:${each.value}"
+}
