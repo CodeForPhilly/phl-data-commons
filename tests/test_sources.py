@@ -6,8 +6,8 @@ import duckdb
 from phl_data_commons.defs.phila import arcgis, carto, shooting_victims
 
 
-def test_arcgis_layer_pages_until_the_flag_is_gone(arcgis_layer, data_root):
-    result = dg.materialize([arcgis.phila_arcgis], selection=[dg.AssetKey(["phila", "council_districts_2024"])])
+def test_arcgis_layer_pages_until_the_flag_is_gone(arcgis_layer, data_root, instance):
+    result = dg.materialize([arcgis.phila_arcgis], selection=[dg.AssetKey(["phila", "council_districts_2024"])], instance=instance)
     assert result.success
     [mat] = result.get_asset_materialization_events()
     assert mat.materialization.metadata["rows"].value == 10
@@ -19,15 +19,15 @@ def test_arcgis_layer_pages_until_the_flag_is_gone(arcgis_layer, data_root):
     assert geom.startswith('{"type":"Polygon"')
 
 
-def test_carto_table_lands_typed_columns(carto_sql, data_root):
-    result = dg.materialize([carto.phila_carto], selection=[dg.AssetKey(["phila", "polling_places"])])
+def test_carto_table_lands_typed_columns(carto_sql, data_root, instance):
+    result = dg.materialize([carto.phila_carto], selection=[dg.AssetKey(["phila", "polling_places"])], instance=instance)
     assert result.success
     rows = duckdb.sql(f"select * from '{data_root}/raw/phila/polling_places/rows/*.parquet'")
     assert "the_geom_webmercator" not in rows.columns and "geometry" in rows.columns
 
 
-def test_a_year_of_shooting_victims_lands_in_its_own_table(carto_sql, data_root):
-    result = dg.materialize([shooting_victims.shooting_victims], partition_key="2024")
+def test_a_year_of_shooting_victims_lands_in_its_own_table(carto_sql, data_root, instance):
+    result = dg.materialize([shooting_victims.shooting_victims], partition_key="2024", instance=instance)
     assert result.success
     [mat] = result.get_asset_materialization_events()
     assert mat.materialization.metadata["rows"].value == 7

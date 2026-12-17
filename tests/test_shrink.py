@@ -82,7 +82,7 @@ def test_tolerance_lets_a_year_lose_that_share(tmp_path, monkeypatch):
     assert res.changed == ["2024"] and res.rows == 1
 
 
-def test_the_blocking_check_stops_the_publish_step_in_the_same_run(data_root, monkeypatch):
+def test_the_blocking_check_stops_the_publish_step_in_the_same_run(data_root, monkeypatch, instance):
     """The check on the staging model fails, so the step downstream of it never runs."""
     public = data_root / "public"
     monkeypatch.setenv("PDC_PUBLIC_URL", str(public))
@@ -103,7 +103,7 @@ def test_the_blocking_check_stops_the_publish_step_in_the_same_run(data_root, mo
     def publish_shootings():
         published.append(True)
 
-    result = dg.materialize([staging, publish_shootings, sv.partitions_never_shrink], raise_on_error=False)
+    result = dg.materialize([staging, publish_shootings, sv.partitions_never_shrink], raise_on_error=False, instance=instance)
     evals = result.get_asset_check_evaluations()
     assert [e.check_name for e in evals] == ["partitions_never_shrink"] and not evals[0].passed
     assert published == []
@@ -111,7 +111,7 @@ def test_the_blocking_check_stops_the_publish_step_in_the_same_run(data_root, mo
     assert doc["assets"]["shooting_victims-2024"]["table:row_count"] == 2
 
 
-def test_the_blocking_check_also_stops_the_marts_built_from_the_shrunk_table(data_root, monkeypatch):
+def test_the_blocking_check_also_stops_the_marts_built_from_the_shrunk_table(data_root, monkeypatch, instance):
     """Only some years loaded: dbt builds the staging model and a mart from fewer rows. The check
     fails, and neither the table nor the mart is published: both stay byte for byte as they were."""
     from phl_data_commons.defs.published import published_asset
@@ -143,7 +143,7 @@ def test_the_blocking_check_also_stops_the_marts_built_from_the_shrunk_table(dat
 
     assets = [dbt_build, published_asset(dg.AssetKey(sv.STAGING), table),
               published_asset(dg.AssetKey("a_mart"), mart), sv.partitions_never_shrink]
-    result = dg.materialize(assets, raise_on_error=False)
+    result = dg.materialize(assets, raise_on_error=False, instance=instance)
     [check] = [e for e in result.get_asset_check_evaluations() if e.check_name == "partitions_never_shrink"]
     assert not check.passed
     assert published_state(data_root / "public") == before
