@@ -48,10 +48,11 @@ def test_same_rows_in_another_order_publish_nothing(tmp_path, monkeypatch):
     build(con, src, [(2, "b", -75.15), (1, "a", -75.16)])
     res = publish.publish(item(), src, LocalStore(tmp_path / "public"), now=DAY2)
     assert res.changed == [] and res.version is None
-    assert not (tmp_path / "public" / "transportation" / "stops" / "versions").exists()
+    snaps = tmp_path / "public" / "transportation" / "stops" / "snapshots"
+    assert [p.name for p in snaps.iterdir()] == ["snapshot_date=2026-12-01"]
 
 
-def test_a_change_archives_the_outgoing_version(tmp_path, monkeypatch):
+def test_each_change_is_a_dated_snapshot_beside_the_current_file(tmp_path, monkeypatch):
     monkeypatch.setattr(publish.shutil, "which", lambda _: None)
     con = publish.connect()
     src = tmp_path / "build" / "stops.parquet"
@@ -61,16 +62,21 @@ def test_a_change_archives_the_outgoing_version(tmp_path, monkeypatch):
     res = publish.publish(item(), src, LocalStore(tmp_path / "public"), now=DAY2)
     folder = tmp_path / "public" / "transportation" / "stops"
     assert res.version == "2026-12-02"
-    assert (folder / "versions" / "2026-12-01.parquet").exists()
+    rows = con.execute(f"select snapshot_date::varchar, count(*) from read_parquet('{folder}/snapshots/*/*.parquet', "
+                       "hive_partitioning = true) group by 1 order by 1").fetchall()
+    assert rows == [("2026-12-01", 1), ("2026-12-02", 2)]
+    assert con.execute(f"select count(*) from '{folder}/stops.parquet'").fetchone()[0] == 2
     doc = json.loads((folder / "collection.json").read_text())
-    assert doc["assets"]["version-2026-12-01"]["roles"] == ["archive"]
+    assert doc["assets"]["snapshot-2026-12-01"]["roles"] == ["history"]
+    assert doc["assets"]["snapshot-2026-12-01"]["href"] == "./snapshots/snapshot_date=2026-12-01/stops.parquet"
     assert doc["assets"]["stops"]["version"] == "2026-12-02" and doc["version"] == "2026-12-02"
-    # a second change on the same day gets a suffix
+    # a second change on the same day replaces that day's snapshot
     build(con, src, [(4, "d", -75.13)])
-    assert publish.publish(item(), src, LocalStore(tmp_path / "public"), now=DAY2).version == "2026-12-02-2"
+    publish.publish(item(), src, LocalStore(tmp_path / "public"), now=DAY2)
+    assert con.execute(f"select count(*) from '{folder}/snapshots/snapshot_date=2026-12-02/stops.parquet'").fetchone()[0] == 1
 
 
-def test_yearly_publishes_only_the_years_that_changed(tmp_path, monkeypatch):
+def test_yearly_publishes_only_the_years_that_changed_and_keeps_no_snapshots(tmp_path, monkeypatch):
     monkeypatch.setattr(publish.shutil, "which", lambda _: None)
     con = publish.connect()
     b = tmp_path / "build" / "stg_stops"
@@ -82,7 +88,7 @@ def test_yearly_publishes_only_the_years_that_changed(tmp_path, monkeypatch):
     folder = tmp_path / "public" / "transportation" / "stops"
     assert res.changed == ["2025"] and res.unchanged == ["2024"]
     assert (folder / "year=2024" / "stops.parquet").exists()
-    assert (folder / "versions" / "2025" / "2026-12-01.parquet").exists()
+    assert not (folder / "snapshots").exists()
     assert res.rows == 3
 
 

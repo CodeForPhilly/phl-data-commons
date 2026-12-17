@@ -1,20 +1,25 @@
-"""Publish a built file into the public layout, one version per change, with STAC metadata.
+"""Publish a built file into the public layout, with history as dated snapshots and STAC metadata.
 
-The layout follows the catalog this project ports (rcheetham/ODP-Portolan, Apache-2.0):
+The layout follows the catalog this project ports (rcheetham/ODP-Portolan, Apache-2.0), with its
+history kept as Hive-partitioned snapshots:
 
-    <public>/<topic>/<id>/<id>.parquet                 the current version; its URL never changes
-    <public>/<topic>/<id>/versions/<version>.parquet   each earlier version, never changed again
-    <public>/<topic>/<id>/<id>.pmtiles                 vector tiles of the current version
-    <public>/<topic>/<id>/collection.json              STAC Collection: columns, versions, files
+    <public>/<topic>/<id>/<id>.parquet          the current data; its URL never changes
+    <public>/<topic>/<id>/snapshots/snapshot_date=<YYYY-MM-DD>/<id>.parquet
+                                                 each extract that changed, kept as published
+    <public>/<topic>/<id>/<id>.pmtiles          vector tiles of the current data
+    <public>/<topic>/<id>/collection.json       STAC Collection: columns, snapshots, files
 
-A yearly dataset keeps one current file per year instead, as a Hive partition:
+So a reader gets today's rows from one file, and the rows as of a past date with
+read_parquet('.../snapshots/*/*.parquet', hive_partitioning = true) where snapshot_date = ...
+The snapshot taken on a day is the current file as published that day; history starts at the
+first capture. A second change on the same day replaces that day's snapshot.
+
+A yearly dataset keeps one current file per year instead, as a Hive partition, and no snapshots:
 
     <public>/<topic>/<id>/year=<YYYY>/<id>.parquet
-    <public>/<topic>/<id>/versions/<YYYY>/<version>.parquet
 
-A version is the UTC date of the run (2026-12-17, or 2026-12-17-2 for a second change that
-day). A file whose rows hash the same as the current version's is not published again: the hash
-is order-independent, so a source that returns the same rows in another order changes nothing.
+A file whose rows hash the same as the current file's is not published again: the hash is
+order-independent, so a source that returns the same rows in another order changes nothing.
 
 The collection.json is the record of what is published, so publishing needs no other state.
 Column descriptions come from dbt's YAML (through the Dagster asset metadata), the one place they
@@ -63,6 +68,7 @@ class Item:
     update_frequency: str | None = None
     spatial: bool = True
     yearly: bool = False
+    snapshots: bool = True  # keep each changed extract under snapshots/ (never for yearly items)
 
 
 @dataclass
@@ -97,15 +103,6 @@ def multihash(path: Path) -> str:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return "1220" + h.hexdigest()
-
-
-def _next_version(today: str, taken: set[str]) -> str:
-    if today not in taken:
-        return today
-    n = 2
-    while f"{today}-{n}" in taken:
-        n += 1
-    return f"{today}-{n}"
 
 
 def _write_sorted(con, src: Path, dst: Path, spatial: bool) -> None:
@@ -179,8 +176,7 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
     text = store.read_text(coll_rel)
     doc = json.loads(text) if text else None
     assets = dict((doc or {}).get("assets", {}))
-    taken = {a["version"] for a in assets.values() if "version" in a}
-    version = _next_version(now.date().isoformat(), taken)
+    version = now.date().isoformat()
     con = connect()
     res = Result()
     work = Path(tempfile.mkdtemp(prefix=f"publish-{item.id}-"))
@@ -197,12 +193,6 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
             if cur and cur.get("pdc:content_hash") == h:
                 res.unchanged.append(part)
                 continue
-            if cur:  # archive the outgoing current file before replacing it
-                arch_rel = f"versions/{part + '/' if part else ''}{cur['version']}.parquet"
-                store.copy(f"{folder}/{current_rel}", f"{folder}/{arch_rel}")
-                assets[f"version-{part + '-' if part else ''}{cur['version']}"] = {
-                    **{k: v for k, v in cur.items() if k != "roles"}, "href": f"./{arch_rel}", "roles": ["archive"],
-                }
             dst = work / current_rel
             _write_sorted(con, src, dst, item.spatial)
             rows = con.execute(f"select count(*) from read_parquet('{dst}')").fetchone()[0]
@@ -218,6 +208,11 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
                     f"select count(*) from read_parquet('{dst}') where geometry is null").fetchone()[0]
             store.put_file(dst, f"{folder}/{current_rel}")
             assets[key] = meta
+            if item.snapshots and not item.yearly:
+                snap_rel = f"snapshots/snapshot_date={version}/{item.id}.parquet"
+                store.put_file(dst, f"{folder}/{snap_rel}")
+                assets[f"snapshot-{version}"] = {**meta, "href": f"./{snap_rel}", "roles": ["history"],
+                                                "title": f"{item.title}, as published {version}"}
             res.changed.append(part)
             sample = dst
             if part != NULL_YEAR and (newest_written is None or part > newest_written[0]):
