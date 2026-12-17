@@ -201,3 +201,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Philly Data Commons: local data, dbt artifacts, Dagster component state
+data/
+src/phl_data_commons/defs/.local_defs_state/
+.dg/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+!src/phl_data_commons/lib/
