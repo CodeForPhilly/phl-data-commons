@@ -1,0 +1,22 @@
+# Copy to terraform.tfvars (git-ignored) and fill in:
+#
+#   cp terraform.tfvars.example terraform.tfvars
+#
+# The schedules are not set here: the kit's export writes schedules.auto.tfvars.json.
+
+project_id  = "phl-data-commons"
+region      = "us-east4"
+data_bucket = "phl-data-commons"
+public_read = true
+
+# Who may open the UI through `gcloud run services proxy`. Personal: keep it out of git.
+ui_members = ["user:<you>@<domain>"]
+
+github_repository = "CodeForPhilly/phl-data-commons"
+deploy_branches   = ["develop"]
+
+# The first apply only: the images built and pushed by hand. Delete these three lines after it;
+# from then on each plan reads the images the deploy workflow rolled.
+# webserver_image   = "us-east4-docker.pkg.dev/phl-data-commons/dagster/webserver:TAG"
+# daemon_image      = "us-east4-docker.pkg.dev/phl-data-commons/dagster/daemon:TAG"
+# code_server_image = "us-east4-docker.pkg.dev/phl-data-commons/dagster/code-server:TAG"
