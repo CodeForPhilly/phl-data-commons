@@ -43,6 +43,13 @@ def test_shrinkage_rule():
         publish.shrinkage({}, {}, tolerance=1)
 
 
+def test_an_empty_year_folder_left_by_an_earlier_build_counts_as_missing(tmp_path, monkeypatch):
+    b = yearly(tmp_path, monkeypatch, {"2024": [A, B]})
+    (b / "year=2025").mkdir()
+    assert publish.built_counts(b) == {"2024": 2}
+    assert publish.shrinkage({"2024": 2, "2025": 1}, publish.built_counts(b)) == {"2025": (1, 0)}
+
+
 def test_equal_count_publishes(tmp_path, monkeypatch):
     store = LocalStore(tmp_path / "public")
     publish.publish(item(yearly=True), yearly(tmp_path, monkeypatch, {"2024": [A, B]}), store, now=DAY1)

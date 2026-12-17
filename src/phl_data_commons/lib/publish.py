@@ -175,8 +175,9 @@ def _partitions(build: Path) -> dict[str, Path]:
     """year -> built file of that year, from dbt-duckdb's Hive output (year=<YYYY>/data_0.parquet)."""
     out = {}
     for d in sorted(build.glob("year=*")):
-        year = d.name.split("=", 1)[1]
-        out[NULL_YEAR if year in ("NULL", "", NULL_YEAR) else year] = next(d.glob("*.parquet"))
+        year, built = d.name.split("=", 1)[1], next(d.glob("*.parquet"), None)
+        if built:  # an earlier build's folder for a year this build lacks holds no file: the year is missing
+            out[NULL_YEAR if year in ("NULL", "", NULL_YEAR) else year] = built
     return out
 
 
