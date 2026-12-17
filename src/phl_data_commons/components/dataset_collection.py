@@ -28,6 +28,7 @@ their last publish).
 """
 
 
+import hashlib
 import json
 from datetime import UTC, datetime, timedelta
 
@@ -237,7 +238,8 @@ class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
                      execution_timezone=self.schedule_timezone, job=refresh,
                      default_status=dg.DefaultScheduleStatus.RUNNING)
         def nightly_refresh(ctx: dg.ScheduleEvaluationContext):
-            return plan_refresh(ctx.instance, datasets, marts, ctx.scheduled_execution_time)
+            return plan_refresh(ctx.instance, datasets, marts, ctx.scheduled_execution_time,
+                                code_versions=dbt_code_versions(ctx.repository_def, datasets, marts))
 
         jobs, schedules = [refresh], [nightly_refresh]
         for d in yearly:
@@ -314,15 +316,68 @@ def plan_years(instance, d: config.Dataset, when: datetime | None, probe=None):
     return [dg.RunRequest(partition_key=y, run_key=f"{d.id}-{y}-{stamp}") for y in years]
 
 
-def plan_refresh(instance, datasets, marts, when: datetime | None, probes: dict | None = None):
-    """One run when any unpartitioned dataset is due, or any yearly dataset was loaded since it was
-    last published: it loads what is due, then rebuilds and republishes."""
+CODE_VERSION_TAG = "dagster/code_version"
+
+
+def _dbt_keys(datasets, marts) -> list[dg.AssetKey]:
+    """The dbt models a refresh runs: every staging model, every mart, every history model."""
+    keys = [stg_key(f"stg_{d.id}") for d in datasets] + [stg_key(m) for m in marts]
+    return keys + [stg_key(f"{d.id}_history") for d in datasets if d.history_key]
+
+
+def dbt_code_versions(repository_def, datasets, marts) -> dict[dg.AssetKey, str]:
+    """Each dbt model's current code version, as dagster-dbt sets it (the checksum dbt computes
+    of the model's SQL). Empty when the repository is not at hand."""
+    if repository_def is None:
+        return {}
+    graph = repository_def.asset_graph
+    out = {}
+    for key in _dbt_keys(datasets, marts):
+        if graph.has(key) and graph.get(key).code_version:
+            out[key] = graph.get(key).code_version
+    return out
+
+
+def stale_outputs(instance, datasets, marts, code_versions: dict | None = None) -> list[str]:
+    """Why the published files would be out of step with the code, even when no source changed:
+    a published asset never materialized (a new mart, a newly enabled dataset, a new history
+    table), or a dbt model whose code version differs from the one its last materialization
+    recorded. One reason per asset, with what it was compared against."""
+    reasons = []
+    # A yearly dataset with no year loaded yet has nothing to publish; its years schedule loads it.
+    published = [published_key(d.id) for d in datasets if not d.yearly or _last(instance, raw_key(d))]
+    published += [published_key(m) for m in marts]
+    published += [published_key(f"{d.id}_history") for d in datasets if d.history_key]
+    for key in published:
+        if _last(instance, key) is None:
+            reasons.append(f"{key.to_user_string()} never published")
+    for key, version in sorted((code_versions or {}).items(), key=lambda kv: kv[0].to_user_string()):
+        last = _last(instance, key)
+        if last is None:
+            continue  # never built: its published asset is never published either, counted above
+        recorded = (last.asset_materialization.tags or {}).get(CODE_VERSION_TAG)
+        if recorded != version:
+            reasons.append(f"{key.to_user_string()} code {recorded} -> {version}")
+    return reasons
+
+
+def plan_refresh(instance, datasets, marts, when: datetime | None, probes: dict | None = None,
+                 code_versions: dict | None = None):
+    """One run when any unpartitioned dataset is due, any yearly dataset was loaded since it was
+    last published, or the code is ahead of what is published (stale_outputs): it loads what is
+    due, then rebuilds and republishes.
+
+    The run key is the date and a digest of the reasons. The same reasons on the same day ask for
+    the same run, so a repeated tick cannot start it twice; a run that failed is asked for again
+    the next day, not in a loop. Other reasons on the same day get their own run. Once a run has
+    published everything, the reasons are gone and the next evaluation skips."""
     now = when or datetime.now(UTC)
     probes = probes or {}
     due = [d for d in datasets if not d.yearly and is_due(instance, d, now, probes.get(d.id))]
     touched = due + [d for d in datasets if d.yearly and _newer_than_published(instance, d)]
-    if not touched:
-        return dg.SkipReason("No source changed since its last load.")
+    stale = stale_outputs(instance, datasets, marts, code_versions)
+    if not touched and not stale:
+        return dg.SkipReason("No source changed since its last load, and everything published is current.")
     # Every staging model and publish step runs, not only the touched ones: a run worker starts with
     # an empty disk, and the marts read every staging model's file. Publishing an unchanged dataset
     # reads its collection.json and writes nothing.
@@ -333,4 +388,7 @@ def plan_refresh(instance, datasets, marts, when: datetime | None, probes: dict 
         if d.history_key:
             keys += [stg_key(f"{d.id}_history"), published_key(f"{d.id}_history")]
     keys.append(published_key("catalog"))
-    return dg.RunRequest(asset_selection=keys, run_key=f"refresh-{now.strftime('%Y-%m-%d')}")
+    reasons = sorted([f"load {d.id}" for d in due] + [f"publish {d.id}" for d in touched if d.yearly] + stale)
+    digest = hashlib.sha256("\n".join(reasons).encode()).hexdigest()[:12]
+    return dg.RunRequest(asset_selection=keys, run_key=f"refresh-{now.strftime('%Y-%m-%d')}-{digest}",
+                         tags={"pdc/refresh_reasons": "; ".join(reasons)[:1000]})
