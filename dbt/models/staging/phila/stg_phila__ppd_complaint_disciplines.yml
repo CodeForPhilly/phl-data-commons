@@ -1,0 +1,33 @@
+version: 2
+models:
+- name: stg_phila__ppd_complaint_disciplines
+  description: 'Complaints Against Police: Findings, as the City publishes it, with types cast. Source
+    page: https://opendataphilly.org/datasets/complaints-against-police/'
+  meta:
+    published:
+      id: ppd_complaint_disciplines
+      topic: public_safety
+      title: 'Complaints Against Police: Findings'
+      source_page: https://opendataphilly.org/datasets/complaints-against-police/
+      update_frequency: monthly
+  columns:
+  - name: cartodb_id
+    description: 'Not yet documented: the source field cartodb_id (number).'
+  - name: complaint_id
+    description: 'Not yet documented: the source field complaint_id (string).'
+  - name: officer_id
+    description: 'Not yet documented: the source field officer_id (string).'
+  - name: po_race
+    description: 'Not yet documented: the source field po_race (string).'
+  - name: po_sex
+    description: 'Not yet documented: the source field po_sex (string).'
+  - name: po_assigned_unit
+    description: 'Not yet documented: the source field po_assigned_unit (string).'
+  - name: allegations_investigated
+    description: 'Not yet documented: the source field allegations_investigated (string).'
+  - name: investigative_findings
+    description: 'Not yet documented: the source field investigative_findings (string).'
+  - name: disciplinary_findings
+    description: 'Not yet documented: the source field disciplinary_findings (string).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (number).'

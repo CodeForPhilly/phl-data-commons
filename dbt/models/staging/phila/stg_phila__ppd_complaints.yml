@@ -1,0 +1,32 @@
+version: 2
+models:
+- name: stg_phila__ppd_complaints
+  description: 'Complaints Against Police, as the City publishes it, with types cast. Source page: https://opendataphilly.org/datasets/complaints-against-police/'
+  meta:
+    published:
+      id: ppd_complaints
+      topic: public_safety
+      title: Complaints Against Police
+      source_page: https://opendataphilly.org/datasets/complaints-against-police/
+      update_frequency: monthly
+  columns:
+  - name: cartodb_id
+    description: 'Not yet documented: the source field cartodb_id (number).'
+  - name: complaint_id
+    description: 'Not yet documented: the source field complaint_id (string).'
+  - name: date_received
+    description: 'Not yet documented: the source field date_received (date).'
+    meta:
+      expr: try_cast("date_received" as timestamp)
+  - name: district_occurrence
+    description: 'Not yet documented: the source field district_occurrence (string).'
+  - name: general_cap_classification
+    description: 'Not yet documented: the source field general_cap_classification (string).'
+  - name: summary
+    description: 'Not yet documented: the source field summary (string).'
+  - name: incident_date_extract
+    description: 'Not yet documented: the source field incident_date_extract (string).'
+  - name: incident_time_extract
+    description: 'Not yet documented: the source field incident_time_extract (string).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (number).'

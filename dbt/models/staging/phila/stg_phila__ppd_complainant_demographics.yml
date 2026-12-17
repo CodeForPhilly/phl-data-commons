@@ -1,0 +1,25 @@
+version: 2
+models:
+- name: stg_phila__ppd_complainant_demographics
+  description: 'Complaints Against Police: Complainant Demographics, as the City publishes it, with types
+    cast. Source page: https://opendataphilly.org/datasets/complaints-against-police/'
+  meta:
+    published:
+      id: ppd_complainant_demographics
+      topic: public_safety
+      title: 'Complaints Against Police: Complainant Demographics'
+      source_page: https://opendataphilly.org/datasets/complaints-against-police/
+      update_frequency: monthly
+  columns:
+  - name: cartodb_id
+    description: 'Not yet documented: the source field cartodb_id (number).'
+  - name: complaint_id
+    description: 'Not yet documented: the source field complaint_id (string).'
+  - name: complainant_sex
+    description: 'Not yet documented: the source field complainant_sex (string).'
+  - name: complainant_race
+    description: 'Not yet documented: the source field complainant_race (string).'
+  - name: complainant_age
+    description: 'Not yet documented: the source field complainant_age (number).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (number).'

@@ -27,6 +27,27 @@ sources:
         asset_key:
         - phila
         - council_districts_2024
+  - name: li_demolitions
+    description: 'Building Demolitions: rows as landed. Source page: https://opendataphilly.org/datasets/building-demolitions/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - li_demolitions
+  - name: li_imm_dang
+    description: 'L&I Imminently Dangerous Buildings: rows as landed. Source page: https://opendataphilly.org/datasets/licenses-and-inspections-code-violations/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - li_imm_dang
+  - name: li_unsafe
+    description: 'L&I Unsafe Buildings: rows as landed. Source page: https://opendataphilly.org/datasets/licenses-and-inspections-code-violations/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - li_unsafe
   - name: neighborhoods
     description: 'Neighborhoods (Gun Violence Dashboard): rows as landed. Source page: https://www.arcgis.com/home/item.html?id=9307cc985b9a41678fe49b0375194e1f'
     meta:
@@ -69,6 +90,34 @@ sources:
         asset_key:
         - phila
         - polling_places
+  - name: ppd_complainant_demographics
+    description: 'Complaints Against Police: Complainant Demographics: rows as landed. Source page: https://opendataphilly.org/datasets/complaints-against-police/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - ppd_complainant_demographics
+  - name: ppd_complaint_disciplines
+    description: 'Complaints Against Police: Findings: rows as landed. Source page: https://opendataphilly.org/datasets/complaints-against-police/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - ppd_complaint_disciplines
+  - name: ppd_complaints
+    description: 'Complaints Against Police: rows as landed. Source page: https://opendataphilly.org/datasets/complaints-against-police/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - ppd_complaints
+  - name: ppd_complaints_history
+    description: 'Complaints Against Police: History: rows as landed. Source page: https://opendataphilly.org/datasets/complaints-against-police/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - ppd_complaints_history
   - name: school_catchments_elementary
     description: 'Elementary School Catchments: rows as landed. Source page: https://www.arcgis.com/home/item.html?id=891775c24b7b40229d1152b7d02c0fd7'
     meta:

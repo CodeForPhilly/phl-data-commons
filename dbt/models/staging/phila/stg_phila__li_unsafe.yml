@@ -1,0 +1,87 @@
+version: 2
+models:
+- name: stg_phila__li_unsafe
+  description: 'L&I Unsafe Buildings, as the City publishes it, with types cast and the shape as a geometry.
+    Source page: https://opendataphilly.org/datasets/licenses-and-inspections-code-violations/'
+  meta:
+    published:
+      id: li_unsafe
+      topic: public_safety
+      title: L&I Unsafe Buildings
+      source_page: https://opendataphilly.org/datasets/licenses-and-inspections-code-violations/
+      update_frequency: daily
+  columns:
+  - name: cartodb_id
+    description: 'Not yet documented: the source field cartodb_id (number).'
+  - name: addressobjectid
+    description: 'Not yet documented: the source field addressobjectid (string).'
+  - name: parcel_id_num
+    description: 'Not yet documented: the source field parcel_id_num (string).'
+  - name: casenumber
+    description: 'Not yet documented: the source field casenumber (string).'
+  - name: casecreateddate
+    description: 'Not yet documented: the source field casecreateddate (date).'
+    meta:
+      expr: try_cast("casecreateddate" as timestamp)
+  - name: casecompleteddate
+    description: 'Not yet documented: the source field casecompleteddate (date).'
+    meta:
+      expr: try_cast("casecompleteddate" as timestamp)
+  - name: caseresponsibility
+    description: 'Not yet documented: the source field caseresponsibility (string).'
+  - name: violationnumber
+    description: 'Not yet documented: the source field violationnumber (string).'
+  - name: violationdate
+    description: 'Not yet documented: the source field violationdate (date).'
+    meta:
+      expr: try_cast("violationdate" as timestamp)
+  - name: violationcode
+    description: 'Not yet documented: the source field violationcode (string).'
+  - name: violationcodetitle
+    description: 'Not yet documented: the source field violationcodetitle (string).'
+  - name: violationresolutiondate
+    description: 'Not yet documented: the source field violationresolutiondate (date).'
+    meta:
+      expr: try_cast("violationresolutiondate" as timestamp)
+  - name: violationresolutioncode
+    description: 'Not yet documented: the source field violationresolutioncode (string).'
+  - name: mostrecentinvestigation
+    description: 'Not yet documented: the source field mostrecentinvestigation (date).'
+    meta:
+      expr: try_cast("mostrecentinvestigation" as timestamp)
+  - name: novinitialreinvestigationdate
+    description: 'Not yet documented: the source field novinitialreinvestigationdate (date).'
+    meta:
+      expr: try_cast("novinitialreinvestigationdate" as timestamp)
+  - name: finalnovissuedate
+    description: 'Not yet documented: the source field finalnovissuedate (date).'
+    meta:
+      expr: try_cast("finalnovissuedate" as timestamp)
+  - name: opa_account_num
+    description: 'Not yet documented: the source field opa_account_num (string).'
+  - name: address
+    description: 'Not yet documented: the source field address (string).'
+  - name: unit_type
+    description: 'Not yet documented: the source field unit_type (string).'
+  - name: unit_num
+    description: 'Not yet documented: the source field unit_num (string).'
+  - name: zip
+    description: 'Not yet documented: the source field zip (string).'
+  - name: censustract
+    description: 'Not yet documented: the source field censustract (string).'
+  - name: opa_owner
+    description: 'Not yet documented: the source field opa_owner (string).'
+  - name: systemofrecord
+    description: 'Not yet documented: the source field systemofrecord (string).'
+  - name: geocode_x
+    description: 'Not yet documented: the source field geocode_x (number).'
+  - name: geocode_y
+    description: 'Not yet documented: the source field geocode_y (number).'
+  - name: council_district
+    description: 'Not yet documented: the source field council_district (string).'
+  - name: posse_jobid
+    description: 'Not yet documented: the source field posse_jobid (string).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (number).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).
