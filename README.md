@@ -300,4 +300,4 @@ comes from the City of Philadelphia and other publishers under their own terms. 
 
 ## License
 
-To be decided. This repository has no license yet.
+The code in this repository is licensed under the [Apache License 2.0](LICENSE). The data it publishes belongs to its publishers and is shared under their own terms.
