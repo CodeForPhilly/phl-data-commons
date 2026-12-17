@@ -50,6 +50,10 @@ class LocalStore:
         tmp.write_text(text)
         os.replace(tmp, dst)
 
+    def get_file(self, rel: str, local: Path) -> None:
+        local.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(self.root / rel, local)
+
     def copy(self, src_rel: str, dst_rel: str) -> None:
         dst = self.root / dst_rel
         dst.parent.mkdir(parents=True, exist_ok=True)
@@ -87,6 +91,10 @@ class GcsStore:
         blob = self.bucket.blob(self._key(rel))
         blob.cache_control = "no-cache"  # the catalog and collections change in place
         blob.upload_from_string(text, content_type=_type(rel))
+
+    def get_file(self, rel: str, local: Path) -> None:
+        local.parent.mkdir(parents=True, exist_ok=True)
+        self.bucket.blob(self._key(rel)).download_to_filename(str(local))
 
     def copy(self, src_rel: str, dst_rel: str) -> None:
         self.bucket.copy_blob(self.bucket.blob(self._key(src_rel)), self.bucket, self._key(dst_rel))

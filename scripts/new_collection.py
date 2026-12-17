@@ -84,8 +84,30 @@ def model_yaml(dataset: Dataset, fields: list[Field]) -> dict:
     return {"version": 2, "models": [model]}
 
 
+def history_yaml(dataset: Dataset, staging: dict) -> dict:
+    """The history model's YAML: the staging model's columns, then the three history columns."""
+    cols = [{"name": c["name"], "description": c["description"]} for c in staging["models"][0]["columns"]]
+    cols += [
+        {"name": "row_hash", "description": "md5 of every published column of this version of the row."},
+        {"name": "valid_from", "description": "Date of the first snapshot that showed this version of the row."},
+        {"name": "valid_to", "description": "Date of the first snapshot that no longer showed it (the row changed or "
+                                            "was removed); null while the row is current."},
+    ]
+    key = dataset.history_key
+    return {"version": 2, "models": [{
+        "name": f"{dataset.id}_history",
+        "description": f"Every version of each row of {dataset.title}, one row per {key} per version, from the "
+                       f"dated snapshots this project published. {key} is the stable key. History starts at "
+                       "the first snapshot this project captured.",
+        "columns": cols,
+        "data_tests": [{"unique_combination": {"arguments": {"columns": [key, "valid_from"]}}}],
+    }]}
+
+
 def sources_yaml(datasets: list[Dataset]) -> dict:
     root = "{{ env_var('PDC_RAW_PATH', env_var('PDC_DATA_ROOT', '../data') ~ '/raw') }}"
+    snap_root = "{{ env_var('PDC_DATA_ROOT', '../data') }}/snapshots"
+    with_history = [d for d in datasets if d.history_key]
     return {
         "version": 2,
         "sources": [{
@@ -98,7 +120,17 @@ def sources_yaml(datasets: list[Dataset]) -> dict:
                  "meta": {"dagster": {"asset_key": ["raw", d.id]}}}
                 for d in datasets
             ],
-        }],
+        }] + ([{
+            "name": "snapshots",
+            "description": "Each opted-in dataset's published snapshots, copied to local disk before dbt runs.",
+            "meta": {"external_location": f"read_parquet('{snap_root}/{{name}}/*/*.parquet', "
+                                          "hive_partitioning = true, union_by_name = true)"},
+            "tables": [
+                {"name": d.id, "description": f"{d.title}: every published snapshot.",
+                 "meta": {"dagster": {"asset_key": ["published", d.id]}}}
+                for d in with_history
+            ],
+        }] if with_history else []),
     }
 
 
@@ -128,6 +160,17 @@ def main(argv: list[str] | None = None) -> int:
         sql.write_text(f"{{{{ stage('{d.id}') }}}}\n")
         dump(yml, model_yaml(d, fields))
         print(f"{d.id}: wrote {sql.relative_to(DBT_DIR)} and {yml.name} ({len(fields)} fields)")
+    for d in enabled:
+        if not d.history_key:
+            continue
+        hist = DBT_DIR / "models" / "history" / f"{d.id}_history.sql"
+        if hist.exists() and not args.force:
+            continue
+        staging = yaml.safe_load((STAGING / d.topic / f"stg_{d.id}.yml").read_text())
+        hist.parent.mkdir(parents=True, exist_ok=True)
+        hist.write_text(f"{{{{ history('{d.id}', '{d.history_key}') }}}}\n")
+        dump(hist.with_suffix(".yml"), history_yaml(d, staging))
+        print(f"{d.id}: wrote models/history/{hist.name} and {hist.with_suffix('.yml').name}")
     dump(STAGING / "_sources.yml", sources_yaml(enabled))
     return 0
 

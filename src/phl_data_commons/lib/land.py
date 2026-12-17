@@ -59,3 +59,23 @@ def stage_raw(dataset_ids: list[str]) -> int:
         shutil.rmtree(local / did, ignore_errors=True)
         n += len(store.download_prefix(f"{did}/rows", local, suffix=".parquet"))
     return n
+
+
+def stage_snapshots(datasets: list[Dataset]) -> int:
+    """Copy each dataset's published snapshots to <data root>/snapshots/<id>/snapshot_date=.../, where
+    its dbt history model reads them. Returns the number of files."""
+    import shutil
+
+    from .config import public_url
+    from .store import open_store
+
+    store = open_store(public_url())
+    local = data_root() / "snapshots"
+    n = 0
+    for d in datasets:
+        shutil.rmtree(local / d.id, ignore_errors=True)
+        prefix = f"{d.topic}/{d.id}/snapshots/"
+        for rel in store.list(prefix, ".parquet"):
+            store.get_file(rel, local / d.id / rel[len(prefix):])
+            n += 1
+    return n

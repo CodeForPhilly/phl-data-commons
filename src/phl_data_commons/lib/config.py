@@ -89,6 +89,7 @@ class Dataset:
     date_col: str | None = None
     edit_col: str | None = None
     first_year: int = FIRST_YEAR
+    history_key: str | None = None  # a stable key column: build <id>_history from the snapshots
     extra: dict = field(default_factory=dict)
 
     @property
@@ -124,6 +125,8 @@ def load_datasets(path: Path = DATASETS_FILE, enabled_only: bool = True) -> list
             raise ValueError(f"{d.id}: a carto dataset needs table")
         if d.yearly and not d.date_col:
             raise ValueError(f"{d.id}: mode yearly needs date_col")
+        if d.yearly and d.history_key:
+            raise ValueError(f"{d.id}: history_key needs snapshots, which yearly datasets do not keep")
         if d.enabled or not enabled_only:
             out.append(d)
     return out

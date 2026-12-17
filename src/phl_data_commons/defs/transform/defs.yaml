@@ -3,7 +3,11 @@ type: phl_data_commons.components.staged_dbt.StagedDbtProjectComponent
 # The dbt project: one staging model per dataset and the marts. Every model is an asset and
 # every dbt test an asset check. Sources map to the raw/<id> assets through their
 # meta.dagster.asset_key (dbt/models/staging/_sources.yml), so lineage runs raw -> dbt -> published.
+# The history models run in their own component (../history), after publishing.
 attributes:
   project: '{{ context.project_root }}/dbt'
+  exclude: "tag:history"
   cli_args:
     - build
+  op:
+    name: dbt_build

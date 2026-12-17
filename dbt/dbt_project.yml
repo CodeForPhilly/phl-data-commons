@@ -20,3 +20,8 @@ models:
       +group: staging
     marts:
       +group: marts
+    # Row-level history from each opted-in dataset's snapshots. Built by a second dbt component
+    # (src/phl_data_commons/defs/history), after the dataset is published.
+    history:
+      +group: history
+      +tags: [history]

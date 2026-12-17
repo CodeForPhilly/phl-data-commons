@@ -6,6 +6,9 @@
 
 plus, for each mart listed in defs.yaml, published/<mart>, and published/catalog over all of them.
 
+A row with a history_key also gets <id>_history (dbt, from the published snapshots) and
+published/<id>_history.
+
 A yearly dataset's raw asset is partitioned by year (static partitions: every year from
 first_year to this one, and one for rows with no date). Each raw load checks its row count
 against the count the service reports; each publish checks for rows without a geometry. Each
@@ -94,7 +97,7 @@ def dbt_docs(context: dg.AssetExecutionContext, model: str) -> tuple[str, dict[s
 
 def _published_asset(item_id: str, model: str, *, title: str, topic: str, spatial: bool, yearly: bool,
                      source_page: str | None, update_frequency: str | None,
-                     freshness: timedelta | None) -> dg.AssetsDefinition:
+                     freshness: timedelta | None, snapshots: bool = True) -> dg.AssetsDefinition:
     key = published_key(item_id)
     spec = dg.AssetSpec(
         key,
@@ -113,7 +116,7 @@ def _published_asset(item_id: str, model: str, *, title: str, topic: str, spatia
         build = config.build_root() / (model if yearly else f"{model}.parquet")
         item = publish.Item(id=item_id, title=title, topic=topic, description=description, columns=columns,
                             source_page=source_page, update_frequency=update_frequency,
-                            spatial=spatial, yearly=yearly)
+                            spatial=spatial, yearly=yearly, snapshots=snapshots)
         res = publish.publish(item, build, open_store(config.public_url()))
         undescribed = [c for c, text in columns.items() if not text]
         yield dg.MaterializeResult(
@@ -171,7 +174,14 @@ class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
             assets.append(_published_asset(
                 m.model, m.model, title=m.title, topic=m.topic, spatial=m.spatial, yearly=False, source_page=None,
                 update_frequency=m.update_frequency, freshness=config.FRESHNESS.get(m.update_frequency or "")))
+        for d in datasets:
+            if d.history_key:
+                assets.append(_published_asset(
+                    f"{d.id}_history", f"{d.id}_history", title=f"{d.title}: row history", topic=d.topic,
+                    spatial=d.spatial, yearly=False, source_page=d.frequency_source,
+                    update_frequency=d.update_frequency, freshness=d.freshness, snapshots=False))
         published = [published_key(d.id) for d in datasets] + [published_key(m.model) for m in self.marts]
+        published += [published_key(f"{d.id}_history") for d in datasets if d.history_key]
 
         @dg.asset(key=published_key("catalog"), deps=published, group_name="published", kinds={"stac"},
                   description="The root STAC catalog.json, linking every published collection.")
@@ -280,5 +290,9 @@ def plan_refresh(instance, datasets, marts, when: datetime | None, probes: dict 
     # reads its collection.json and writes nothing.
     keys = [raw_key(d) for d in due]
     keys += [stg_key(f"stg_{d.id}") for d in datasets] + [published_key(d.id) for d in datasets]
-    keys += [stg_key(m) for m in marts] + [published_key(m) for m in marts] + [published_key("catalog")]
+    keys += [stg_key(m) for m in marts] + [published_key(m) for m in marts]
+    for d in datasets:
+        if d.history_key:
+            keys += [stg_key(f"{d.id}_history"), published_key(f"{d.id}_history")]
+    keys.append(published_key("catalog"))
     return dg.RunRequest(asset_selection=keys, run_key=f"refresh-{now.strftime('%Y-%m-%d')}")
