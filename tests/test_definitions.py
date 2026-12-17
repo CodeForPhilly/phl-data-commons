@@ -15,6 +15,10 @@ def test_each_dataset_is_three_assets_with_lineage_and_documented_columns():
     assert all(c.description for c in schema.columns)
     assert graph.get(dg.AssetKey(["raw", "shooting_victims"])).partitions_def is not None
     assert "published/district_year_indicators" in keys and "published/catalog" in keys
+    for mart in ["philly_gun_violence_dashboard_rows", "philly_gun_violence_dashboard_stats"]:
+        assert {mart, f"published/{mart}"} <= keys
+    rows = graph.get(dg.AssetKey("philly_gun_violence_dashboard_rows"))
+    assert dg.AssetKey("stg_shooting_victims") in rows.parent_keys
 
 
 def test_a_yearly_dataset_has_a_blocking_shrink_check_on_its_staging_model():

@@ -1,0 +1,64 @@
+version: 2
+
+models:
+  - name: philly_gun_violence_dashboard_stats
+    description: >
+      The statistics the Philadelphia Gun Violence Dashboard
+      (https://github.com/nickhand/philly-gun-violence-dashboard, MIT License) shows on its
+      statistics page and category charts, as one row with the fields and nesting of the document
+      its frontend loads from GET /stats.json, so a frontend written for that document can read
+      this row as it is. Counted from philly_gun_violence_dashboard_rows, so it follows the same
+      definitions (officer-involved shootings left out). The homicide fields are null: the Police
+      Department publishes its homicide totals on a web page, not as open data.
+    columns:
+      - name: shootings_data_through
+        description: Date of the newest shooting record (YYYY-MM-DD); the current year's counts run through it.
+        data_tests: [not_null]
+      - name: homicides_data_through
+        description: Always null here. In the source project, the date the Police Department's homicide totals run through.
+      - name: current_year
+        description: The newest year with a shooting record; its counts are year to date.
+      - name: previous_year
+        description: current_year minus one.
+      - name: minimum_year
+        description: The first year with a shooting record.
+      - name: total_victims_all_years
+        description: People shot in every year together.
+      - name: current_total
+        description: People shot in current_year through shootings_data_through.
+      - name: current_fatal
+        description: Of current_total, the people who died.
+      - name: current_nonfatal
+        description: Of current_total, the people who survived.
+      - name: shootings_previous_ytd
+        description: >
+          People shot in previous_year from January 1 through the same month and day as
+          shootings_data_through (February 29 read as February 28); null when there are no records
+          for previous_year.
+      - name: shooting_percent_change
+        description: >
+          Change from shootings_previous_ytd to current_total, in percent, rounded to a whole
+          number (halves to the even number, as Python rounds); negative when fewer people were
+          shot; null when shootings_previous_ytd is null or 0.
+      - name: homicides_ytd
+        description: Always null here. In the source project, the Police Department's homicide total for current_year to date.
+      - name: homicides_previous_ytd
+        description: Always null here. In the source project, the homicide total at the same point in previous_year.
+      - name: homicide_percent_change
+        description: Always null here. In the source project, the change in homicides from previous_year, in percent.
+      - name: peak
+        description: >
+          The completed year with the most people shot, as {year, victims, homicides}; homicides
+          is null here.
+      - name: years
+        description: >
+          One entry per year, oldest first, as {year, victims, homicides}: people shot that year
+          (current_year to date). homicides is null here.
+      - name: category_summaries
+        description: >
+          The counts behind the category charts, one entry per year and a last entry with a null
+          year for every year together. Each entry is {year, total, outcome, court, gender, race,
+          age}: outcome counts fatal ("true") and nonfatal ("false"); court counts court-search
+          results "true", "false" and "null" (every victim is "null" here, since no search is run);
+          gender counts M and F; race counts W, B, H, A and Other/Unknown; age counts Younger than
+          18, 18 to 30, 31 to 45, Older than 45 and Unknown.

@@ -1,0 +1,109 @@
+version: 2
+
+models:
+  - name: philly_gun_violence_dashboard_rows
+    description: >
+      One row per person shot in Philadelphia since 2015, shaped like the shooting rows the
+      Philadelphia Gun Violence Dashboard (https://github.com/nickhand/philly-gun-violence-dashboard,
+      MIT License) serves to its frontend from GET /shootings/rows/{version}/{year}.ndjson: the
+      same field names, types and value codes, so a frontend written for those rows can read this
+      table as it is. That project's definitions are followed: shootings in which a police officer
+      was involved are left out, a missing time is read as midnight, a Latino victim of any race
+      counts as Hispanic, ages are grouped, and records dated after the build are dropped. Fields
+      that need data this pipeline does not load (court searches, streets, ZIP codes,
+      neighborhoods, school catchments, state legislative districts) are present and null. The
+      Police Department's data is preliminary and is revised after publication. Source page:
+      https://opendataphilly.org/datasets/shooting-victims/
+    columns:
+      - name: dc_key
+        description: >
+          The Police Department's incident number (DC number), as text. People shot in one incident
+          share it.
+        data_tests: [not_null]
+      - name: race
+        description: >
+          Race and ethnicity of the victim: H (Hispanic, of any race), B (Black, non-Hispanic),
+          W (White, non-Hispanic), A (Asian, non-Hispanic), or Other/Unknown (any other value or
+          none).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [H, B, W, A, Other/Unknown]
+      - name: sex
+        description: Sex of the victim as the source records it, M or F.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [M, F]
+      - name: fatal
+        description: True when the victim died of the shooting, as the Police Department records it.
+        data_tests: [not_null]
+      - name: date
+        description: >
+          Local date and time of the shooting as text, YYYY-MM-DD HH:MM:SS. A shooting with no
+          recorded time is at 00:00:00.
+        data_tests: [not_null]
+      - name: age_group
+        description: >
+          Age of the victim grouped: Younger than 18, 18 to 30, 31 to 45, Older than 45, or Unknown
+          when no age is recorded.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Younger than 18, 18 to 30, 31 to 45, Older than 45, Unknown]
+      - name: has_court_case
+        description: >
+          Always null here. In the source project it says whether a search of Pennsylvania's court
+          portal by incident number returned a result; that search is not open data and is not run
+          by this pipeline.
+      - name: age
+        description: Age of the victim in years; null when not recorded.
+      - name: street_name
+        description: Always null here. In the source project, the street from a match to street blocks.
+      - name: block_number
+        description: Always null here. In the source project, the block number from a match to street blocks.
+      - name: zip_code
+        description: Always null here. In the source project, the ZIP code whose area contains the point.
+      - name: council_district
+        description: >
+          City Council district (2024 boundaries, "1" to "10") whose polygon contains the point,
+          as text; null when the record has no location or lies outside every district.
+      - name: police_district
+        description: >
+          Police district the source assigns to the shooting, as text without a leading zero ("77"
+          is the airport); null when the source gives none. The source project instead places the
+          point in police district boundaries, which can differ near a boundary.
+      - name: neighborhood
+        description: Always null here. In the source project, the neighborhood whose area contains the point.
+      - name: school_name
+        description: Always null here. In the source project, the elementary school catchment containing the point.
+      - name: house_district
+        description: Always null here. In the source project, the Pennsylvania House district containing the point.
+      - name: senate_district
+        description: Always null here. In the source project, the Pennsylvania Senate district containing the point.
+      - name: segment_id
+        description: Always null here. In the source project, the id of the matched street segment.
+      - name: lon
+        description: >
+          Longitude of the shooting in WGS 84 (EPSG:4326), placed at the block, not the exact
+          address; null when the source gives no location.
+      - name: lat
+        description: Latitude of the shooting in WGS 84 (EPSG:4326); null when the source gives no location.
+      - name: dateInMs
+        description: >
+          date as milliseconds since 1970-01-01, reading the local date and time as if it were UTC
+          (the source project's convention, so the value sorts and bins by local day).
+      - name: timeInMs
+        description: Time of day of date in milliseconds since midnight.
+      - name: weekday
+        description: Day of the week of date, 0 for Sunday to 6 for Saturday.
+      - name: year
+        description: Calendar year of date. The source project serves one file per year.
+        data_tests: [not_null]
+      - name: unique_id
+        description: >
+          Position of the row when every row is ordered newest first, from 0. Unique within one
+          build only; it changes as records are added.
+        data_tests: [not_null, unique]
