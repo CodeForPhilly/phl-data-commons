@@ -27,6 +27,12 @@ Runs locally, and is deployed on Google Cloud Run (project `phl-data-commons`, r
   one partition per year).
 - One mart, `district_year_indicators`, counts shootings per council district and year, plus
   polling places, rail stations and kilometres of bike network per district.
+- Two marts back one civic project as it is: `philly_gun_violence_dashboard_rows` and
+  `philly_gun_violence_dashboard_stats` carry, field for field, the shooting rows and the
+  statistics document that the
+  [Philadelphia Gun Violence Dashboard](https://github.com/nickhand/philly-gun-violence-dashboard)
+  frontend loads. [`examples/gun-violence-dashboard/`](examples/gun-violence-dashboard/) is a
+  static page that draws them and does no counting of its own.
 
 ## How it works
 
@@ -284,6 +290,7 @@ dbt/
   models/history/                   row-level history from snapshots, such as polling_places_history
   tests/                            the description checks
 scripts/new_collection.py           generates a dataset's dbt files from the service
+examples/gun-violence-dashboard/    a static page drawn only from published marts
 Containerfile, deploy/              the three images and the Dagster instance for Cloud Run
 cloud_scheduler.py                  the deployment module's schedule kit, unchanged
 tf/                                 OpenTofu for the deployment

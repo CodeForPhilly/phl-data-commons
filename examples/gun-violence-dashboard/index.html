@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>People shot in Philadelphia: a Philly Data Commons example</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="page">
+  <p class="eyebrow">Philly Data Commons example</p>
+  <h1>People shot in Philadelphia</h1>
+  <p class="lede">
+    Every number on this page is read as-is from two tables that the
+    <a href="https://github.com/CodeForPhilly/phl-data-commons">Philly Data Commons</a> pipeline
+    rebuilds from the City's shooting victims data. The page only draws them: it does no counting of
+    its own. Officer-involved shootings are not counted. The data is preliminary.
+  </p>
+  <p id="status" class="status" role="status">Loading data…</p>
+</header>
+
+<main>
+  <section aria-labelledby="ytd-heading">
+    <h2 id="ytd-heading"><span id="ytd-year">This year</span> so far</h2>
+    <div class="tiles">
+      <div class="tile">
+        <p class="tile-label">People shot</p>
+        <p class="tile-value" id="ytd-total">–</p>
+        <p class="tile-note">through <span id="ytd-through">–</span></p>
+      </div>
+      <div class="tile">
+        <p class="tile-label"><span class="swatch fatal"></span>Fatal</p>
+        <p class="tile-value" id="ytd-fatal">–</p>
+      </div>
+      <div class="tile">
+        <p class="tile-label"><span class="swatch nonfatal"></span>Nonfatal</p>
+        <p class="tile-value" id="ytd-nonfatal">–</p>
+      </div>
+    </div>
+    <p id="ytd-compare" class="compare"></p>
+  </section>
+
+  <section aria-labelledby="years-heading">
+    <h2 id="years-heading">People shot per year</h2>
+    <div class="chart-box short"><canvas id="years-chart" aria-label="People shot per year" role="img"></canvas></div>
+    <details>
+      <summary>Show as a table</summary>
+      <table id="years-table">
+        <thead><tr><th scope="col">Year</th><th scope="col">People shot</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </details>
+  </section>
+
+  <div class="year-picker">
+    <label for="year-select">Show</label>
+    <select id="year-select"></select>
+  </div>
+
+  <section aria-labelledby="who-heading">
+    <h2 id="who-heading">Who was shot, <span class="year-name">–</span></h2>
+    <div id="categories" class="categories"></div>
+  </section>
+
+  <section aria-labelledby="map-heading">
+    <h2 id="map-heading">Where, <span class="year-name">–</span></h2>
+    <p class="note"><span class="swatch fatal"></span>Fatal <span class="swatch nonfatal"></span>Nonfatal.
+      Points are placed at the block, not the exact address.</p>
+    <div id="map"></div>
+  </section>
+</main>
+
+<footer class="page">
+  <p>
+    Data: <a href="https://opendataphilly.org/datasets/shooting-victims/">Shooting Victims</a>,
+    Philadelphia Police Department, via OpenDataPhilly. City Council districts (2024) from the City
+    of Philadelphia. Built by the Philly Data Commons pipeline; see <a id="files-link" href="#">its
+    catalog</a>.
+  </p>
+  <p>
+    Inspired by Nick Hand's
+    <a href="https://github.com/nickhand/philly-gun-violence-dashboard">Philadelphia Gun Violence
+    Dashboard</a> (MIT License): the two tables carry the same fields as the data its frontend loads.
+    This page is not that project, is not endorsed by it and shares none of its code.
+  </p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
