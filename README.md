@@ -88,10 +88,13 @@ is the public base URL; DuckDB reads it with the `httpfs` extension):
 -- current
 select * from 'https://storage.googleapis.com/phl-data-commons/elections_politics/polling_places/polling_places.parquet';
 
--- as published on a day (from a copy of the snapshots folder, or any reader that lists the bucket)
-select * from read_parquet('polling_places/snapshots/*/*.parquet', hive_partitioning = true)
-where snapshot_date = (select max(snapshot_date) from read_parquet('polling_places/snapshots/*/*.parquet',
-                       hive_partitioning = true) where snapshot_date <= date '2027-01-15');
+-- as published on a day: the latest snapshot on or before it (DuckDB lists the public bucket
+-- anonymously through gs://)
+select * from read_parquet('gs://phl-data-commons/elections_politics/polling_places/snapshots/*/*.parquet',
+                           hive_partitioning = true)
+where snapshot_date = (select max(snapshot_date) from read_parquet(
+        'gs://phl-data-commons/elections_politics/polling_places/snapshots/*/*.parquet', hive_partitioning = true)
+      where snapshot_date <= date '2027-01-15');
 ```
 
 **Yearly datasets** (shooting victims) keep only the current file for each year. When the source
@@ -258,12 +261,17 @@ module (v0.6.1), following its complete example and an earlier deployment of the
   not create), so the dbt step first copies the raw rows and snapshots it needs to the run's own
   disk.
 - The UI is private: no sign-in page and no public hostname. Members listed in `ui_members`
-  (`tf/terraform.tfvars`, not in git) open it through a local proxy:
+  (`tf/terraform.tfvars`, not in git) open it through a local proxy (it needs the gcloud
+  component `cloud-run-proxy`):
 
   ```bash
   gcloud run services proxy phl-dagster --project phl-data-commons --region us-east4 --port 3000
   # then http://localhost:3000; the first request after a quiet spell takes a minute or two
   ```
+
+  Scripts can call the service directly with an identity token instead, for example
+  `curl -H "Authorization: Bearer $(gcloud auth print-identity-token)" <webserver_url>/server_info`
+  (`tofu output webserver_url`).
 
 - A push to `develop` that touches the pipeline runs `.github/workflows/deploy-dagster.yml`,
   which builds the images and rolls the service and Jobs, logging in with Workload Identity
