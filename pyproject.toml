@@ -1,12 +1,16 @@
 [project]
 name = "phl_data_commons"
-requires-python = ">=3.11,<3.15"
+requires-python = ">=3.12,<3.13"
 version = "0.1.0"
 dependencies = [
     "dagster==1.13.33",
+    "dagster-contrib-gcp>=0.0.10",
     "dagster-dbt==0.29.33",
+    "dagster-gcp==0.29.33",
+    "dagster-gcs-storage==0.1.0",
     "dbt-duckdb>=1.12.0",
-    "dlt[duckdb,parquet]>=1.33.0",
+    "dlt[duckdb,gs,parquet]>=1.33.0",
+    "google-cloud-scheduler>=2.21.0",
     "pyyaml>=6.0.5",
 ]
 
