@@ -20,8 +20,10 @@ dependencies = [
 dev = [
     "dagster-dg-cli==1.13.33",
     "pytest>=9.2.0",
+    "rashid[data]==0.5.2",
     "responses>=0.26.3",
     "ruff>=0.17.7",
+    "stac-validator==4.9.1",
 ]
 
 [build-system]
