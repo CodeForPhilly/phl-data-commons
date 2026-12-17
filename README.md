@@ -18,8 +18,8 @@ Each dataset should cost a config row, not a pipeline. The work is done by
 
 Runs locally, and is deployed on Google Cloud Run (project `phl-data-commons`, region
 `us-east4`): Dagster scales to zero, and everything published lands in the public bucket
-`phl-data-commons`, starting at
-<https://storage.googleapis.com/phl-data-commons/catalog.json>.
+`data.phl.io`, starting at <https://storage.googleapis.com/data.phl.io/catalog.json>
+(see [Where the files are](#where-the-files-are)).
 
 - `datasets.yaml` lists 62 OpenDataPhilly datasets. Seven are enabled and run end to end:
   council districts, political wards, the bike network, SEPTA Regional Rail stations, zoning
@@ -38,15 +38,15 @@ Each enabled row of `datasets.yaml` becomes three Dagster assets:
 | `stg_<id>` | dbt-duckdb, `materialized: external` | GeoParquet under `data/build/` |
 | `published/<id>` | the publish step | `<public>/<topic>/<id>/`: the current file, dated snapshots, PMTiles, `collection.json` |
 
-`<public>` is `data/public/` locally and the bucket `gs://phl-data-commons` when deployed.
+`<public>` is `data/public/` locally and the bucket `gs://data.phl.io` when deployed.
 
 The layout follows the catalog this project ports (see [Credits](#credits)), with history kept
 as dated snapshots:
 
 ```
 <topic>/<id>/<id>.parquet                                  the current data; its URL never changes
-<topic>/<id>/snapshots/snapshot_date=<YYYY-MM-DD>/<id>.parquet  each extract that changed
-<topic>/<id>/year=<YYYY>/<id>.parquet                      yearly datasets: one current file per year
+<topic>/<id>/snapshots/snapshot_date=<YYYY-MM-DD>/<id>.parquet  each extract that changed (not yearly datasets)
+<topic>/<id>/year=<YYYY>/<id>.parquet                      yearly datasets: one file per year
 <topic>/<id>/<id>.pmtiles                                  vector tiles (when tippecanoe is installed)
 <topic>/<id>/collection.json                               STAC: columns, snapshots, checksums
 catalog.json                                               the root STAC catalog
@@ -64,7 +64,9 @@ Columns still carrying the generator's stub text show up as a warning from
 `assert_no_stub_descriptions` until someone writes what they mean.
 
 **Checks.** Every dbt test is a Dagster asset check. Each load checks that it landed as many rows
-as the service reports. Each publish checks for rows without a geometry. Published datasets
+as the service reports. Each publish checks for rows without a geometry. A yearly dataset's
+staging model has a blocking check that no year shrinks (see [Current and historical
+queries](#current-and-historical-queries)). Published datasets
 whose source states a cadence (daily, weekly and so on) get a Dagster freshness policy.
 
 **Change detection.** Two schedules ship turned off:
@@ -75,31 +77,75 @@ whose source states a cadence (daily, weekly and so on) get a Dagster freshness 
   datasets that changed and are at least `min_days` past their last load. Then it rebuilds and
   republishes everything downstream of them.
 
+## Where the files are
+
+Everything published is in the public bucket `data.phl.io`, at two addresses for the same
+objects:
+
+| Address | Use |
+| --- | --- |
+| `https://storage.googleapis.com/data.phl.io/` | HTTPS: browsers, DuckDB-WASM, PMTiles viewers, anything on a secure page |
+| `http://data.phl.io/` | The bucket's own hostname (a CNAME to `c.storage.googleapis.com`). Plain HTTP only: serving it over HTTPS would need a load balancer, which this project does not run |
+
+Both answer range requests from any origin (CORS allows `GET` and `HEAD` with `Range`), so a
+reader fetches only the bytes it needs. DuckDB can also list the bucket anonymously as
+`gs://data.phl.io/`. Every link inside the catalog is relative, so `catalog.json` works from
+either address.
+
+The first bucket, `phl-data-commons`, keeps the files as they were on 2026-12-17, readable at
+<https://storage.googleapis.com/phl-data-commons/>. Nothing writes to it any more.
+
 ## Current and historical queries
 
 History starts at the first capture: this project knows nothing about a dataset before the
 first day it published it.
 
 **Every snapshot dataset** keeps each changed extract as a Hive partition, so DuckDB (or any
-Parquet reader) can query today or any past day (`https://storage.googleapis.com/phl-data-commons/`
-is the public base URL; DuckDB reads it with the `httpfs` extension):
+Parquet reader) can query today or any past day (DuckDB reads URLs with the `httpfs`
+extension):
 
 ```sql
 -- current
-select * from 'https://storage.googleapis.com/phl-data-commons/elections_politics/polling_places/polling_places.parquet';
+select * from 'https://storage.googleapis.com/data.phl.io/elections_politics/polling_places/polling_places.parquet';
 
 -- as published on a day: the latest snapshot on or before it (DuckDB lists the public bucket
 -- anonymously through gs://)
-select * from read_parquet('gs://phl-data-commons/elections_politics/polling_places/snapshots/*/*.parquet',
+select * from read_parquet('gs://data.phl.io/elections_politics/polling_places/snapshots/*/*.parquet',
                            hive_partitioning = true)
 where snapshot_date = (select max(snapshot_date) from read_parquet(
-        'gs://phl-data-commons/elections_politics/polling_places/snapshots/*/*.parquet', hive_partitioning = true)
+        'gs://data.phl.io/elections_politics/polling_places/snapshots/*/*.parquet', hive_partitioning = true)
       where snapshot_date <= date '2027-01-15');
 ```
 
-**Yearly datasets** (shooting victims) keep only the current file for each year. When the source
-revises rows of a past year in place, the year's file is replaced and the earlier rows are not
-kept; tracking those revisions is not built yet.
+**Yearly datasets** (shooting victims, and any row with `mode: yearly`) are logs partitioned by
+year. A log is its own history, so they keep no dated snapshots, only one file per year:
+
+```sql
+select year, count(*) from read_parquet('gs://data.phl.io/public_safety/shooting_victims/*/*.parquet',
+                                        hive_partitioning = true)
+group by year order by year;
+```
+
+A year's file is only ever replaced by one with at least as many rows: closed past years grow
+(when the publisher adds a late record) or stay the same, and the current year grows. A faulty
+response from the source (no rows, or far fewer) cannot wipe out a published year, in two ways:
+
+1. **The pipeline refuses it.** The blocking asset check `partitions_never_shrink` on the
+   dataset's staging model compares each year dbt built with the row count `collection.json`
+   records for that year. If any year has fewer rows, or is missing, the check fails and the
+   publish step in that run does not start. The publish step makes the same comparison itself
+   before it writes anything, so a run that leaves out the check cannot shrink a year either.
+   `shrink_tolerance` in `src/phl_data_commons/defs/datasets/defs.yaml` is the fraction of a
+   year's published rows a new build may lose; it is `0`, no loss at all. When the publisher
+   really did delete rows, raise it for one run, or fix the source.
+2. **The bucket keeps what was replaced.** Object versioning is on in `data.phl.io`: an
+   overwritten or deleted file stays as a noncurrent version for 90 days
+   (`noncurrent_version_days` in `tf/`), and can be listed with
+   `gcloud storage ls --all-versions gs://data.phl.io/<path>` and restored by copying it back.
+
+When the source revises rows of a past year in place without changing the count, the year's
+file is replaced and the earlier rows are kept only as a noncurrent version for those 90 days;
+tracking those revisions row by row is not built yet.
 
 **Row-level history** is built for one dataset so far: polling places, whose row has
 `history_key: precinct` in `datasets.yaml`. The precinct is the four-digit ward and division
@@ -256,7 +302,11 @@ module (v0.6.1), following its complete example and an earlier deployment of the
 - No database: Dagster's runs, events and schedules live in a private state bucket
   (`dagster-gcs-storage`, experimental; it is why Dagster is pinned to 1.13.33).
 - Schedules are fired by Cloud Scheduler through the module's tick Job. Both ship stopped.
-- Runs land raw rows in `gs://phl-data-commons/raw/` and publish to the bucket root. DuckDB
+- Runs land raw rows in `gs://data.phl.io/raw/` and publish to the bucket root; the bucket is
+  `public_bucket` in `tf/`, and from it the service and Jobs get `PDC_RAW_URL` and
+  `PDC_PUBLIC_URL`. dlt keeps its load records and schema beside the raw rows, and the dbt step
+  rebuilds every dataset (every year of a yearly one) from them, so a new bucket needs the old
+  one's `raw/` copied in too (`gcloud storage rsync -r`). DuckDB
   cannot read Cloud Storage with Google credentials (only with HMAC keys, which this project does
   not create), so the dbt step first copies the raw rows and snapshots it needs to the run's own
   disk.
