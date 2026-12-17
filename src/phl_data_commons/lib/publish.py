@@ -248,6 +248,7 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
             cur = assets.get(key)
             if cur and cur.get("pdc:content_hash") == h:
                 res.unchanged.append(part)
+                store.fix_cache_control(f"{folder}/{current_rel}")  # published before no-cache was set
                 continue
             dst = work / current_rel
             _write_sorted(con, src, dst, item.spatial)
@@ -286,6 +287,9 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
                 res.pmtiles = f"{store}/{folder}/{item.id}.pmtiles"
                 assets[f"{item.id}-tiles"] = {"href": f"./{item.id}.pmtiles", "type": PMTILES, "roles": ["tiles"],
                                               "title": "Vector tiles" + (f" ({newest})" if newest else "")}
+
+        if res.pmtiles is None and f"{item.id}-tiles" in assets:  # tiles kept from an earlier publish
+            store.fix_cache_control(f"{folder}/{item.id}.pmtiles")
 
         if res.changed or doc is None:
             res.version = version if res.changed else None

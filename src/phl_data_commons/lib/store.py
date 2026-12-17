@@ -26,6 +26,21 @@ def _type(rel: str) -> str:
     return CONTENT_TYPES.get(Path(rel).suffix, "application/octet-stream")
 
 
+# Cache-Control for each published object. Cloud Storage serves a public object with
+# "public, max-age=3600" unless told otherwise, and caches answer byte-range requests from what
+# they hold: for up to an hour after a file is replaced, a reader of the same URL can get some
+# ranges from the old file and some from the new one. So every object written at a fixed path and
+# later replaced (the current Parquet, a year's file, PMTiles, collection.json, catalog.json, the
+# docs page) is no-cache: a cache must revalidate it on every read. A dated snapshot is written
+# once and never changes, so it keeps a long cache.
+NO_CACHE = "no-cache"
+IMMUTABLE = "public, max-age=31536000, immutable"
+
+
+def cache_control(rel: str) -> str:
+    return IMMUTABLE if "/snapshots/" in f"/{rel}" else NO_CACHE
+
+
 class LocalStore:
     def __init__(self, root: Path):
         self.root = Path(root)
@@ -60,6 +75,10 @@ class LocalStore:
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(self.root / src_rel, dst)
 
+    def fix_cache_control(self, rel: str) -> bool:
+        """A folder has no headers: nothing to correct."""
+        return False
+
     def list(self, prefix: str = "", suffix: str = "") -> list[str]:
         base = self.root / prefix
         if not base.exists():
@@ -86,12 +105,26 @@ class GcsStore:
         return blob.download_as_text() if blob.exists() else None
 
     def put_file(self, local: Path, rel: str) -> None:
-        self.bucket.blob(self._key(rel)).upload_from_filename(str(local), content_type=_type(rel))
+        blob = self.bucket.blob(self._key(rel))
+        blob.cache_control = cache_control(rel)
+        blob.upload_from_filename(str(local), content_type=_type(rel))
 
     def put_text(self, rel: str, text: str) -> None:
         blob = self.bucket.blob(self._key(rel))
-        blob.cache_control = "no-cache"  # the catalog, collections and docs page change in place
+        blob.cache_control = cache_control(rel)
         blob.upload_from_string(text, content_type=_type(rel))
+
+    def fix_cache_control(self, rel: str) -> bool:
+        """Set the Cache-Control an object should have (cache_control()) when it has another, as a
+        metadata patch: the data is not rewritten and no noncurrent version is made. For objects
+        published before the header was set. Returns whether it changed anything."""
+        blob = self.bucket.get_blob(self._key(rel))
+        want = cache_control(rel)
+        if blob is None or blob.cache_control == want:
+            return False
+        blob.cache_control = want
+        blob.patch()
+        return True
 
     def get_file(self, rel: str, local: Path) -> None:
         local.parent.mkdir(parents=True, exist_ok=True)

@@ -107,6 +107,13 @@ reader fetches only the bytes it needs. DuckDB can also list the bucket anonymou
 `gs://data.phl.io/`. Every link inside the catalog is relative, so `catalog.json` works from
 either address.
 
+Every file replaced in place (the current Parquet, a year's file, PMTiles, `collection.json`,
+`catalog.json`, the docs page) is served with `Cache-Control: no-cache`, because with Google's
+default one-hour cache a range reader could get some byte ranges from the old file and some from
+the new one after a publish; dated snapshots never change and keep a long cache. The publish step
+also corrects the header on files published before this, as a metadata update that rewrites no
+data.
+
 ## Browse the tables
 
 The dbt docs site is published as one page:
