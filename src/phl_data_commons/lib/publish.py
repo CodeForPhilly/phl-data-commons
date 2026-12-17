@@ -19,6 +19,9 @@ a log partitioned by year is its own history.
 
     <public>/<topic>/<id>/year=<YYYY>/<id>.parquet
 
+A year's file never shrinks: when a newly built year has fewer rows than the one published (or
+none at all), publishing fails before it writes anything. See shrinkage().
+
 A file whose rows hash the same as the current file's is not published again: the hash is
 order-independent, so a source that returns the same rows in another order changes nothing.
 
@@ -69,6 +72,8 @@ class Item:
     update_frequency: str | None = None
     spatial: bool = True
     yearly: bool = False
+    # A yearly item: the fraction of a published year's rows a new build may lose (0: none).
+    shrink_tolerance: float = 0.0
     # Keep each changed extract under snapshots/. None: yes, unless the item is yearly. A yearly item
     # is a log partitioned by year, its own history, and never keeps snapshots.
     snapshots: bool | None = None
@@ -175,6 +180,44 @@ def _partitions(build: Path) -> dict[str, Path]:
     return out
 
 
+class PartitionShrank(Exception):
+    """A newly built year has fewer rows than the year already published."""
+
+
+def built_counts(build: Path) -> dict[str, int]:
+    """year -> rows of each year a dbt-duckdb partitioned build holds (from the Parquet footers)."""
+    return {year: pq.ParquetFile(path).metadata.num_rows for year, path in _partitions(build).items()}
+
+
+def published_counts(doc: dict | None, item_id: str) -> dict[str, int]:
+    """year -> rows of each year a yearly item's collection.json says is published."""
+    prefix = f"{item_id}-"
+    return {key[len(prefix):]: a.get("table:row_count", 0) for key, a in ((doc or {}).get("assets") or {}).items()
+            if key.startswith(prefix) and "data" in a.get("roles", [])}
+
+
+def shrinkage(published: dict[str, int], built: dict[str, int], tolerance: float = 0.0) -> dict[str, tuple[int, int]]:
+    """The years a new build would shrink: year -> (rows published, rows built).
+
+    A year partitioned log only grows: a closed past year keeps its rows or gains revised ones, the
+    current year gains new ones. A year that is published but missing from the build, or built
+    empty, counts as zero rows. tolerance is the fraction of a year's published rows the build may
+    lose (0, the default, allows no loss at all)."""
+    if not 0 <= tolerance < 1:
+        raise ValueError(f"shrink tolerance must be at least 0 and below 1, not {tolerance}")
+    out = {}
+    for year, before in sorted(published.items()):
+        after = built.get(year, 0)
+        if after < before * (1 - tolerance):
+            out[year] = (before, after)
+    return out
+
+
+def shrink_message(item_id: str, shrunk: dict[str, tuple[int, int]]) -> str:
+    years = "; ".join(f"{y}: {b} published, {a} built" for y, (b, a) in shrunk.items())
+    return f"{item_id}: a new build has fewer rows than the published year ({years}). Nothing was published."
+
+
 def publish(item: Item, build: Path, store, now: datetime | None = None) -> Result:
     """Publish one built file (or one dbt-duckdb partitioned folder, for a yearly item) into a
     store (store.LocalStore or store.GcsStore). New files are written on local disk, then put."""
@@ -186,6 +229,10 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
     doc = json.loads(text) if text else None
     assets = dict((doc or {}).get("assets", {}))
     version = now.date().isoformat()
+    if item.yearly:  # before anything is written: a year that would shrink stops the whole publish
+        shrunk = shrinkage(published_counts(doc, item.id), built_counts(build), item.shrink_tolerance)
+        if shrunk:
+            raise PartitionShrank(shrink_message(item.id, shrunk))
     con = connect()
     res = Result()
     work = Path(tempfile.mkdtemp(prefix=f"publish-{item.id}-"))

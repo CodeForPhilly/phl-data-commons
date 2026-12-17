@@ -15,3 +15,11 @@ def test_each_dataset_is_three_assets_with_lineage_and_documented_columns():
     assert all(c.description for c in schema.columns)
     assert graph.get(dg.AssetKey(["raw", "shooting_victims"])).partitions_def is not None
     assert "published/district_year_indicators" in keys and "published/catalog" in keys
+
+
+def test_a_yearly_dataset_has_a_blocking_shrink_check_on_its_staging_model():
+    key = dg.AssetCheckKey(dg.AssetKey("stg_shooting_victims"), "partitions_never_shrink")
+    spec = defs.resolve_asset_graph().get_check_spec(key)
+    assert spec.blocking
+    assert not any(k.name == "partitions_never_shrink" for k in defs.resolve_asset_graph().asset_check_keys
+                   if k.asset_key == dg.AssetKey("stg_council_districts_2024"))
