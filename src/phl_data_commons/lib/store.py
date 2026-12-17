@@ -18,11 +18,26 @@ CONTENT_TYPES = {
     ".parquet": "application/vnd.apache.parquet",
     ".json": "application/json",
     ".pmtiles": "application/vnd.pmtiles",
+    ".html": "text/html; charset=utf-8",
 }
 
 
 def _type(rel: str) -> str:
     return CONTENT_TYPES.get(Path(rel).suffix, "application/octet-stream")
+
+
+# Cache-Control for every published object. Cloud Storage serves a public object with
+# "public, max-age=3600" unless told otherwise, and caches answer byte-range requests from what
+# they hold: for up to an hour after a file is replaced, a reader of the same URL can get some
+# ranges from the old file and some from the new one. Every path the store writes can be replaced:
+# the current Parquet, a year's file, PMTiles, collection.json, catalog.json and the docs page on
+# each change, and even a dated snapshot, which a second change on the same day rewrites. So every
+# object is no-cache: a cache must revalidate it on every read.
+NO_CACHE = "no-cache"
+
+
+def cache_control(rel: str) -> str:
+    return NO_CACHE
 
 
 class LocalStore:
@@ -34,7 +49,7 @@ class LocalStore:
 
     def read_text(self, rel: str) -> str | None:
         p = self.root / rel
-        return p.read_text() if p.exists() else None
+        return p.read_text(encoding="utf-8") if p.exists() else None
 
     def put_file(self, local: Path, rel: str) -> None:
         dst = self.root / rel
@@ -47,7 +62,7 @@ class LocalStore:
         dst = self.root / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         tmp = dst.with_name(dst.name + ".tmp")
-        tmp.write_text(text)
+        tmp.write_text(text, encoding="utf-8")
         os.replace(tmp, dst)
 
     def get_file(self, rel: str, local: Path) -> None:
@@ -58,6 +73,10 @@ class LocalStore:
         dst = self.root / dst_rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(self.root / src_rel, dst)
+
+    def fix_cache_control(self, rel: str) -> bool:
+        """A folder has no headers: nothing to correct."""
+        return False
 
     def list(self, prefix: str = "", suffix: str = "") -> list[str]:
         base = self.root / prefix
@@ -85,12 +104,26 @@ class GcsStore:
         return blob.download_as_text() if blob.exists() else None
 
     def put_file(self, local: Path, rel: str) -> None:
-        self.bucket.blob(self._key(rel)).upload_from_filename(str(local), content_type=_type(rel))
+        blob = self.bucket.blob(self._key(rel))
+        blob.cache_control = cache_control(rel)
+        blob.upload_from_filename(str(local), content_type=_type(rel))
 
     def put_text(self, rel: str, text: str) -> None:
         blob = self.bucket.blob(self._key(rel))
-        blob.cache_control = "no-cache"  # the catalog and collections change in place
+        blob.cache_control = cache_control(rel)
         blob.upload_from_string(text, content_type=_type(rel))
+
+    def fix_cache_control(self, rel: str) -> bool:
+        """Set the Cache-Control an object should have (cache_control()) when it has another, as a
+        metadata patch: the data is not rewritten and no noncurrent version is made. For objects
+        published before the header was set. Returns whether it changed anything."""
+        blob = self.bucket.get_blob(self._key(rel))
+        want = cache_control(rel)
+        if blob is None or blob.cache_control == want:
+            return False
+        blob.cache_control = want
+        blob.patch()
+        return True
 
     def get_file(self, rel: str, local: Path) -> None:
         local.parent.mkdir(parents=True, exist_ok=True)

@@ -58,6 +58,7 @@ as dated snapshots:
 <topic>/<id>/<id>.pmtiles                                  vector tiles (when tippecanoe is installed)
 <topic>/<id>/collection.json                               STAC: columns, snapshots, checksums
 catalog.json                                               the root STAC catalog
+docs/index.html                                            the dbt docs site, one page
 ```
 
 A snapshot is written only when the rows change. The change test is an order-independent hash
@@ -84,10 +85,12 @@ whose source states a cadence (daily, weekly and so on) get a Dagster freshness 
 - `nightly_refresh` asks each service for its last edit time and row count. It loads only the
   datasets that changed and are at least `min_days` past their last load. Then it rebuilds and
   republishes everything downstream of them. It also runs, without reloading any source, when
-  something published is behind the code: a mart, dataset or history table that was never
-  published, or a dbt model whose code version (dbt's checksum of its SQL) differs from the one
-  its last build recorded. Its run key is the date and a digest of those reasons, so a repeated
-  tick cannot start the same run twice and a failed run is tried again the next day.
+  something published is behind the code: a mart, dataset, history table or the docs page that
+  was never published, a dbt model whose code version (dbt's checksum of its SQL) differs from
+  the one its last build recorded, or a change to the dbt project's files (YAML descriptions
+  included), which is the docs page's code version. Its run key is the date and a digest of
+  those reasons, so a repeated tick cannot start the same run twice and a failed run is tried
+  again the next day.
 
 ## Where the files are
 
@@ -103,6 +106,33 @@ Both answer range requests from any origin (CORS allows `GET` and `HEAD` with `R
 reader fetches only the bytes it needs. DuckDB can also list the bucket anonymously as
 `gs://data.phl.io/`. Every link inside the catalog is relative, so `catalog.json` works from
 either address.
+
+Every published file is served with `Cache-Control: no-cache`, because any of them can be
+replaced at the same URL (a dated snapshot too, when the data changes twice in one day), and with
+Google's default one-hour cache a range reader could get some byte ranges from the old file and
+some from the new one after a publish. The publish step
+also corrects the header on files published before this, as a metadata update that rewrites no
+data.
+
+## Browse the tables
+
+The dbt docs site is published as one page:
+<https://storage.googleapis.com/data.phl.io/docs/index.html> (also
+<http://data.phl.io/docs/index.html>). It shows every staging model, mart and history table with
+its description, each column's description and type, the SQL that builds it, and the lineage
+graph from the raw sources to the marts. Its first page, written in
+[`dbt/models/overview.md`](dbt/models/overview.md), explains the layers and has a query to start
+from. The root `catalog.json` links to it (`rel: describedby`).
+
+The refresh run builds the page last, after the data is published, with
+`dbt docs generate --static` against the warehouse it just built, so the column types are the
+ones in the files. A failed docs build fails that step only; the data from the same run is
+already out. Before the page is written, the local paths (the data root shows up in every
+staging model's compiled SQL), the run's ids and timestamps, and dbt's anonymous user id are taken
+out (`src/phl_data_commons/lib/docs.py`; anonymous usage tracking is off in `dbt_project.yml`).
+The page is written only when its content changed: a digest of the cleaned manifest and catalog
+is kept in the page and compared with the published one. A change to the dbt project's files,
+descriptions included, makes the nightly refresh run again to publish it.
 
 The first bucket, `phl-data-commons`, keeps the files as they were on 2026-12-17, readable at
 <https://storage.googleapis.com/phl-data-commons/>. Nothing writes to it any more.
@@ -284,6 +314,7 @@ src/phl_data_commons/
   lib/land.py                       dlt pipeline: a dataset (or a year of it) to Parquet
   lib/publish.py                    snapshots, PMTiles, STAC
   lib/store.py                      the public folder or bucket the publish step writes to
+  lib/docs.py                       the dbt docs page, cleaned of local paths and run metadata
   components/dataset_collection.py  turns rows into assets, checks and schedules
   defs/datasets/defs.yaml           that component's settings (marts to publish, schedule times)
   components/staged_dbt.py          the dbt component, copying raw rows and snapshots to disk first
@@ -294,6 +325,7 @@ dbt/
   models/staging/<topic>/           stg_<id>.sql (one line) and stg_<id>.yml (the columns)
   models/marts/                     joined tables, such as district_year_indicators
   models/history/                   row-level history from snapshots, such as polling_places_history
+  models/overview.md                the first page of the docs site
   tests/                            the description checks
 scripts/new_collection.py           generates a dataset's dbt files from the service
 examples/gun-violence-dashboard/    a static page drawn only from published marts

@@ -248,6 +248,7 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
             cur = assets.get(key)
             if cur and cur.get("pdc:content_hash") == h:
                 res.unchanged.append(part)
+                store.fix_cache_control(f"{folder}/{current_rel}")  # published before no-cache was set
                 continue
             dst = work / current_rel
             _write_sorted(con, src, dst, item.spatial)
@@ -287,6 +288,9 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
                 assets[f"{item.id}-tiles"] = {"href": f"./{item.id}.pmtiles", "type": PMTILES, "roles": ["tiles"],
                                               "title": "Vector tiles" + (f" ({newest})" if newest else "")}
 
+        if res.pmtiles is None and f"{item.id}-tiles" in assets:  # tiles kept from an earlier publish
+            store.fix_cache_control(f"{folder}/{item.id}.pmtiles")
+
         if res.changed or doc is None:
             res.version = version if res.changed else None
             columns = _columns(sample, item.columns) if sample else (doc or {}).get("table:columns", [])
@@ -322,12 +326,16 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
 
 
 def write_catalog(store, title: str = "Philly Data Commons") -> str:
-    """The root STAC Catalog: a child link to every <topic>/<id>/collection.json in the store."""
+    """The root STAC Catalog: a child link to every <topic>/<id>/collection.json in the store, and a
+    describedby link to the dbt docs page (docs/index.html, written after the catalog in the same
+    run)."""
     children = [c for c in store.list(suffix="/collection.json") if c.count("/") == 2]
     cat = {
         "type": "Catalog", "stac_version": STAC_VERSION, "id": "phl-data-commons", "title": title,
         "description": "Philadelphia civic datasets as GeoParquet and PMTiles, versioned, with column descriptions.",
-        "links": [{"rel": "root", "href": "./catalog.json", "type": "application/json"}]
+        "links": [{"rel": "root", "href": "./catalog.json", "type": "application/json"},
+                  {"rel": "describedby", "href": "./docs/index.html", "type": "text/html",
+                   "title": "dbt docs: every table, its columns and types, its SQL, and lineage"}]
         + [{"rel": "child", "href": f"./{c}", "type": "application/json",
             "title": json.loads(store.read_text(c)).get("title")} for c in children],
     }

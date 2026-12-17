@@ -4,7 +4,8 @@
     stg_<id>          the dbt staging model (from the dbt component), written as GeoParquet
     published/<id>    versioned GeoParquet, PMTiles and a STAC collection.json
 
-plus, for each mart listed in defs.yaml, published/<mart>, and published/catalog over all of them.
+plus, for each mart listed in defs.yaml, published/<mart>, published/catalog over all of them, and
+published/docs: the dbt docs site as one page, docs/index.html, built last in a refresh run.
 
 A row with a history_key also gets <id>_history (dbt, from the published snapshots) and
 published/<id>_history.
@@ -30,17 +31,21 @@ their last publish).
 
 import hashlib
 import json
+import tempfile
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import dagster as dg
 
-from phl_data_commons.lib import config, publish, sources
+from phl_data_commons.lib import config, docs, publish, sources
 from phl_data_commons.lib.land import land
 from phl_data_commons.lib.store import open_store
 
 RAW_CHECK = "row_count_matches_source"
 GEOM_CHECK = "no_null_geometries"
 SHRINK_CHECK = "partitions_never_shrink"
+DOCS_KEY = dg.AssetKey(["published", "docs"])
+DOCS_REL = "docs/index.html"
 
 
 def raw_key(d: config.Dataset) -> dg.AssetKey:
@@ -225,8 +230,11 @@ class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
         def catalog() -> dg.MaterializeResult:
             store = open_store(config.public_url())
             out = publish.write_catalog(store)
+            links = json.loads(store.read_text("catalog.json"))["links"]
             return dg.MaterializeResult(metadata={"catalog": out,
-                                                  "collections": len(json.loads(store.read_text("catalog.json"))["links"]) - 1})
+                                                  "collections": sum(link["rel"] == "child" for link in links)})
+
+        docs_asset = _docs_asset(_dbt_keys(datasets, [m.model for m in self.marts]))
 
         yearly = [d for d in datasets if d.yearly]
         refresh = dg.define_asset_job(
@@ -247,7 +255,48 @@ class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
                                       description=f"One year of {d.title} per run.")
             jobs.append(job)
             schedules.append(_years_schedule(d, job, self.years_cron, self.schedule_timezone))
-        return dg.Definitions(assets=[*assets, catalog], asset_checks=checks, jobs=jobs, schedules=schedules)
+        return dg.Definitions(assets=[*assets, catalog, docs_asset], asset_checks=checks, jobs=jobs, schedules=schedules)
+
+
+def _docs_asset(models: list[dg.AssetKey]) -> dg.AssetsDefinition:
+    """published/docs: `dbt docs generate --static` against the warehouse the run just built,
+    cleaned of local paths and run metadata (lib/docs.py), written to docs/index.html.
+
+    It comes after every dbt model and after published/catalog, so it runs once the data is
+    published, and nothing waits on it: when it fails, the data in the same run is already out.
+    Its code version is a digest of the dbt project's files, so a change to descriptions alone
+    makes the refresh schedule publish it again (stale_outputs)."""
+
+    @dg.asset(key=DOCS_KEY, deps=[*models, published_key("catalog")], group_name="published",
+              kinds={"dbt", "html"}, code_version=docs.project_version(config.DBT_DIR),
+              description="The dbt docs site (lineage, model and column descriptions, column types, SQL) "
+                          f"as one page, {DOCS_REL}.")
+    def docs_page(context: dg.AssetExecutionContext) -> dg.MaterializeResult:
+        from dagster_dbt import DbtCliResource
+
+        store = open_store(config.public_url())
+        with tempfile.TemporaryDirectory(prefix="dbt-docs-") as tmp:
+            target = Path(tmp)
+            roots = docs.local_roots(config.data_root(), config.REPO_ROOT, target)
+            dbt = DbtCliResource(project_dir=str(config.DBT_DIR), profiles_dir=str(config.DBT_DIR))
+            dbt.cli(["docs", "generate", "--static"], target_path=target, raise_on_error=True).wait()
+            missing = docs.uncatalogued(target)
+            if missing:
+                raise dg.Failure(f"No column types for {len(missing)} models (not built in this run?): "
+                                 + ", ".join(missing[:10]) + ". Nothing was published.")
+            html, digest = docs.make_page(target, roots)
+        leaked = docs.leaks(html, roots)
+        if leaked:
+            raise dg.Failure(f"The docs page still holds {len(leaked)} local paths. Nothing was published.")
+        unchanged = docs.published_digest(store.read_text(DOCS_REL)) == digest
+        if not unchanged:
+            store.put_text(DOCS_REL, html)
+        return dg.MaterializeResult(metadata={
+            "page": f"{store}/{DOCS_REL}", "changed": not unchanged, "digest": digest,
+            "bytes": len(html.encode()),
+        })
+
+    return docs_page
 
 
 def _years_schedule(d: config.Dataset, job, cron: str, tz: str) -> dg.ScheduleDefinition:
@@ -327,12 +376,13 @@ def _dbt_keys(datasets, marts) -> list[dg.AssetKey]:
 
 def dbt_code_versions(repository_def, datasets, marts) -> dict[dg.AssetKey, str]:
     """Each dbt model's current code version, as dagster-dbt sets it (the checksum dbt computes
-    of the model's SQL). Empty when the repository is not at hand."""
+    of the model's SQL), and the docs page's (a digest of the dbt project's files, descriptions
+    included). Empty when the repository is not at hand."""
     if repository_def is None:
         return {}
     graph = repository_def.asset_graph
     out = {}
-    for key in _dbt_keys(datasets, marts):
+    for key in [*_dbt_keys(datasets, marts), DOCS_KEY]:
         if graph.has(key) and graph.get(key).code_version:
             out[key] = graph.get(key).code_version
     return out
@@ -341,13 +391,16 @@ def dbt_code_versions(repository_def, datasets, marts) -> dict[dg.AssetKey, str]
 def stale_outputs(instance, datasets, marts, code_versions: dict | None = None) -> list[str]:
     """Why the published files would be out of step with the code, even when no source changed:
     a published asset never materialized (a new mart, a newly enabled dataset, a new history
-    table), or a dbt model whose code version differs from the one its last materialization
-    recorded. One reason per asset, with what it was compared against."""
+    table, the docs page), or a dbt model (or the docs page) whose code version differs from the
+    one its last materialization recorded. One reason per asset, with what it was compared
+    against."""
     reasons = []
     # A yearly dataset with no year loaded yet has nothing to publish; its years schedule loads it.
     published = [published_key(d.id) for d in datasets if not d.yearly or _last(instance, raw_key(d))]
     published += [published_key(m) for m in marts]
     published += [published_key(f"{d.id}_history") for d in datasets if d.history_key]
+    if published:  # the docs page documents the published tables; with none, there is nothing to build
+        published.append(DOCS_KEY)
     for key in published:
         if _last(instance, key) is None:
             reasons.append(f"{key.to_user_string()} never published")
@@ -387,7 +440,7 @@ def plan_refresh(instance, datasets, marts, when: datetime | None, probes: dict 
     for d in datasets:
         if d.history_key:
             keys += [stg_key(f"{d.id}_history"), published_key(f"{d.id}_history")]
-    keys.append(published_key("catalog"))
+    keys += [published_key("catalog"), DOCS_KEY]
     reasons = sorted([f"load {d.id}" for d in due] + [f"publish {d.id}" for d in touched if d.yearly] + stale)
     digest = hashlib.sha256("\n".join(reasons).encode()).hexdigest()[:12]
     return dg.RunRequest(asset_selection=keys, run_key=f"refresh-{now.strftime('%Y-%m-%d')}-{digest}",

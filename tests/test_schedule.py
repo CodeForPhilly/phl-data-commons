@@ -6,6 +6,7 @@ import dagster as dg
 
 from phl_data_commons.components.dataset_collection import (
     CODE_VERSION_TAG,
+    DOCS_KEY,
     plan_refresh,
     plan_years,
     published_key,
@@ -38,6 +39,11 @@ def published(instance, name: str):
     loaded(instance, published_key(name))
 
 
+def docs_published(instance, code_version: str = "d1"):
+    """Record the docs page published at a code version (a digest of the dbt project's files)."""
+    loaded(instance, DOCS_KEY, tags={CODE_VERSION_TAG: code_version})
+
+
 def test_never_loaded_is_due():
     with dg.instance_for_test() as instance:
         req = plan_refresh(instance, [WARDS], [], NOW, probes={"political_wards": Probe(count=66, edited="2026-01-01")})
@@ -51,6 +57,7 @@ def test_unchanged_source_is_skipped():
     with dg.instance_for_test() as instance:
         loaded(instance, raw_key(WARDS), source_version="2026-01-01:66")
         published(instance, "political_wards")
+        docs_published(instance)
         res = plan_refresh(instance, [WARDS], [], NOW, probes={"political_wards": Probe(count=66, edited="2026-01-01")})
         assert isinstance(res, dg.SkipReason)
 
@@ -59,6 +66,7 @@ def test_changed_source_waits_for_min_days():
     with dg.instance_for_test() as instance:
         loaded(instance, raw_key(WARDS), source_version="2026-01-01:66")
         published(instance, "political_wards")
+        docs_published(instance)
         probe = {"political_wards": Probe(count=67, edited="2026-12-16")}
         assert isinstance(plan_refresh(instance, [WARDS], [], datetime.now(UTC), probes=probe), dg.SkipReason)
         later = datetime.now(UTC) + timedelta(days=8)
@@ -93,9 +101,14 @@ def current(instance, versions):
     """Everything loaded, built at these code versions and published: nothing to do."""
     loaded(instance, raw_key(WARDS), source_version="2026-01-01:66")
     for key, version in versions.items():
-        built(instance, key.path[-1], version)
+        if key == DOCS_KEY:
+            docs_published(instance, version)
+        else:
+            built(instance, key.path[-1], version)
     published(instance, "political_wards")
     published(instance, MART)
+    if DOCS_KEY not in versions:
+        docs_published(instance)
 
 
 def test_nothing_changed_skips():
@@ -161,3 +174,33 @@ def test_a_yearly_dataset_with_no_year_loaded_is_not_stale():
     with dg.instance_for_test() as instance:
         res = plan_refresh(instance, [SHOOTINGS], [], NOW, probes={})
         assert isinstance(res, dg.SkipReason)
+
+
+# --- the docs page ------------------------------------------------------------------------------
+
+
+def test_docs_never_published_runs_and_then_skips():
+    versions = {stg_key(MART): "m1", DOCS_KEY: "d1"}
+    with dg.instance_for_test() as instance:
+        loaded(instance, raw_key(WARDS), source_version="2026-01-01:66")
+        built(instance, MART, "m1")
+        published(instance, "political_wards")
+        published(instance, MART)
+        req = plan_refresh(instance, [WARDS], [MART], NOW, probes=UNCHANGED, code_versions=versions)
+        assert isinstance(req, dg.RunRequest)
+        assert DOCS_KEY in req.asset_selection and stg_key(MART) in req.asset_selection
+        assert req.tags["pdc/refresh_reasons"] == "published/docs never published"
+        docs_published(instance, "d1")  # the run publishes it
+        assert isinstance(plan_refresh(instance, [WARDS], [MART], NOW, probes=UNCHANGED, code_versions=versions),
+                          dg.SkipReason)
+
+
+def test_descriptions_alone_changed_republish_the_docs():
+    """A YAML-only change leaves every model's SQL checksum alone, but not the docs page's version."""
+    with dg.instance_for_test() as instance:
+        current(instance, {stg_key(MART): "m1", DOCS_KEY: "d1"})
+        req = plan_refresh(instance, [WARDS], [MART], NOW, probes=UNCHANGED,
+                           code_versions={stg_key(MART): "m1", DOCS_KEY: "d2"})
+        assert isinstance(req, dg.RunRequest)
+        assert req.tags["pdc/refresh_reasons"] == "published/docs code d1 -> d2"
+        assert DOCS_KEY in req.asset_selection and stg_key(MART) in req.asset_selection
