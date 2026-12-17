@@ -42,7 +42,7 @@ class StagedDbtProjectComponent(DbtProjectComponent):
     def execute(self, context: dg.AssetExecutionContext, dbt: DbtCliResource):
         names = [k.path[-1] for k in context.selected_asset_keys]
         raw = sorted(n.removeprefix("stg_").replace("__", "/", 1) for n in names if n.startswith("stg_"))
-        history = sorted(n.removesuffix("_history") for n in names if n.endswith("_history"))
+        history = sorted(n.removesuffix("_history") for n in names if n.endswith("_history") and not n.startswith("stg_"))
         if raw:
             context.log.info(f"Copied {stage_raw(raw)} raw files for {len(raw)} tables to local disk for dbt.")
         if history:
