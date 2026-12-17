@@ -9,6 +9,11 @@ macro-paths: ["macros"]
 target-path: "target"
 clean-targets: ["target", "dbt_packages"]
 
+# No anonymous usage events to dbt Labs. It also keeps a user id out of the artifacts, which the
+# published docs page (docs/index.html) is built from.
+flags:
+  send_anonymous_usage_stats: false
+
 # Every staging model and every mart is written as a file (dbt-duckdb's external
 # materialization) under $PDC_DATA_ROOT/build. Spatial models are GeoParquet. The publish step
 # in Dagster versions those files into the public layout and writes their STAC metadata from
