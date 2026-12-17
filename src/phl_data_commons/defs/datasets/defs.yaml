@@ -1,3 +1,10 @@
 type: phl_data_commons.components.dataset_collection.DatasetCollection
 
-attributes: {}
+# Each enabled row of datasets.yaml becomes raw/<id>, stg_<id> (dbt) and published/<id>.
+# Marts are dbt models published the same way.
+attributes:
+  datasets_file: datasets.yaml
+  marts:
+    - district_year_indicators
+  schedule_cron: "0 4 * * *"
+  schedule_timezone: America/New_York

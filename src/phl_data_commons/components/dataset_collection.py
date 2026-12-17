@@ -1,13 +1,275 @@
+"""Every enabled row of datasets.yaml becomes three assets, with no per-dataset Python:
+
+    raw/<id>          dlt lands the rows from the City's service (Parquet under the raw root)
+    stg_<id>          the dbt staging model (from the dbt component), written as GeoParquet
+    published/<id>    versioned GeoParquet, PMTiles and a STAC collection.json
+
+plus, for each mart listed in defs.yaml, published/<mart>, and published/catalog over all of them.
+
+A yearly dataset's raw asset is partitioned by year (static partitions: every year from
+first_year to this one, and one for rows with no date). Each raw load checks its row count
+against the count the service reports; each publish checks for rows without a geometry. Each
+published dataset gets a freshness policy from its update_frequency.
+
+Two kinds of schedule, both off until turned on: nightly_<id>_years asks a yearly source for its
+rows per year and loads the years that changed; nightly_refresh, half an hour later, asks every
+other service for its edit time and row count, and launches one run that loads what is due and
+rebuilds and republishes everything downstream of it (including yearly datasets loaded since
+their last publish).
+"""
+
+
+import json
+from datetime import datetime, timedelta, timezone
+
 import dagster as dg
 
-class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
-    """COMPONENT SUMMARY HERE.
+from phl_data_commons.lib import config, publish, sources
+from phl_data_commons.lib.land import land
 
-    COMPONENT DESCRIPTION HERE.
+RAW_CHECK = "row_count_matches_source"
+GEOM_CHECK = "no_null_geometries"
+
+
+def raw_key(d: config.Dataset) -> dg.AssetKey:
+    return dg.AssetKey(["raw", d.id])
+
+
+def stg_key(model: str) -> dg.AssetKey:
+    return dg.AssetKey([model])
+
+
+def published_key(name: str) -> dg.AssetKey:
+    return dg.AssetKey(["published", name])
+
+
+def _partitions(d: config.Dataset) -> dg.StaticPartitionsDefinition | None:
+    return dg.StaticPartitionsDefinition(d.years()) if d.yearly else None
+
+
+def _raw_asset(d: config.Dataset) -> dg.AssetsDefinition:
+    key = raw_key(d)
+    spec = dg.AssetSpec(
+        key,
+        group_name="raw",
+        kinds={"dlt", "parquet"},
+        description=f"{d.title}: rows as the source serves them, landed by dlt. Source page: {d.frequency_source}",
+        metadata={"source": d.source, "source_url": d.url or f"carto table {d.table}",
+                  "source_page": dg.MetadataValue.url(d.frequency_source), "topic": d.topic},
+        tags={"topic": d.topic},
+        partitions_def=_partitions(d),
+    )
+
+    @dg.multi_asset(name=f"raw_{d.id}", specs=[spec],
+                    check_specs=[dg.AssetCheckSpec(RAW_CHECK, asset=key,
+                                                   description="The rows landed equal the count the service reports.")])
+    def _load(context: dg.AssetExecutionContext):
+        part = context.partition_key if d.yearly else None
+        probe = sources.probe(d)
+        expected = sources.partition_count(d, probe, part)
+        result = land(d, probe, part)
+        yield dg.MaterializeResult(
+            asset_key=key,
+            metadata={"rows": result.rows, "source_count": expected, "source_edited": probe.edited or "not reported",
+                      "source_version": probe.version, "load_id": result.load_id, "dlt_table": result.table},
+        )
+        yield dg.AssetCheckResult(
+            asset_key=key, check_name=RAW_CHECK, passed=result.rows == expected,
+            metadata={"landed": result.rows, "service_count": expected},
+        )
+
+    return _load
+
+
+def _published_asset(item_id: str, model: str, *, title: str, topic: str, spatial: bool, yearly: bool,
+                     source_page: str | None, update_frequency: str | None,
+                     freshness: timedelta | None) -> dg.AssetsDefinition:
+    key = published_key(item_id)
+    spec = dg.AssetSpec(
+        key,
+        deps=[stg_key(model)],
+        group_name="published",
+        kinds={"parquet", "stac"} | ({"geoparquet", "pmtiles"} if spatial else set()),
+        description=f"{title}: the published, versioned files and their STAC collection.json.",
+        tags={"topic": topic},
+        freshness_policy=dg.FreshnessPolicy.time_window(fail_window=freshness) if freshness else None,
+    )
+    checks = [dg.AssetCheckSpec(GEOM_CHECK, asset=key, description="Every published row has a geometry.")] if spatial else []
+
+    @dg.multi_asset(name=f"publish_{item_id}", specs=[spec], check_specs=checks)
+    def _publish(context: dg.AssetExecutionContext):
+        manifest = json.loads((config.DBT_DIR / "target" / "manifest.json").read_text())
+        description, columns, _ = publish.manifest_item(manifest, model)
+        build = config.build_root() / (model if yearly else f"{model}.parquet")
+        item = publish.Item(id=item_id, title=title, topic=topic, description=description, columns=columns,
+                            source_page=source_page, update_frequency=update_frequency,
+                            spatial=spatial, yearly=yearly)
+        res = publish.publish(item, build, config.public_root())
+        undescribed = [c for c, text in columns.items() if not text]
+        yield dg.MaterializeResult(
+            asset_key=key,
+            metadata={
+                "rows": res.rows,
+                "version": res.version or "unchanged",
+                "changed": ", ".join(p or "current" for p in res.changed) or "nothing",
+                "unchanged": ", ".join(p or "current" for p in res.unchanged) or "none",
+                "collection": dg.MetadataValue.path(res.collection),
+                "pmtiles": dg.MetadataValue.path(res.pmtiles) if res.pmtiles else "not built",
+                "undescribed_columns": ", ".join(undescribed) or "none",
+            },
+        )
+        if spatial:
+            yield dg.AssetCheckResult(asset_key=key, check_name=GEOM_CHECK, passed=res.null_geometries == 0,
+                                      severity=dg.AssetCheckSeverity.WARN,
+                                      metadata={"rows_without_geometry": res.null_geometries})
+
+    return _publish
+
+
+class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
+    """Assets, checks and the nightly schedule for every enabled row of datasets.yaml.
+
+    datasets_file is relative to the project root. marts lists dbt mart models to publish the
+    same way as datasets; their title, topic and update_frequency come from the model's meta.
     """
 
-    # added fields here will define params when instantiated in Python, and yaml schema via Resolvable
+    datasets_file: str = "datasets.yaml"
+    marts: list[str] = []
+    schedule_cron: str = "0 4 * * *"
+    years_cron: str = "30 3 * * *"  # before schedule_cron, so the refresh builds on new years
+    schedule_timezone: str = "America/New_York"
 
     def build_defs(self, context: dg.ComponentLoadContext) -> dg.Definitions:
-        # Add definition construction logic here.
-        return dg.Definitions()
+        datasets = config.load_datasets(context.project_root / self.datasets_file)
+        assets: list[dg.AssetsDefinition] = []
+        for d in datasets:
+            assets.append(_raw_asset(d))
+            assets.append(_published_asset(
+                d.id, f"stg_{d.id}", title=d.title, topic=d.topic, spatial=d.spatial, yearly=d.yearly,
+                source_page=d.frequency_source, update_frequency=d.update_frequency, freshness=d.freshness))
+        mart_meta = _mart_meta(self.marts)
+        for m in self.marts:
+            meta = mart_meta.get(m, {})
+            freq = meta.get("update_frequency")
+            assets.append(_published_asset(
+                m, m, title=meta.get("title", m), topic=meta.get("topic", "indicators"),
+                spatial=bool(meta.get("spatial", False)), yearly=False, source_page=None,
+                update_frequency=freq, freshness=config.FRESHNESS.get(freq or "")))
+        published = [published_key(d.id) for d in datasets] + [published_key(m) for m in self.marts]
+
+        @dg.asset(key=published_key("catalog"), deps=published, group_name="published", kinds={"stac"},
+                  description="The root STAC catalog.json, linking every published collection.")
+        def catalog() -> dg.MaterializeResult:
+            out = publish.write_catalog(config.public_root())
+            return dg.MaterializeResult(metadata={"catalog": dg.MetadataValue.path(str(out)),
+                                                  "collections": len(json.loads(out.read_text())["links"]) - 1})
+
+        yearly = [d for d in datasets if d.yearly]
+        refresh = dg.define_asset_job(
+            "refresh", selection=dg.AssetSelection.all() - dg.AssetSelection.assets(*[raw_key(d) for d in yearly]),
+            description="Everything not partitioned: the unpartitioned loads, dbt, publishing.")
+        marts = list(self.marts)
+
+        @dg.schedule(name="nightly_refresh", cron_schedule=self.schedule_cron,
+                     execution_timezone=self.schedule_timezone, job=refresh)
+        def nightly_refresh(ctx: dg.ScheduleEvaluationContext):
+            return plan_refresh(ctx.instance, datasets, marts, ctx.scheduled_execution_time)
+
+        jobs, schedules = [refresh], [nightly_refresh]
+        for d in yearly:
+            job = dg.define_asset_job(f"load_{d.id}_years", selection=[raw_key(d)], partitions_def=_partitions(d),
+                                      description=f"One year of {d.title} per run.")
+            jobs.append(job)
+            schedules.append(_years_schedule(d, job, self.years_cron, self.schedule_timezone))
+        return dg.Definitions(assets=[*assets, catalog], jobs=jobs, schedules=schedules)
+
+
+def _years_schedule(d: config.Dataset, job, cron: str, tz: str) -> dg.ScheduleDefinition:
+    @dg.schedule(name=f"nightly_{d.id}_years", cron_schedule=cron, execution_timezone=tz, job=job)
+    def _years(ctx: dg.ScheduleEvaluationContext):
+        return plan_years(ctx.instance, d, ctx.scheduled_execution_time)
+
+    return _years
+
+
+def _mart_meta(marts: list[str]) -> dict[str, dict]:
+    path = config.DBT_DIR / "target" / "manifest.json"
+    if not marts or not path.exists():
+        return {}
+    nodes = json.loads(path.read_text())["nodes"].values()
+    return {n["name"]: n.get("meta", {}) for n in nodes if n["resource_type"] == "model" and n["name"] in marts}
+
+
+# --- deciding what is due ---------------------------------------------------------------------
+
+
+def _last(instance: dg.DagsterInstance, key: dg.AssetKey, partition: str | None = None):
+    """The latest materialization record (or None) of an asset, or of one partition of it."""
+    flt = dg.AssetRecordsFilter(asset_key=key, asset_partitions=[partition] if partition else None)
+    recs = instance.fetch_materializations(flt, limit=1).records
+    return recs[0] if recs else None
+
+
+def _meta(rec, name: str):
+    v = rec.asset_materialization.metadata.get(name) if rec else None
+    return getattr(v, "value", v)
+
+
+def _age_days(rec, now: datetime) -> float:
+    return (now - datetime.fromtimestamp(rec.timestamp, timezone.utc)).total_seconds() / 86400
+
+
+def years_due(instance, d: config.Dataset, now: datetime, probe=None) -> list[str]:
+    """The years of a yearly dataset to load again: any year never loaded or whose row count
+    changed, and, when the source reports no edit time, its two newest years every min_days."""
+    probe = probe or sources.probe(d)
+    newest = sorted(y for y in probe.years if y != config.NULL_YEAR)[-2:]
+    wanted = []
+    for year, count in sorted(probe.years.items()):
+        if year not in d.years(now):
+            continue
+        last = _last(instance, raw_key(d), year)
+        if last is None or _meta(last, "source_count") != count:
+            wanted.append(year)
+        elif year in newest and probe.edited is None and _age_days(last, now) >= d.min_days:
+            wanted.append(year)
+    return wanted
+
+
+def is_due(instance, d: config.Dataset, now: datetime, probe=None) -> bool:
+    """An unpartitioned dataset is due when never loaded, or when the service reports another
+    edit time or row count than at the last load and that load is at least min_days old."""
+    probe = probe or sources.probe(d)
+    last = _last(instance, raw_key(d))
+    return last is None or (_meta(last, "source_version") != probe.version and _age_days(last, now) >= d.min_days)
+
+
+def _newer_than_published(instance, d: config.Dataset) -> bool:
+    """A yearly dataset needs publishing when a year was loaded after its last publish."""
+    loaded, published = _last(instance, raw_key(d)), _last(instance, published_key(d.id))
+    return loaded is not None and (published is None or loaded.timestamp > published.timestamp)
+
+
+def plan_years(instance, d: config.Dataset, when: datetime | None, probe=None):
+    now = when or datetime.now(timezone.utc)
+    years = years_due(instance, d, now, probe)
+    if not years:
+        return dg.SkipReason(f"No year of {d.id} changed.")
+    stamp = now.strftime("%Y-%m-%d")
+    return [dg.RunRequest(partition_key=y, run_key=f"{d.id}-{y}-{stamp}") for y in years]
+
+
+def plan_refresh(instance, datasets, marts, when: datetime | None, probes: dict | None = None):
+    """One run for the unpartitioned datasets that are due, and everything downstream of them
+    and of any yearly dataset loaded since it was last published."""
+    now = when or datetime.now(timezone.utc)
+    probes = probes or {}
+    due = [d for d in datasets if not d.yearly and is_due(instance, d, now, probes.get(d.id))]
+    touched = due + [d for d in datasets if d.yearly and _newer_than_published(instance, d)]
+    if not touched:
+        return dg.SkipReason("No source changed since its last load.")
+    keys = [raw_key(d) for d in due]
+    for d in touched:
+        keys += [stg_key(f"stg_{d.id}"), published_key(d.id)]
+    keys += [stg_key(m) for m in marts] + [published_key(m) for m in marts] + [published_key("catalog")]
+    return dg.RunRequest(asset_selection=keys, run_key=f"refresh-{now.strftime('%Y-%m-%d')}")
