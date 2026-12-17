@@ -1,12 +1,13 @@
 # Dagster on Cloud Run, from the public module's complete example
 # (JarvusInnovations/terraform-google-dagster-cloud-run, examples/complete, v0.6.1), without its
-# sign-in, hostname and bucket sensor:
+# bucket sensor:
 #
 # - on-demand: one Cloud Run service (webserver, daemon sidecar, code server) that scales to zero,
 #   never with a minimum instance; each run in its own Cloud Run Job execution.
 # - No SQL database: Dagster's state in a private bucket the module creates (dagster-gcs-storage).
-# - No IAP: the service answers only callers with roles/run.invoker (access.tf), through
-#   `gcloud run services proxy`.
+# - Google sign-in: IAP on the service for one Workspace domain and the UI on its own hostname
+#   through a Cloud Run domain mapping (iap.tf), both set in the git-ignored terraform.tfvars.
+#   Without them the service answers only callers with roles/run.invoker (access.tf).
 # - Schedules fired by Cloud Scheduler through the module's tick Job, from the exported
 #   schedules.auto.tfvars.json.
 # - Deploy on merge: a keyless identity for .github/workflows/deploy-dagster.yml, and
@@ -35,7 +36,10 @@ module "dagster" {
     prefix = "dagster"
   }
 
-  iap_allowed_domain = null
+  # Google sign-in (IAP) on the service when iap_allowed_domain is set (iap.tf); otherwise the
+  # service answers only callers with roles/run.invoker.
+  iap_allowed_domain = var.iap_allowed_domain
+  project_number     = local.project_number
   public_ingress     = false
 
   schedules = var.schedules
@@ -68,6 +72,8 @@ module "dagster" {
     branches         = var.deploy_branches
     workflow         = ".github/workflows/deploy-dagster.yml"
     image_repository = google_artifact_registry_repository.images.repository_id
+    # Lets the deploy workflow ask Dagster's GraphQL through IAP that the code location loaded.
+    verify = var.iap_allowed_domain != null
   }
 }
 

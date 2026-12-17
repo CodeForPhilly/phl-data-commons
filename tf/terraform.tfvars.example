@@ -20,3 +20,8 @@ deploy_branches   = ["develop"]
 # webserver_image   = "us-east4-docker.pkg.dev/phl-data-commons/dagster/webserver:TAG"
 # daemon_image      = "us-east4-docker.pkg.dev/phl-data-commons/dagster/daemon:TAG"
 # code_server_image = "us-east4-docker.pkg.dev/phl-data-commons/dagster/code-server:TAG"
+
+# Google sign-in (IAP) for one Workspace domain, and the UI on its own hostname through a Cloud
+# Run domain mapping. Leave both out to keep the service reachable only through the proxy.
+# iap_allowed_domain = "<workspace domain>"
+# dagster_hostname   = "<hostname>"

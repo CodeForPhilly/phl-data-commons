@@ -93,3 +93,21 @@ variable "labels" {
   type        = map(string)
   default     = { project = "phl-data-commons" }
 }
+
+variable "iap_allowed_domain" {
+  description = "Google Workspace domain whose signed-in accounts may open the UI through IAP. Null: no IAP. Set it in the git-ignored terraform.tfvars"
+  type        = string
+  default     = null
+}
+
+variable "iap_members" {
+  description = "Further members given IAP access to the UI, e.g. [\"user:<name>@<domain>\"]. Ignored without iap_allowed_domain"
+  type        = list(string)
+  default     = []
+}
+
+variable "dagster_hostname" {
+  description = "Hostname for the UI through a Cloud Run domain mapping (needs iap_allowed_domain, a domain the applying identity verified, and the DNS records in output dagster_dns_records). Null: the run.app URL only"
+  type        = string
+  default     = null
+}

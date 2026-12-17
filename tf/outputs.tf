@@ -55,3 +55,16 @@ output "run_worker_job_names" {
 output "schedule_scheduler_job_names" {
   value = module.dagster.schedule_scheduler_job_names
 }
+
+output "dagster_url" {
+  description = "Where to open the UI: the hostname when set, else the run.app URL"
+  value       = var.dagster_hostname != null ? "https://${var.dagster_hostname}" : module.dagster.webserver_url
+}
+
+output "dagster_dns_records" {
+  description = "DNS records a person adds for dagster_hostname (empty until Cloud Run reports them)"
+  value = var.dagster_hostname == null ? [] : [
+    for r in try(google_cloud_run_domain_mapping.ui[0].status[0].resource_records, []) :
+    { name = r.name, type = r.type, rrdata = r.rrdata }
+  ]
+}

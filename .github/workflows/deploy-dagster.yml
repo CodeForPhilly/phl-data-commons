@@ -8,6 +8,9 @@
 # Repository variables, from `tofu output` in tf/:
 #   DAGSTER_DEPLOY_WIF_PROVIDER     deploy_workload_identity_provider
 #   DAGSTER_DEPLOY_SERVICE_ACCOUNT  deploy_service_account_email
+#   DAGSTER_DEPLOY_GRAPHQL_CHECK    "true" once IAP is on: ask GraphQL through IAP that the code
+#                                   location loaded (the deploy identity's verify grant)
+#   DAGSTER_URL                     optional: dagster_url, the hostname behind Google sign-in
 #
 # Rollback: run it by hand with `sha` set to the last good commit.
 name: Deploy Dagster
@@ -53,23 +56,32 @@ jobs:
       workload_identity_provider: ${{ vars.DAGSTER_DEPLOY_WIF_PROVIDER }}
       service_account: ${{ vars.DAGSTER_DEPLOY_SERVICE_ACCOUNT }}
       sha: ${{ inputs.sha }}
+      verify: ${{ vars.DAGSTER_DEPLOY_GRAPHQL_CHECK == 'true' }}
+      dagster_url: ${{ vars.DAGSTER_URL }}
 
-  # The service has no sign-in page: it answers only callers with roles/run.invoker. A request
-  # with no credentials must be refused, never answered by Dagster.
-  private:
-    name: Check the service is private
+  # A request with no credentials must be sent to Google sign-in (or refused), never answered by
+  # Dagster: at the run.app address the roll read back, and at DAGSTER_URL when set.
+  sign-in:
+    name: Check the sign-in gate
     needs: deploy
     if: needs.deploy.result == 'success'
     runs-on: ubuntu-24.04
     permissions: {}
     env:
+      DAGSTER_URL: ${{ vars.DAGSTER_URL }}
       RUN_APP_URL: ${{ needs.deploy.outputs.url }}
     steps:
       - name: Probe without credentials
         run: |
           set -uo pipefail
-          code=$(curl -sS -o /dev/null --max-time 30 -w '%{http_code}' "${RUN_APP_URL%/}/" 2>/dev/null) || code=000
-          case "$code" in
-            401|403) echo "- ${RUN_APP_URL}: HTTP $code without credentials" | tee -a "$GITHUB_STEP_SUMMARY" ;;
-            *) echo "::error::${RUN_APP_URL} answered HTTP $code without credentials"; exit 1 ;;
-          esac
+          status=0
+          for url in "${RUN_APP_URL%/}" "${DAGSTER_URL%/}"; do
+            [ -n "$url" ] || continue
+            out=$(curl -sS -o /dev/null --max-time 30 -w '%{http_code} %{redirect_url}' "$url/" 2>/dev/null) || out="000 "
+            code=${out%% *}; redirect=${out#* }
+            case "$code:$redirect" in
+              30[237]:https://accounts.google.com/*|401:*|403:*) echo "- $url: HTTP $code, sent to sign-in or refused" | tee -a "$GITHUB_STEP_SUMMARY" ;;
+              *) echo "::error::$url answered HTTP $code without credentials"; status=1 ;;
+            esac
+          done
+          exit $status
