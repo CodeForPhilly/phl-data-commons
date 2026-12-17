@@ -17,13 +17,50 @@ dated as (
     select * from victims where incident_at <= current_localtimestamp()
 ),
 
--- A point on a shared boundary can fall in two districts; keep the lowest-numbered one so every
--- victim is counted once.
-council as (
-    select v.cartodb_id, min(d.district_num) as council_district
-    from dated as v
-    join {{ ref('stg_council_districts_2024') }} as d on ST_Within(v.geometry, d.geometry)
-    group by v.cartodb_id
+-- Points outside the city limits lose their location, as in the source project (which then fills
+-- some of them from the crime incidents data; this table does not).
+located as (
+    select d.cartodb_id, case when ST_Within(d.geometry, l.geometry) then d.geometry end as geometry
+    from dated as d
+    cross join (select ST_Union_Agg(geometry) as geometry from {{ ref('stg_city_limits') }}) as l
+),
+
+-- Every area layer the dashboard's map can draw, as (layer, area name, polygon).
+areas as (
+    select 'council_district' as layer, cast(district_num as varchar) as area, geometry
+    from {{ ref('stg_council_districts_2024') }}
+    union all
+    select 'police_district', cast(cast(dist_numc as integer) as varchar), geometry
+    from {{ ref('stg_police_districts') }}
+    union all
+    select 'zip_code', code, geometry from {{ ref('stg_zip_codes') }}
+    union all
+    select 'neighborhood', neighborhood, geometry from {{ ref('stg_neighborhoods') }}
+    union all
+    select 'school_name', es_name, geometry from {{ ref('stg_school_catchments_elementary') }}
+    union all
+    select 'house_district', cast(cast(district as integer) as varchar), geometry
+    from {{ ref('stg_pa_house_districts_2022') }}
+    union all
+    select 'senate_district', cast(cast(district as integer) as varchar), geometry
+    from {{ ref('stg_pa_senate_districts_2022') }}
+),
+
+-- The area of each layer that contains each point. A point on a shared boundary can fall in two
+-- areas of a layer; the first name in sort order is kept, so every victim is counted once.
+placed as (
+    select
+        l.cartodb_id,
+        min(a.area) filter (where a.layer = 'council_district') as council_district,
+        min(a.area) filter (where a.layer = 'police_district') as police_district,
+        min(a.area) filter (where a.layer = 'zip_code') as zip_code,
+        min(a.area) filter (where a.layer = 'neighborhood') as neighborhood,
+        min(a.area) filter (where a.layer = 'school_name') as school_name,
+        min(a.area) filter (where a.layer = 'house_district') as house_district,
+        min(a.area) filter (where a.layer = 'senate_district') as senate_district
+    from located as l
+    join areas as a on ST_Within(l.geometry, a.geometry)
+    group by l.cartodb_id
 )
 
 select
@@ -47,21 +84,22 @@ select
     cast(v.age as double) as age,
     cast(null as varchar) as street_name,
     cast(null as integer) as block_number,
-    cast(null as varchar) as zip_code,
-    cast(c.council_district as varchar) as council_district,
-    cast(try_cast(v.dist as integer) as varchar) as police_district,
-    cast(null as varchar) as neighborhood,
-    cast(null as varchar) as school_name,
-    cast(null as varchar) as house_district,
-    cast(null as varchar) as senate_district,
+    a.zip_code,
+    a.council_district,
+    a.police_district,
+    a.neighborhood,
+    a.school_name,
+    a.house_district,
+    a.senate_district,
     cast(null as varchar) as segment_id,
-    ST_X(v.geometry) as lon,
-    ST_Y(v.geometry) as lat,
+    ST_X(l.geometry) as lon,
+    ST_Y(l.geometry) as lat,
     cast(epoch_ms(v.incident_at) as double) as "dateInMs",
     cast(epoch_ms(v.incident_at) - epoch_ms(date_trunc('day', v.incident_at)) as integer) as "timeInMs",
     cast(dayofweek(v.incident_at) as integer) as weekday,
     cast(year(v.incident_at) as integer) as year,
     cast(row_number() over (order by v.incident_at desc, v.cartodb_id) - 1 as integer) as unique_id
 from dated as v
-left join council as c on c.cartodb_id = v.cartodb_id
+join located as l on l.cartodb_id = v.cartodb_id
+left join placed as a on a.cartodb_id = v.cartodb_id
 order by unique_id
