@@ -1,11 +1,15 @@
 """The dataset list (datasets.yaml) and where files go.
 
-Every path is a URL-like root so the same code runs on a laptop (a local folder) and,
-later, against a bucket (gs://...). Only the local form is exercised today.
+Every path is a URL-like root so the same code runs on a laptop (a local folder) and in the
+deployment (a bucket, gs://...).
 
     PDC_DATA_ROOT   local working folder (default: ./data at the repository root)
     PDC_RAW_URL     where dlt lands raw rows (default: file://$PDC_DATA_ROOT/raw)
     PDC_PUBLIC_URL  where published files go (default: $PDC_DATA_ROOT/public)
+
+dbt always reads raw rows from local disk ($PDC_DATA_ROOT/raw). When PDC_RAW_URL is a bucket, the
+dbt step first copies the raw files it needs down to that folder (DuckDB cannot read Cloud Storage
+with the run's own Google credentials, only with HMAC keys, which this project does not mint).
 """
 
 from __future__ import annotations
@@ -36,11 +40,17 @@ def data_root() -> Path:
 
 
 def raw_url() -> str:
+    """Where dlt lands raw rows: file://<data root>/raw, or gs://<bucket>/raw when deployed."""
     return os.environ.get("PDC_RAW_URL", (data_root() / "raw").as_uri())
 
 
-def public_root() -> Path:
-    return Path(os.environ.get("PDC_PUBLIC_URL", data_root() / "public"))
+def raw_is_remote() -> bool:
+    return raw_url().startswith("gs://")
+
+
+def public_url() -> str:
+    """Where published files go: a local folder, or gs://<bucket>[/prefix] when deployed."""
+    return os.environ.get("PDC_PUBLIC_URL", str(data_root() / "public"))
 
 
 def build_root() -> Path:

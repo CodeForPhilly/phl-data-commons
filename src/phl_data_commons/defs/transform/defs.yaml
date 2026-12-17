@@ -1,4 +1,4 @@
-type: dagster_dbt.DbtProjectComponent
+type: phl_data_commons.components.staged_dbt.StagedDbtProjectComponent
 
 # The dbt project: one staging model per dataset and the marts. Every model is an asset and
 # every dbt test an asset check. Sources map to the raw/<id> assets through their

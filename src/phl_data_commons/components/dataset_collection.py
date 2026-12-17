@@ -26,6 +26,7 @@ import dagster as dg
 
 from phl_data_commons.lib import config, publish, sources
 from phl_data_commons.lib.land import land
+from phl_data_commons.lib.store import open_store
 
 RAW_CHECK = "row_count_matches_source"
 GEOM_CHECK = "no_null_geometries"
@@ -113,7 +114,7 @@ def _published_asset(item_id: str, model: str, *, title: str, topic: str, spatia
         item = publish.Item(id=item_id, title=title, topic=topic, description=description, columns=columns,
                             source_page=source_page, update_frequency=update_frequency,
                             spatial=spatial, yearly=yearly)
-        res = publish.publish(item, build, config.public_root())
+        res = publish.publish(item, build, open_store(config.public_url()))
         undescribed = [c for c, text in columns.items() if not text]
         yield dg.MaterializeResult(
             asset_key=key,
@@ -122,8 +123,8 @@ def _published_asset(item_id: str, model: str, *, title: str, topic: str, spatia
                 "version": res.version or "unchanged",
                 "changed": ", ".join(p or "current" for p in res.changed) or "nothing",
                 "unchanged": ", ".join(p or "current" for p in res.unchanged) or "none",
-                "collection": dg.MetadataValue.path(res.collection),
-                "pmtiles": dg.MetadataValue.path(res.pmtiles) if res.pmtiles else "not built",
+                "collection": res.collection,
+                "pmtiles": res.pmtiles or "not built",
                 "undescribed_columns": ", ".join(undescribed) or "none",
             },
         )
@@ -175,9 +176,10 @@ class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
         @dg.asset(key=published_key("catalog"), deps=published, group_name="published", kinds={"stac"},
                   description="The root STAC catalog.json, linking every published collection.")
         def catalog() -> dg.MaterializeResult:
-            out = publish.write_catalog(config.public_root())
-            return dg.MaterializeResult(metadata={"catalog": dg.MetadataValue.path(str(out)),
-                                                  "collections": len(json.loads(out.read_text())["links"]) - 1})
+            store = open_store(config.public_url())
+            out = publish.write_catalog(store)
+            return dg.MaterializeResult(metadata={"catalog": out,
+                                                  "collections": len(json.loads(store.read_text("catalog.json"))["links"]) - 1})
 
         yearly = [d for d in datasets if d.yearly]
         refresh = dg.define_asset_job(
@@ -265,16 +267,18 @@ def plan_years(instance, d: config.Dataset, when: datetime | None, probe=None):
 
 
 def plan_refresh(instance, datasets, marts, when: datetime | None, probes: dict | None = None):
-    """One run for the unpartitioned datasets that are due, and everything downstream of them
-    and of any yearly dataset loaded since it was last published."""
+    """One run when any unpartitioned dataset is due, or any yearly dataset was loaded since it was
+    last published: it loads what is due, then rebuilds and republishes."""
     now = when or datetime.now(UTC)
     probes = probes or {}
     due = [d for d in datasets if not d.yearly and is_due(instance, d, now, probes.get(d.id))]
     touched = due + [d for d in datasets if d.yearly and _newer_than_published(instance, d)]
     if not touched:
         return dg.SkipReason("No source changed since its last load.")
+    # Every staging model and publish step runs, not only the touched ones: a run worker starts with
+    # an empty disk, and the marts read every staging model's file. Publishing an unchanged dataset
+    # reads its collection.json and writes nothing.
     keys = [raw_key(d) for d in due]
-    for d in touched:
-        keys += [stg_key(f"stg_{d.id}"), published_key(d.id)]
+    keys += [stg_key(f"stg_{d.id}") for d in datasets] + [published_key(d.id) for d in datasets]
     keys += [stg_key(m) for m in marts] + [published_key(m) for m in marts] + [published_key("catalog")]
     return dg.RunRequest(asset_selection=keys, run_key=f"refresh-{now.strftime('%Y-%m-%d')}")

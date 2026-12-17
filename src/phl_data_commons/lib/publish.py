@@ -147,11 +147,17 @@ def _columns(path: Path, docs: dict[str, str]) -> list[dict]:
     return out
 
 
-def _bbox(con, files: list[Path]) -> list[float]:
-    globs = ", ".join(f"'{f}'" for f in files)
+def _bbox(con, path: Path) -> list[float] | None:
     row = con.execute(f"select ST_XMin(e), ST_YMin(e), ST_XMax(e), ST_YMax(e) from "
-                      f"(select ST_Extent_Agg(geometry) e from read_parquet([{globs}]))").fetchone()
-    return [-180.0, -90.0, 180.0, 90.0] if row[0] is None else [round(v, 7) for v in row]
+                      f"(select ST_Extent_Agg(geometry) e from read_parquet('{path}'))").fetchone()
+    return None if row[0] is None else [round(v, 7) for v in row]
+
+
+def _union(boxes: list[list[float]]) -> list[float]:
+    boxes = [b for b in boxes if b]
+    if not boxes:
+        return [-180.0, -90.0, 180.0, 90.0]
+    return [min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)]
 
 
 def _partitions(build: Path) -> dict[str, Path]:
@@ -163,106 +169,116 @@ def _partitions(build: Path) -> dict[str, Path]:
     return out
 
 
-def publish(item: Item, build: Path, public_root: Path, now: datetime | None = None) -> Result:
-    """Publish one built file (or one dbt-duckdb partitioned folder, for a yearly item)."""
+def publish(item: Item, build: Path, store, now: datetime | None = None) -> Result:
+    """Publish one built file (or one dbt-duckdb partitioned folder, for a yearly item) into a
+    store (store.LocalStore or store.GcsStore). New files are written on local disk, then put."""
     now = now or datetime.now(UTC)
     stamp = now.isoformat(timespec="seconds").replace("+00:00", "Z")
-    folder = public_root / item.topic / item.id
-    coll_path = folder / "collection.json"
-    doc = json.loads(coll_path.read_text()) if coll_path.exists() else None
+    folder = f"{item.topic}/{item.id}"
+    coll_rel = f"{folder}/collection.json"
+    text = store.read_text(coll_rel)
+    doc = json.loads(text) if text else None
     assets = dict((doc or {}).get("assets", {}))
     taken = {a["version"] for a in assets.values() if "version" in a}
     version = _next_version(now.date().isoformat(), taken)
     con = connect()
     res = Result()
+    work = Path(tempfile.mkdtemp(prefix=f"publish-{item.id}-"))
+    sample = None
 
-    parts = _partitions(build) if item.yearly else {"": build}
-    for part, src in parts.items():
-        key = f"{item.id}-{part}" if part else item.id
-        current_rel = f"year={part}/{item.id}.parquet" if part else f"{item.id}.parquet"
-        h = content_hash(con, src)
-        cur = assets.get(key)
-        if cur and cur.get("pdc:content_hash") == h:
-            res.unchanged.append(part)
-            continue
-        if cur:  # archive the outgoing current file before replacing it
-            arch_rel = f"versions/{part + '/' if part else ''}{cur['version']}.parquet"
-            (folder / arch_rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(folder / current_rel, folder / arch_rel)
-            assets[f"version-{part + '-' if part else ''}{cur['version']}"] = {
-                **{k: v for k, v in cur.items() if k != "roles"}, "href": f"./{arch_rel}", "roles": ["archive"],
+    try:
+        parts = _partitions(build) if item.yearly else {"": build}
+        newest_written = None
+        for part, src in parts.items():
+            key = f"{item.id}-{part}" if part else item.id
+            current_rel = f"year={part}/{item.id}.parquet" if part else f"{item.id}.parquet"
+            h = content_hash(con, src)
+            cur = assets.get(key)
+            if cur and cur.get("pdc:content_hash") == h:
+                res.unchanged.append(part)
+                continue
+            if cur:  # archive the outgoing current file before replacing it
+                arch_rel = f"versions/{part + '/' if part else ''}{cur['version']}.parquet"
+                store.copy(f"{folder}/{current_rel}", f"{folder}/{arch_rel}")
+                assets[f"version-{part + '-' if part else ''}{cur['version']}"] = {
+                    **{k: v for k, v in cur.items() if k != "roles"}, "href": f"./{arch_rel}", "roles": ["archive"],
+                }
+            dst = work / current_rel
+            _write_sorted(con, src, dst, item.spatial)
+            rows = con.execute(f"select count(*) from read_parquet('{dst}')").fetchone()[0]
+            meta = {
+                "href": f"./{current_rel}", "type": PARQUET, "roles": ["data"],
+                "title": item.title + (f", {part}" if part and part != NULL_YEAR else ", rows with no date" if part else ""),
+                "version": version, "created": stamp, "table:row_count": rows,
+                "pdc:content_hash": h, "file:size": dst.stat().st_size, "file:checksum": multihash(dst),
             }
-        _write_sorted(con, src, folder / current_rel, item.spatial)
-        dst = folder / current_rel
-        rows = con.execute(f"select count(*) from read_parquet('{dst}')").fetchone()[0]
-        assets[key] = {
-            "href": f"./{current_rel}", "type": PARQUET, "roles": ["data"],
-            "title": f"{item.title}" + (f", {part}" if part and part != NULL_YEAR else ", rows with no date" if part else ""),
-            "version": version, "created": stamp, "table:row_count": rows,
-            "pdc:content_hash": h, "file:size": dst.stat().st_size, "file:checksum": multihash(dst),
-        }
-        res.changed.append(part)
+            if item.spatial:
+                meta["pdc:bbox"] = _bbox(con, dst)
+                meta["pdc:null_geometries"] = con.execute(
+                    f"select count(*) from read_parquet('{dst}') where geometry is null").fetchone()[0]
+            store.put_file(dst, f"{folder}/{current_rel}")
+            assets[key] = meta
+            res.changed.append(part)
+            sample = dst
+            if part != NULL_YEAR and (newest_written is None or part > newest_written[0]):
+                newest_written = (part, dst)
 
-    current_files = [folder / a["href"][2:] for k, a in assets.items() if "data" in a.get("roles", [])]
-    res.rows = sum(con.execute(f"select count(*) from read_parquet('{f}')").fetchone()[0] for f in current_files)
-    if item.spatial:
-        globs = ", ".join(f"'{f}'" for f in current_files)
-        res.null_geometries = con.execute(f"select count(*) from read_parquet([{globs}]) where geometry is null").fetchone()[0]
+        data = [a for a in assets.values() if "data" in a.get("roles", [])]
+        res.rows = sum(a.get("table:row_count", 0) for a in data)
+        res.null_geometries = sum(a.get("pdc:null_geometries", 0) for a in data)
 
-    if res.changed and item.spatial:
-        newest = max((p for p in parts if p != NULL_YEAR), default="") if item.yearly else ""
-        tiles_src = folder / (f"year={newest}/{item.id}.parquet" if newest else f"{item.id}.parquet")
-        res.pmtiles = _pmtiles(con, tiles_src, folder / f"{item.id}.pmtiles", item.id)
-        if res.pmtiles:
-            assets[f"{item.id}-tiles"] = {"href": f"./{item.id}.pmtiles", "type": PMTILES, "roles": ["tiles"],
-                                          "title": "Vector tiles" + (f" ({newest})" if newest else "")}
+        if res.changed and item.spatial and newest_written:
+            newest = newest_written[0] if item.yearly else ""
+            tiles = _pmtiles(con, newest_written[1], work / f"{item.id}.pmtiles", item.id)
+            if tiles:
+                store.put_file(Path(tiles), f"{folder}/{item.id}.pmtiles")
+                res.pmtiles = f"{store}/{folder}/{item.id}.pmtiles"
+                assets[f"{item.id}-tiles"] = {"href": f"./{item.id}.pmtiles", "type": PMTILES, "roles": ["tiles"],
+                                              "title": "Vector tiles" + (f" ({newest})" if newest else "")}
 
-    if res.changed or doc is None:
-        res.version = version
-        sample = current_files[0]
-        collection = {
-            "type": "Collection",
-            "stac_version": STAC_VERSION,
-            "stac_extensions": EXTENSIONS,
-            "id": item.id,
-            "title": item.title,
-            "description": item.description,
-            "license": "other",
-            "keywords": [item.topic],
-            "extent": {
-                "spatial": {"bbox": [_bbox(con, current_files) if item.spatial else PHILADELPHIA_BBOX]},
-                "temporal": {"interval": [[None, None]]},
-            },
-            "version": version if res.changed else (doc or {}).get("version"),
-            "updated": stamp,
-            "table:row_count": res.rows,
-            "table:columns": _columns(sample, item.columns),
-            "pdc:update_frequency": item.update_frequency,
-            "links": [{"rel": "license", "href": item.source_page, "title": "Terms on the source's page"},
-                      {"rel": "about", "href": item.source_page, "type": "text/html"}] if item.source_page else [],
-            "assets": dict(sorted(assets.items())),
-        }
-        if item.spatial:
-            collection["table:primary_geometry"] = "geometry"
-        folder.mkdir(parents=True, exist_ok=True)
-        tmp = coll_path.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(collection, indent=2) + "\n")
-        os.replace(tmp, coll_path)
-    res.collection = str(coll_path)
+        if res.changed or doc is None:
+            res.version = version if res.changed else None
+            columns = _columns(sample, item.columns) if sample else (doc or {}).get("table:columns", [])
+            collection = {
+                "type": "Collection",
+                "stac_version": STAC_VERSION,
+                "stac_extensions": EXTENSIONS,
+                "id": item.id,
+                "title": item.title,
+                "description": item.description,
+                "license": "other",
+                "keywords": [item.topic],
+                "extent": {
+                    "spatial": {"bbox": [_union([a.get("pdc:bbox") for a in data]) if item.spatial else PHILADELPHIA_BBOX]},
+                    "temporal": {"interval": [[None, None]]},
+                },
+                "version": version if res.changed else (doc or {}).get("version"),
+                "updated": stamp,
+                "table:row_count": res.rows,
+                "table:columns": columns,
+                "pdc:update_frequency": item.update_frequency,
+                "links": [{"rel": "license", "href": item.source_page, "title": "Terms on the source's page"},
+                          {"rel": "about", "href": item.source_page, "type": "text/html"}] if item.source_page else [],
+                "assets": dict(sorted(assets.items())),
+            }
+            if item.spatial:
+                collection["table:primary_geometry"] = "geometry"
+            store.put_text(coll_rel, json.dumps(collection, indent=2) + "\n")  # last: the pointer to the rest
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    res.collection = f"{store}/{coll_rel}"
     return res
 
 
-def write_catalog(public_root: Path, title: str = "Philly Data Commons") -> Path:
-    """The root STAC Catalog: a child link to every collection.json under the public root."""
-    children = sorted(public_root.glob("*/*/collection.json"))
+def write_catalog(store, title: str = "Philly Data Commons") -> str:
+    """The root STAC Catalog: a child link to every <topic>/<id>/collection.json in the store."""
+    children = [c for c in store.list(suffix="/collection.json") if c.count("/") == 2]
     cat = {
         "type": "Catalog", "stac_version": STAC_VERSION, "id": "phl-data-commons", "title": title,
         "description": "Philadelphia civic datasets as GeoParquet and PMTiles, versioned, with column descriptions.",
         "links": [{"rel": "root", "href": "./catalog.json", "type": "application/json"}]
-        + [{"rel": "child", "href": f"./{c.relative_to(public_root)}", "type": "application/json",
-            "title": json.loads(c.read_text()).get("title")} for c in children],
+        + [{"rel": "child", "href": f"./{c}", "type": "application/json",
+            "title": json.loads(store.read_text(c)).get("title")} for c in children],
     }
-    public_root.mkdir(parents=True, exist_ok=True)
-    out = public_root / "catalog.json"
-    out.write_text(json.dumps(cat, indent=2) + "\n")
-    return out
+    store.put_text("catalog.json", json.dumps(cat, indent=2) + "\n")
+    return f"{store}/catalog.json"

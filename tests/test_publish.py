@@ -2,6 +2,7 @@ import json
 from datetime import UTC, datetime
 
 from phl_data_commons.lib import publish
+from phl_data_commons.lib.store import LocalStore
 
 
 def build(con, path, rows):
@@ -26,7 +27,7 @@ def test_first_publish_writes_current_file_and_stac(tmp_path, monkeypatch):
     con = publish.connect()
     src = tmp_path / "build" / "stops.parquet"
     build(con, src, [(1, "a", -75.16), (2, "b", -75.15)])
-    res = publish.publish(item(), src, tmp_path / "public", now=DAY1)
+    res = publish.publish(item(), src, LocalStore(tmp_path / "public"), now=DAY1)
     folder = tmp_path / "public" / "transportation" / "stops"
     assert (folder / "stops.parquet").exists() and res.version == "2026-12-01"
     assert res.pmtiles is None and res.rows == 2 and res.null_geometries == 0
@@ -43,9 +44,9 @@ def test_same_rows_in_another_order_publish_nothing(tmp_path, monkeypatch):
     con = publish.connect()
     src = tmp_path / "build" / "stops.parquet"
     build(con, src, [(1, "a", -75.16), (2, "b", -75.15)])
-    publish.publish(item(), src, tmp_path / "public", now=DAY1)
+    publish.publish(item(), src, LocalStore(tmp_path / "public"), now=DAY1)
     build(con, src, [(2, "b", -75.15), (1, "a", -75.16)])
-    res = publish.publish(item(), src, tmp_path / "public", now=DAY2)
+    res = publish.publish(item(), src, LocalStore(tmp_path / "public"), now=DAY2)
     assert res.changed == [] and res.version is None
     assert not (tmp_path / "public" / "transportation" / "stops" / "versions").exists()
 
@@ -55,9 +56,9 @@ def test_a_change_archives_the_outgoing_version(tmp_path, monkeypatch):
     con = publish.connect()
     src = tmp_path / "build" / "stops.parquet"
     build(con, src, [(1, "a", -75.16)])
-    publish.publish(item(), src, tmp_path / "public", now=DAY1)
+    publish.publish(item(), src, LocalStore(tmp_path / "public"), now=DAY1)
     build(con, src, [(1, "a", -75.16), (3, "c", -75.14)])
-    res = publish.publish(item(), src, tmp_path / "public", now=DAY2)
+    res = publish.publish(item(), src, LocalStore(tmp_path / "public"), now=DAY2)
     folder = tmp_path / "public" / "transportation" / "stops"
     assert res.version == "2026-12-02"
     assert (folder / "versions" / "2026-12-01.parquet").exists()
@@ -66,7 +67,7 @@ def test_a_change_archives_the_outgoing_version(tmp_path, monkeypatch):
     assert doc["assets"]["stops"]["version"] == "2026-12-02" and doc["version"] == "2026-12-02"
     # a second change on the same day gets a suffix
     build(con, src, [(4, "d", -75.13)])
-    assert publish.publish(item(), src, tmp_path / "public", now=DAY2).version == "2026-12-02-2"
+    assert publish.publish(item(), src, LocalStore(tmp_path / "public"), now=DAY2).version == "2026-12-02-2"
 
 
 def test_yearly_publishes_only_the_years_that_changed(tmp_path, monkeypatch):
@@ -75,9 +76,9 @@ def test_yearly_publishes_only_the_years_that_changed(tmp_path, monkeypatch):
     b = tmp_path / "build" / "stg_stops"
     build(con, b / "year=2024" / "data_0.parquet", [(1, "a", -75.16)])
     build(con, b / "year=2025" / "data_0.parquet", [(2, "b", -75.15)])
-    publish.publish(item(yearly=True), b, tmp_path / "public", now=DAY1)
+    publish.publish(item(yearly=True), b, LocalStore(tmp_path / "public"), now=DAY1)
     build(con, b / "year=2025" / "data_0.parquet", [(2, "b", -75.15), (5, "e", -75.12)])
-    res = publish.publish(item(yearly=True), b, tmp_path / "public", now=DAY2)
+    res = publish.publish(item(yearly=True), b, LocalStore(tmp_path / "public"), now=DAY2)
     folder = tmp_path / "public" / "transportation" / "stops"
     assert res.changed == ["2025"] and res.unchanged == ["2024"]
     assert (folder / "year=2024" / "stops.parquet").exists()
@@ -90,6 +91,7 @@ def test_catalog_links_every_collection(tmp_path, monkeypatch):
     con = publish.connect()
     src = tmp_path / "build" / "stops.parquet"
     build(con, src, [(1, "a", -75.16)])
-    publish.publish(item(), src, tmp_path / "public", now=DAY1)
-    cat = json.loads(publish.write_catalog(tmp_path / "public").read_text())
+    publish.publish(item(), src, LocalStore(tmp_path / "public"), now=DAY1)
+    publish.write_catalog(LocalStore(tmp_path / "public"))
+    cat = json.loads((tmp_path / "public" / "catalog.json").read_text())
     assert [link["href"] for link in cat["links"] if link["rel"] == "child"] == ["./transportation/stops/collection.json"]
