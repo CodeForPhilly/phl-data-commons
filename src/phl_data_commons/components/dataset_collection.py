@@ -20,7 +20,7 @@ their last publish).
 
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import dagster as dg
 
@@ -134,7 +134,7 @@ class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
     """
 
     datasets_file: str = "datasets.yaml"
-    marts: list[str] = []
+    marts: list[str] = []  # noqa: RUF012 - a pydantic field: each instance gets its own copy
     schedule_cron: str = "0 4 * * *"
     years_cron: str = "30 3 * * *"  # before schedule_cron, so the refresh builds on new years
     schedule_timezone: str = "America/New_York"
@@ -216,7 +216,7 @@ def _meta(rec, name: str):
 
 
 def _age_days(rec, now: datetime) -> float:
-    return (now - datetime.fromtimestamp(rec.timestamp, timezone.utc)).total_seconds() / 86400
+    return (now - datetime.fromtimestamp(rec.timestamp, UTC)).total_seconds() / 86400
 
 
 def years_due(instance, d: config.Dataset, now: datetime, probe=None) -> list[str]:
@@ -229,9 +229,7 @@ def years_due(instance, d: config.Dataset, now: datetime, probe=None) -> list[st
         if year not in d.years(now):
             continue
         last = _last(instance, raw_key(d), year)
-        if last is None or _meta(last, "source_count") != count:
-            wanted.append(year)
-        elif year in newest and probe.edited is None and _age_days(last, now) >= d.min_days:
+        if last is None or _meta(last, "source_count") != count or year in newest and probe.edited is None and _age_days(last, now) >= d.min_days:
             wanted.append(year)
     return wanted
 
@@ -251,7 +249,7 @@ def _newer_than_published(instance, d: config.Dataset) -> bool:
 
 
 def plan_years(instance, d: config.Dataset, when: datetime | None, probe=None):
-    now = when or datetime.now(timezone.utc)
+    now = when or datetime.now(UTC)
     years = years_due(instance, d, now, probe)
     if not years:
         return dg.SkipReason(f"No year of {d.id} changed.")
@@ -262,7 +260,7 @@ def plan_years(instance, d: config.Dataset, when: datetime | None, probe=None):
 def plan_refresh(instance, datasets, marts, when: datetime | None, probes: dict | None = None):
     """One run for the unpartitioned datasets that are due, and everything downstream of them
     and of any yearly dataset loaded since it was last published."""
-    now = when or datetime.now(timezone.utc)
+    now = when or datetime.now(UTC)
     probes = probes or {}
     due = [d for d in datasets if not d.yearly and is_due(instance, d, now, probes.get(d.id))]
     touched = due + [d for d in datasets if d.yearly and _newer_than_published(instance, d)]

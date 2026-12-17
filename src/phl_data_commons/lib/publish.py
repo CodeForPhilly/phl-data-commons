@@ -29,7 +29,7 @@ import shutil
 import subprocess
 import tempfile
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import duckdb
@@ -169,7 +169,7 @@ def _partitions(build: Path) -> dict[str, Path]:
 
 def publish(item: Item, build: Path, public_root: Path, now: datetime | None = None) -> Result:
     """Publish one built file (or one dbt-duckdb partitioned folder, for a yearly item)."""
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     stamp = now.isoformat(timespec="seconds").replace("+00:00", "Z")
     folder = public_root / item.topic / item.id
     coll_path = folder / "collection.json"

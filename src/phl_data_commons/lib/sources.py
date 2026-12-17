@@ -15,8 +15,10 @@ downloading rows; the schedule compares that with the last load to decide what i
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Any, Iterable
+from datetime import UTC
+from typing import Any
 
 from dlt.common.normalizers.naming.snake_case import NamingConvention
 from dlt.sources.helpers import requests
@@ -87,9 +89,9 @@ def _get(url: str, **params) -> dict:
 
 
 def _iso_ms(ms: int | None) -> str | None:
-    from datetime import datetime, timezone
+    from datetime import datetime
 
-    return None if ms is None else datetime.fromtimestamp(ms / 1000, timezone.utc).isoformat(timespec="seconds")
+    return None if ms is None else datetime.fromtimestamp(ms / 1000, UTC).isoformat(timespec="seconds")
 
 
 def _feature_row(feature: dict) -> dict:

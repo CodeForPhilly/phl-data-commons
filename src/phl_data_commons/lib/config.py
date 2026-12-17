@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import yaml
@@ -91,7 +91,7 @@ class Dataset:
 
     def years(self, today: datetime | None = None) -> list[str]:
         """The static partition keys of a yearly dataset: every year to this one, then no-date."""
-        this_year = (today or datetime.now(timezone.utc)).year
+        this_year = (today or datetime.now(UTC)).year
         return [str(y) for y in range(self.first_year, this_year + 1)] + [NULL_YEAR]
 
 
