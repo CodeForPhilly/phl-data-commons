@@ -16,7 +16,10 @@ Each dataset should cost a config row, not a pipeline. The work is done by
 
 ## Status
 
-A working local slice. Nothing is deployed yet.
+Runs locally, and is deployed on Google Cloud Run (project `phl-data-commons`, region
+`us-east4`): Dagster scales to zero, and everything published lands in the public bucket
+`phl-data-commons`, starting at
+<https://storage.googleapis.com/phl-data-commons/catalog.json>.
 
 - `datasets.yaml` lists 62 OpenDataPhilly datasets. Seven are enabled and run end to end:
   council districts, political wards, the bike network, SEPTA Regional Rail stations, zoning
@@ -33,22 +36,25 @@ Each enabled row of `datasets.yaml` becomes three Dagster assets:
 | --- | --- | --- |
 | `raw/<id>` | dlt, through one of two reusable sources (`arcgis_layer`, `carto_table`) built on dlt's `rest_api` source | Parquet under `data/raw/<id>/` |
 | `stg_<id>` | dbt-duckdb, `materialized: external` | GeoParquet under `data/build/` |
-| `published/<id>` | the publish step | `data/public/<topic>/<id>/`: the current file, earlier versions, PMTiles, `collection.json` |
+| `published/<id>` | the publish step | `<public>/<topic>/<id>/`: the current file, dated snapshots, PMTiles, `collection.json` |
 
-The layout and versioning of `data/public/` follow the catalog this project ports (see
-[Credits](#credits)):
+`<public>` is `data/public/` locally and the bucket `gs://phl-data-commons` when deployed.
+
+The layout follows the catalog this project ports (see [Credits](#credits)), with history kept
+as dated snapshots:
 
 ```
-<topic>/<id>/<id>.parquet                  current version; its URL never changes
-<topic>/<id>/versions/<YYYY-MM-DD>.parquet each earlier version, never changed again
-<topic>/<id>/year=<YYYY>/<id>.parquet      yearly datasets: one current file per year
-<topic>/<id>/<id>.pmtiles                  vector tiles (when tippecanoe is installed)
-<topic>/<id>/collection.json               STAC: columns with descriptions, versions, checksums
-catalog.json                               the root STAC catalog
+<topic>/<id>/<id>.parquet                                  the current data; its URL never changes
+<topic>/<id>/snapshots/snapshot_date=<YYYY-MM-DD>/<id>.parquet  each extract that changed
+<topic>/<id>/year=<YYYY>/<id>.parquet                      yearly datasets: one current file per year
+<topic>/<id>/<id>.pmtiles                                  vector tiles (when tippecanoe is installed)
+<topic>/<id>/collection.json                               STAC: columns, snapshots, checksums
+catalog.json                                               the root STAC catalog
 ```
 
-A new version is written only when the rows change. The change test is an order-independent
-hash of every row, so a source that returns the same rows in another order changes nothing.
+A snapshot is written only when the rows change. The change test is an order-independent hash
+of every row, so a source that returns the same rows in another order writes nothing. A second
+change on the same day replaces that day's snapshot.
 
 **Descriptions live in one place: dbt's YAML.** Each staging model's YAML describes every
 column. Dagster shows those descriptions on the assets, and the publish step copies them into
@@ -68,6 +74,62 @@ whose source states a cadence (daily, weekly and so on) get a Dagster freshness 
 - `nightly_refresh` asks each service for its last edit time and row count. It loads only the
   datasets that changed and are at least `min_days` past their last load. Then it rebuilds and
   republishes everything downstream of them.
+
+## Current and historical queries
+
+History starts at the first capture: this project knows nothing about a dataset before the
+first day it published it.
+
+**Every snapshot dataset** keeps each changed extract as a Hive partition, so DuckDB (or any
+Parquet reader) can query today or any past day (`https://storage.googleapis.com/phl-data-commons/`
+is the public base URL; DuckDB reads it with the `httpfs` extension):
+
+```sql
+-- current
+select * from 'https://storage.googleapis.com/phl-data-commons/elections_politics/polling_places/polling_places.parquet';
+
+-- as published on a day (from a copy of the snapshots folder, or any reader that lists the bucket)
+select * from read_parquet('polling_places/snapshots/*/*.parquet', hive_partitioning = true)
+where snapshot_date = (select max(snapshot_date) from read_parquet('polling_places/snapshots/*/*.parquet',
+                       hive_partitioning = true) where snapshot_date <= date '2027-01-15');
+```
+
+**Yearly datasets** (shooting victims) keep only the current file for each year. When the source
+revises rows of a past year in place, the year's file is replaced and the earlier rows are not
+kept; tracking those revisions is not built yet.
+
+**Row-level history** is built for one dataset so far: polling places, whose row has
+`history_key: precinct` in `datasets.yaml`. The precinct is the four-digit ward and division
+code the polling place serves (`0101` is ward 1, division 1). It is the City's own identifier for
+an election division, it is unique in every extract, and it changes only when the divisions are
+redrawn, so it follows the same row from one extract to the next. (ArcGIS object ids and Carto's
+`cartodb_id` are not stable keys: the publisher can renumber them on any reload.)
+
+The dbt model `polling_places_history`, published as
+`elections_politics/polling_places_history/polling_places_history.parquet`, has one row per
+precinct per version, with `valid_from`, `valid_to` (null while current) and `row_hash`. Three
+queries cover most needs:
+
+```sql
+create view h as select * from
+  'https://storage.googleapis.com/phl-data-commons/elections_politics/polling_places_history/polling_places_history.parquet';
+
+-- current
+select * from h where valid_to is null;
+
+-- as of a date
+select * from h where valid_from <= date '2027-01-15' and (valid_to is null or valid_to > date '2027-01-15');
+
+-- what changed between two dates: rows that started or ended in the window
+select precinct, placename, valid_from, valid_to from h
+where valid_from > date '2027-01-01' and valid_from <= date '2027-02-01'
+   or valid_to   > date '2027-01-01' and valid_to   <= date '2027-02-01'
+order by precinct, valid_from;
+```
+
+To give another dataset a row-level history, add `history_key: <column>` to its row (the column
+must be unique and stable) and run `uv run python scripts/new_collection.py`, which writes
+`dbt/models/history/<id>_history.sql` (one line, `{{ history('<id>', '<key>') }}`) and its YAML.
 
 ## Run it locally
 
@@ -149,6 +211,7 @@ uv run dg check defs
 | `mode`, `date_col`, `first_year` | `yearly`: partition by the year of `date_col`, from `first_year` (default 2015) |
 | `update_frequency`, `frequency_source` | The cadence the publisher states, and the page that states it; also the dataset's terms page |
 | `min_days` | Never reload sooner than this many days after the last load |
+| `history_key` | Optional: a stable key column; adds the row-level history table `<id>_history` |
 | `enabled` | Only enabled rows become assets |
 
 ## Layout
@@ -158,34 +221,65 @@ datasets.yaml                       one row per dataset
 src/phl_data_commons/
   lib/sources.py                    arcgis_layer and carto_table (dlt rest_api) and their probes
   lib/land.py                       dlt pipeline: a dataset (or a year of it) to Parquet
-  lib/publish.py                    versions, PMTiles, STAC
+  lib/publish.py                    snapshots, PMTiles, STAC
+  lib/store.py                      the public folder or bucket the publish step writes to
   components/dataset_collection.py  turns rows into assets, checks and schedules
   defs/datasets/defs.yaml           that component's settings (marts to publish, schedule times)
-  defs/transform/defs.yaml          the dbt project as Dagster assets (DbtProjectComponent)
+  components/staged_dbt.py          the dbt component, copying raw rows and snapshots to disk first
+  defs/transform/defs.yaml          the dbt project as Dagster assets, except history models
+  defs/history/defs.yaml            the history models, which run after publishing
 dbt/
   macros/stage.sql                  the body of every staging model
   models/staging/<topic>/           stg_<id>.sql (one line) and stg_<id>.yml (the columns)
   models/marts/                     joined tables, such as district_year_indicators
+  models/history/                   row-level history from snapshots, such as polling_places_history
   tests/                            the description checks
 scripts/new_collection.py           generates a dataset's dbt files from the service
+Containerfile, deploy/              the three images and the Dagster instance for Cloud Run
+cloud_scheduler.py                  the deployment module's schedule kit, unchanged
+tf/                                 OpenTofu for the deployment
 tests/                              pytest, with recorded responses in tests/fixtures
 ```
 
-## Not deployed yet
+## Deployment
 
-The plan is Dagster on Google Cloud Run, scaled to zero, with Dagster's state kept in a bucket
-and no database. It would use the public
+Dagster runs on Google Cloud Run through the public
 [terraform-google-dagster-cloud-run](https://github.com/JarvusInnovations/terraform-google-dagster-cloud-run)
-module, following an earlier deployment of the same pattern. Dagster is pinned to 1.13.33, the
-newest release that module's bucket storage supports. Still to do:
+module (v0.6.1), following its complete example and an earlier deployment of the same pattern:
 
-- Raw rows in a bucket: point `PDC_RAW_URL` at `gs://...`, which dlt's filesystem destination
-  supports with no code change, and point dbt's source glob (`PDC_RAW_PATH`) at the same place.
-  DuckDB then reads from the bucket. Untested.
-- Built and published files in a bucket: the publish step writes through local paths today. It
-  needs an upload step, or a filesystem layer, before `PDC_PUBLIC_URL` can be a bucket.
-- The container image, the Terraform root and the deploy-on-merge workflow.
-- Thumbnails and map styles, which the ported catalog has, are not built here.
+- One Cloud Run service (webserver, daemon sidecar, code server) with no minimum instance: it
+  starts when someone opens the UI and scales to zero about 15 minutes after the last request.
+  Each run executes as its own Cloud Run Job execution (2 vCPU, 4 GiB).
+- No database: Dagster's runs, events and schedules live in a private state bucket
+  (`dagster-gcs-storage`, experimental; it is why Dagster is pinned to 1.13.33).
+- Schedules are fired by Cloud Scheduler through the module's tick Job. Both ship stopped.
+- Runs land raw rows in `gs://phl-data-commons/raw/` and publish to the bucket root. DuckDB
+  cannot read Cloud Storage with Google credentials (only with HMAC keys, which this project does
+  not create), so the dbt step first copies the raw rows and snapshots it needs to the run's own
+  disk.
+- The UI is private: no sign-in page and no public hostname. Members listed in `ui_members`
+  (`tf/terraform.tfvars`, not in git) open it through a local proxy:
+
+  ```bash
+  gcloud run services proxy phl-dagster --project phl-data-commons --region us-east4 --port 3000
+  # then http://localhost:3000; the first request after a quiet spell takes a minute or two
+  ```
+
+- A push to `develop` that touches the pipeline runs `.github/workflows/deploy-dagster.yml`,
+  which builds the images and rolls the service and Jobs, logging in with Workload Identity
+  Federation (no keys). OpenTofu is applied by a person:
+
+  ```bash
+  asdf install
+  cd tf && cp terraform.tfvars.example terraform.tfvars   # then fill it in
+  tofu init -backend-config="bucket=phl-data-commons-tfstate"
+  tofu plan -concise
+  ```
+
+  After a change to a schedule, re-export `tf/schedules.auto.tfvars.json` from the code-server
+  image (the CI check `check-dagster.yml` fails until it matches), then plan and apply.
+
+Not built yet: thumbnails and map styles, which the ported catalog has.
 
 ## Credits
 
