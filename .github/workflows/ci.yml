@@ -27,6 +27,10 @@ jobs:
       - name: Install
         run: uv sync --locked
 
+      # PMTiles, their style and the rel:pmtiles link are only published (and checked) with tippecanoe.
+      - name: Install tippecanoe
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tippecanoe
+
       - name: Lint
         run: uv run ruff check
 
@@ -35,7 +39,15 @@ jobs:
         run: uv run dbt parse --profiles-dir .
 
       - name: Tests (recorded responses; no calls to the City's services)
-        run: uv run pytest -q
+        run: uv run pytest -q --deselect tests/test_conformance.py
+
+      # A small published catalog, checked with the pinned validators (rashid 0.5.2, stac-validator 4.9.1).
+      # rashid runs every Portolan rule, the Portolan profile schema and the data checks on the local files.
+      # stac-validator runs with ONE schema URI mapped to a local stand-in: the Portolan profile schema
+      # (https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json) is draft-07 with tuple-form `items`,
+      # which stac-validator 4.9.1 cannot load. rashid still validates every object against the real schema.
+      - name: Portolan and STAC conformance (rashid, stac-validator)
+        run: uv run pytest -q tests/test_conformance.py
 
       - name: Load the Dagster definitions
         run: uv run dg check defs
