@@ -27,3 +27,12 @@ def test_a_yearly_dataset_has_a_blocking_shrink_check_on_its_staging_model():
     assert spec.blocking
     assert not any(k.name == "partitions_never_shrink" for k in defs.resolve_asset_graph().asset_check_keys
                    if k.asset_key == dg.AssetKey("stg_council_districts_2024"))
+
+
+def test_the_refresh_schedule_sees_each_dbt_models_code_version():
+    from phl_data_commons.components.dataset_collection import dbt_code_versions
+    from phl_data_commons.lib import config
+
+    versions = dbt_code_versions(defs.get_repository_def(), config.load_datasets(), ["district_year_indicators"])
+    assert versions[dg.AssetKey("district_year_indicators")]
+    assert versions[dg.AssetKey("stg_council_districts_2024")]

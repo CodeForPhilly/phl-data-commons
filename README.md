@@ -81,7 +81,11 @@ whose source states a cadence (daily, weekly and so on) get a Dagster freshness 
   whose count changed, plus the two newest years every `min_days`.
 - `nightly_refresh` asks each service for its last edit time and row count. It loads only the
   datasets that changed and are at least `min_days` past their last load. Then it rebuilds and
-  republishes everything downstream of them.
+  republishes everything downstream of them. It also runs, without reloading any source, when
+  something published is behind the code: a mart, dataset or history table that was never
+  published, or a dbt model whose code version (dbt's checksum of its SQL) differs from the one
+  its last build recorded. Its run key is the date and a digest of those reasons, so a repeated
+  tick cannot start the same run twice and a failed run is tried again the next day.
 
 ## Where the files are
 
