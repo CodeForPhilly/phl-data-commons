@@ -78,6 +78,7 @@ class Result:
 
 def connect() -> duckdb.DuckDBPyConnection:
     con = duckdb.connect()
+    con.execute("install spatial")  # a no-op once DuckDB has cached the extension
     con.execute("load spatial")
     con.execute("set geometry_always_xy = true")  # GeoJSON and GDAL in longitude, latitude order
     return con

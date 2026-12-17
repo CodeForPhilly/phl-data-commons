@@ -30,12 +30,12 @@ jobs:
       - name: Lint
         run: uv run ruff check
 
-      - name: Tests (recorded fixtures, no network)
-        run: uv run pytest -q
-
-      - name: Parse the dbt project
+      - name: Parse the dbt project (the Dagster definitions load its manifest)
         working-directory: dbt
         run: uv run dbt parse --profiles-dir .
+
+      - name: Tests (recorded responses; no calls to the City's services)
+        run: uv run pytest -q
 
       - name: Load the Dagster definitions
         run: uv run dg check defs

@@ -100,7 +100,7 @@ Everything is written under `data/`, which git ignores. To put it elsewhere, set
 Other commands:
 
 ```bash
-uv run pytest                                      # tests: recorded responses, no network
+uv run pytest                                      # tests: recorded responses, no calls to the services
 uv run ruff check
 (cd dbt && uv run dbt build --profiles-dir .)      # dbt on its own, after the raw loads
 uv run dg check defs
