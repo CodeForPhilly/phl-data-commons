@@ -1,0 +1,1 @@
+{{ stage('bike_network') }}

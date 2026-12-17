@@ -1,0 +1,58 @@
+version: 2
+sources:
+- name: raw
+  description: Rows as dlt landed them from each service, one folder per dataset. Generated from datasets.yaml
+    by scripts/new_collection.py; do not edit by hand.
+  meta:
+    external_location: read_parquet('{{ env_var('PDC_RAW_PATH', env_var('PDC_DATA_ROOT', '../data') ~
+      '/raw') }}/{name}/rows*/*.parquet', union_by_name = true)
+  tables:
+  - name: bike_network
+    description: 'Bike Network: raw rows. Source page: https://opendataphilly.org/datasets/bike-network/'
+    meta:
+      dagster:
+        asset_key:
+        - raw
+        - bike_network
+  - name: council_districts_2024
+    description: 'City Council Districts (2024): raw rows. Source page: https://opendataphilly.org/datasets/city-council-districts/'
+    meta:
+      dagster:
+        asset_key:
+        - raw
+        - council_districts_2024
+  - name: political_wards
+    description: 'Political Wards: raw rows. Source page: https://opendataphilly.org/datasets/political-wards/'
+    meta:
+      dagster:
+        asset_key:
+        - raw
+        - political_wards
+  - name: polling_places
+    description: 'Polling Places: raw rows. Source page: https://opendataphilly.org/datasets/polling-places/'
+    meta:
+      dagster:
+        asset_key:
+        - raw
+        - polling_places
+  - name: septa_regional_rail_stations
+    description: 'SEPTA Regional Rail Stations: raw rows. Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
+    meta:
+      dagster:
+        asset_key:
+        - raw
+        - septa_regional_rail_stations
+  - name: shooting_victims
+    description: 'Shooting Victims: raw rows. Source page: https://opendataphilly.org/datasets/shooting-victims/'
+    meta:
+      dagster:
+        asset_key:
+        - raw
+        - shooting_victims
+  - name: zoning_descriptions
+    description: 'Zoning Descriptions: raw rows. Source page: https://opendataphilly.org/datasets/zoning-descriptions/'
+    meta:
+      dagster:
+        asset_key:
+        - raw
+        - zoning_descriptions

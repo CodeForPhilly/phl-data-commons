@@ -1,0 +1,23 @@
+version: 2
+models:
+- name: stg_political_wards
+  description: 'Political Wards, as the City publishes it, with types cast and the shape as a geometry.
+    Source page: https://opendataphilly.org/datasets/political-wards/'
+  meta:
+    dataset: political_wards
+    topic: boundaries
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (OID).'
+  - name: ward_num
+    description: 'Not yet documented: the source field ward_num (String).'
+  - name: shape__area
+    description: 'Not yet documented: the source field Shape__Area (Double).'
+    meta:
+      expr: '"shape_area"'
+  - name: shape__length
+    description: 'Not yet documented: the source field Shape__Length (Double).'
+    meta:
+      expr: '"shape_length"'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

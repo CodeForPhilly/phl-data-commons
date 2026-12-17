@@ -1,0 +1,1 @@
+{{ stage('polling_places') }}
