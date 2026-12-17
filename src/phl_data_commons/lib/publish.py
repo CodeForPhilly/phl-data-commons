@@ -190,13 +190,15 @@ def _write(con, src: Path, dst: Path, spatial: bool) -> None:
         column["bbox"] = [x0, y0, x1, y1]
     geo = json.dumps({"version": "1.1.0", "primary_column": "geometry", "columns": {"geometry": column}})
     # Hilbert order within the table's own extent: without bounds ST_Hilbert orders by the raw bits of
-    # the coordinates, which keeps little locality at the scale of one city.
+    # the coordinates, which keeps little locality at the scale of one city. Empty geometries (which
+    # bounded ST_Hilbert refuses) sort last with the null ones; their bbox fields are null.
     bounds = f", ST_Extent(ST_MakeEnvelope({x0}, {y0}, {x1}, {y1}))" if x0 is not None else ""
     con.execute(f"""
         copy (select * exclude (_order) replace (ST_AsWKB(geometry) as geometry),
                      struct_pack(xmin := ST_XMin(geometry), ymin := ST_YMin(geometry),
                                  xmax := ST_XMax(geometry), ymax := ST_YMax(geometry)) as {BBOX}
-              from (select *, ST_Hilbert(geometry{bounds}) as _order from read_parquet('{src}'))
+              from (select *, ST_Hilbert(if(ST_IsEmpty(geometry), null, geometry){bounds}) as _order
+                    from read_parquet('{src}'))
               order by _order)
         to '{tmp}' (format parquet, compression zstd, geoparquet_version 'NONE',
                     kv_metadata {{geo: '{geo.replace("'", "''")}'}})""")
@@ -219,7 +221,8 @@ def _thumbnail(con, path: Path, dst: Path, size: int = 512) -> bool:
     False, and no file, when no row has a geometry."""
     from PIL import Image, ImageDraw
 
-    rows = con.execute(f"select ST_AsGeoJSON(geometry) from read_parquet('{path}') where geometry is not null").fetchall()
+    rows = con.execute(f"select ST_AsGeoJSON(geometry) from read_parquet('{path}') "
+                       "where geometry is not null and not ST_IsEmpty(geometry)").fetchall()
     parts = [p for (g,) in rows for p in _coords(json.loads(g))]
     pts = [pt for kind, rings in parts for pt in (rings if kind == "point" else [p for r in rings for p in r])]
     if not pts:

@@ -185,6 +185,20 @@ def test_collection_has_the_portolan_metadata_and_files(tmp_path, monkeypatch):
     assert {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()} == before
 
 
+def test_null_and_empty_geometries_are_published_as_they_are(tmp_path, monkeypatch):
+    monkeypatch.setattr(publish.shutil, "which", lambda _: None)
+    con = publish.connect()
+    src = tmp_path / "build" / "stops.parquet"
+    src.parent.mkdir()
+    con.execute(f"copy (select * from (values (1, 'a', ST_Point(-75.16, 39.95)), (2, 'b', ST_GeomFromText('POINT EMPTY')), "
+                f"(3, 'c', null::geometry)) t(id, name, geometry)) to '{src}' (format parquet)")
+    res = publish.publish(item(), src, LocalStore(tmp_path / "public"), now=DAY1)
+    out = tmp_path / "public" / "transportation" / "stops" / "stops.parquet"
+    assert res.rows == 3 and res.null_geometries == 1
+    assert con.execute(f"select id, ST_AsText(geometry), bbox.xmin from '{out}' order by id").fetchall() == [
+        (1, "POINT (-75.16 39.95)", -75.16), (2, "POINT EMPTY", None), (3, None, None)]
+
+
 def test_style_and_thumbnail_are_deterministic(tmp_path):
     con = publish.connect()
     src = tmp_path / "stops.parquet"
