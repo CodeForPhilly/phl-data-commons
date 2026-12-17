@@ -260,18 +260,19 @@ module (v0.6.1), following its complete example and an earlier deployment of the
   cannot read Cloud Storage with Google credentials (only with HMAC keys, which this project does
   not create), so the dbt step first copies the raw rows and snapshots it needs to the run's own
   disk.
-- The UI is private: no sign-in page and no public hostname. Members listed in `ui_members`
-  (`tf/terraform.tfvars`, not in git) open it through a local proxy (it needs the gcloud
-  component `cloud-run-proxy`):
+- The UI is at <https://dagster.phl.io>, a hostname behind Google sign-in: Identity-Aware Proxy
+  on the Cloud Run service lets in the accounts of one Google Workspace domain and anyone in
+  `iap_members` or `ui_members` (all set in the git-ignored `tf/terraform.tfvars`). Everyone else
+  gets Google's "You don't have access" page; the request never reaches Dagster. The hostname is
+  a Cloud Run domain mapping (no load balancer, no standing cost; Google marks domain mappings
+  preview). The first visit after a quiet spell starts the instance and takes a minute or two.
+
+  Members in `ui_members` can also use a local proxy (it needs the gcloud component
+  `cloud-run-proxy`):
 
   ```bash
   gcloud run services proxy phl-dagster --project phl-data-commons --region us-east4 --port 3000
-  # then http://localhost:3000; the first request after a quiet spell takes a minute or two
   ```
-
-  Scripts can call the service directly with an identity token instead, for example
-  `curl -H "Authorization: Bearer $(gcloud auth print-identity-token)" <webserver_url>/server_info`
-  (`tofu output webserver_url`).
 
 - A push to `develop` that touches the pipeline runs `.github/workflows/deploy-dagster.yml`,
   which builds the images and rolls the service and Jobs, logging in with Workload Identity
@@ -283,6 +284,10 @@ module (v0.6.1), following its complete example and an earlier deployment of the
   tofu init -backend-config="bucket=phl-data-commons-tfstate"
   tofu plan -concise
   ```
+
+  Turning on sign-in in a new project also needs, once, the IAP API and its service agent:
+  `gcloud services enable iap.googleapis.com` and
+  `gcloud beta services identity create --service=iap.googleapis.com`.
 
   After a change to a schedule, re-export `tf/schedules.auto.tfvars.json` from the code-server
   image (the CI check `check-dagster.yml` fails until it matches), then plan and apply.
