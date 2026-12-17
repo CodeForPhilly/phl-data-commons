@@ -22,12 +22,23 @@ output "image_repository" {
 }
 
 output "data_bucket" {
-  value = google_storage_bucket.data.name
+  description = "The first data bucket, which nothing writes to any more"
+  value       = google_storage_bucket.data.name
+}
+
+output "public_bucket" {
+  description = "The bucket the pipeline lands raw rows in and publishes to"
+  value       = google_storage_bucket.public.name
 }
 
 output "public_base_url" {
-  description = "Base URL of the published files when public_read is on"
-  value       = "https://storage.googleapis.com/${google_storage_bucket.data.name}"
+  description = "HTTPS base URL of the published files when public_read is on"
+  value       = "https://storage.googleapis.com/${google_storage_bucket.public.name}"
+}
+
+output "public_host_url" {
+  description = "The same files at the bucket's own hostname: plain HTTP only, through a CNAME to c.storage.googleapis.com"
+  value       = "http://${google_storage_bucket.public.name}"
 }
 
 output "deploy_workload_identity_provider" {

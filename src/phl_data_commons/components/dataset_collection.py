@@ -14,6 +14,12 @@ first_year to this one, and one for rows with no date). Each raw load checks its
 against the count the service reports; each publish checks for rows without a geometry. Each
 published dataset gets a freshness policy from its update_frequency.
 
+A yearly dataset's staging model also gets a blocking check, partitions_never_shrink: a newly built
+year with fewer rows than the year already published (or none) fails it, and the publish step
+after it does not run. The publish step refuses the same build on its own, so a run that skips
+the check still cannot shrink a year. shrink_tolerance in defs.yaml sets how many rows (as a
+fraction of the published year) a year may lose; 0, the default, allows none.
+
 Two kinds of schedule, both off until turned on: nightly_<id>_years asks a yearly source for its
 rows per year and loads the years that changed; nightly_refresh, half an hour later, asks every
 other service for its edit time and row count, and launches one run that loads what is due and
@@ -33,6 +39,7 @@ from phl_data_commons.lib.store import open_store
 
 RAW_CHECK = "row_count_matches_source"
 GEOM_CHECK = "no_null_geometries"
+SHRINK_CHECK = "partitions_never_shrink"
 
 
 def raw_key(d: config.Dataset) -> dg.AssetKey:
@@ -97,7 +104,8 @@ def dbt_docs(context: dg.AssetExecutionContext, model: str) -> tuple[str, dict[s
 
 def _published_asset(item_id: str, model: str, *, title: str, topic: str, spatial: bool, yearly: bool,
                      source_page: str | None, update_frequency: str | None,
-                     freshness: timedelta | None, snapshots: bool = True) -> dg.AssetsDefinition:
+                     freshness: timedelta | None, snapshots: bool | None = None,
+                     shrink_tolerance: float = 0.0) -> dg.AssetsDefinition:
     key = published_key(item_id)
     spec = dg.AssetSpec(
         key,
@@ -116,7 +124,7 @@ def _published_asset(item_id: str, model: str, *, title: str, topic: str, spatia
         build = config.build_root() / (model if yearly else f"{model}.parquet")
         item = publish.Item(id=item_id, title=title, topic=topic, description=description, columns=columns,
                             source_page=source_page, update_frequency=update_frequency,
-                            spatial=spatial, yearly=yearly, snapshots=snapshots)
+                            spatial=spatial, yearly=yearly, snapshots=snapshots, shrink_tolerance=shrink_tolerance)
         res = publish.publish(item, build, open_store(config.public_url()))
         undescribed = [c for c, text in columns.items() if not text]
         yield dg.MaterializeResult(
@@ -139,6 +147,29 @@ def _published_asset(item_id: str, model: str, *, title: str, topic: str, spatia
     return _publish
 
 
+def _shrink_check(d: config.Dataset, tolerance: float) -> dg.AssetChecksDefinition:
+    """Blocking: the dbt build of a yearly dataset holds at least as many rows for each year as the
+    published year (less tolerance). On failure the publish step in the same run does not start."""
+    model = f"stg_{d.id}"
+
+    @dg.asset_check(asset=stg_key(model), name=SHRINK_CHECK, blocking=True,
+                    description="No year built has fewer rows than the year already published.")
+    def _check() -> dg.AssetCheckResult:
+        text = open_store(config.public_url()).read_text(f"{d.topic}/{d.id}/collection.json")
+        published = publish.published_counts(json.loads(text) if text else None, d.id)
+        built = publish.built_counts(config.build_root() / model)
+        shrunk = publish.shrinkage(published, built, tolerance)
+        return dg.AssetCheckResult(
+            passed=not shrunk, severity=dg.AssetCheckSeverity.ERROR,
+            description=publish.shrink_message(d.id, shrunk) if shrunk else None,
+            metadata={"shrunk_years": ", ".join(shrunk) or "none", "years_built": len(built),
+                      "years_published": len(published), "rows_built": sum(built.values()),
+                      "rows_published": sum(published.values()), "tolerance": tolerance},
+        )
+
+    return _check
+
+
 class Mart(dg.Model):
     """A dbt mart to publish like a dataset."""
 
@@ -153,7 +184,8 @@ class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
     """Assets, checks and the nightly schedules for every enabled row of datasets.yaml.
 
     datasets_file is relative to the project root. marts lists dbt mart models to publish the
-    same way as datasets.
+    same way as datasets. shrink_tolerance is the fraction of a published year's rows a new build
+    of a yearly dataset may lose before the check and the publish step refuse it (0: none).
     """
 
     datasets_file: str = "datasets.yaml"
@@ -161,15 +193,19 @@ class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
     schedule_cron: str = "0 4 * * *"
     years_cron: str = "30 3 * * *"  # before schedule_cron, so the refresh builds on new years
     schedule_timezone: str = "America/New_York"
+    shrink_tolerance: float = 0.0
 
     def build_defs(self, context: dg.ComponentLoadContext) -> dg.Definitions:
         datasets = config.load_datasets(context.project_root / self.datasets_file)
+        publish.shrinkage({}, {}, self.shrink_tolerance)  # refuse a bad tolerance at load, not at run
         assets: list[dg.AssetsDefinition] = []
+        checks = [_shrink_check(d, self.shrink_tolerance) for d in datasets if d.yearly]
         for d in datasets:
             assets.append(_raw_asset(d))
             assets.append(_published_asset(
                 d.id, f"stg_{d.id}", title=d.title, topic=d.topic, spatial=d.spatial, yearly=d.yearly,
-                source_page=d.frequency_source, update_frequency=d.update_frequency, freshness=d.freshness))
+                source_page=d.frequency_source, update_frequency=d.update_frequency, freshness=d.freshness,
+                snapshots=d.snapshots, shrink_tolerance=self.shrink_tolerance))
         for m in self.marts:
             assets.append(_published_asset(
                 m.model, m.model, title=m.title, topic=m.topic, spatial=m.spatial, yearly=False, source_page=None,
@@ -209,7 +245,7 @@ class DatasetCollection(dg.Component, dg.Model, dg.Resolvable):
                                       description=f"One year of {d.title} per run.")
             jobs.append(job)
             schedules.append(_years_schedule(d, job, self.years_cron, self.schedule_timezone))
-        return dg.Definitions(assets=[*assets, catalog], jobs=jobs, schedules=schedules)
+        return dg.Definitions(assets=[*assets, catalog], asset_checks=checks, jobs=jobs, schedules=schedules)
 
 
 def _years_schedule(d: config.Dataset, job, cron: str, tz: str) -> dg.ScheduleDefinition:

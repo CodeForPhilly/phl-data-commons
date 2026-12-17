@@ -12,3 +12,6 @@ attributes:
   schedule_cron: "0 4 * * *"
   years_cron: "30 3 * * *"
   schedule_timezone: America/New_York
+  # A yearly dataset's year never shrinks: the fraction of a published year's rows a new build may
+  # lose before the partitions_never_shrink check and the publish step refuse it. 0: none.
+  shrink_tolerance: 0.0

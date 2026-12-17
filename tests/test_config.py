@@ -56,3 +56,9 @@ def test_generator_keeps_source_names_and_flags_undocumented_columns():
     assert cols["date_"]["description"].startswith(gen.STUB)
     assert cols["year"]["meta"]["expr"] == 'left(cast("datex" as varchar), 4)'
     assert "geometry" in cols and model["config"]["options"]["partition_by"] == "year"
+
+
+def test_a_dataset_loaded_by_year_keeps_no_snapshots():
+    by_id = {d.id: d for d in config.load_datasets()}
+    assert by_id["shooting_victims"].yearly and not by_id["shooting_victims"].snapshots
+    assert all(d.snapshots for d in by_id.values() if not d.yearly)
