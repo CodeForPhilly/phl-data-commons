@@ -9,8 +9,25 @@ variable "region" {
 }
 
 variable "data_bucket" {
-  description = "Name of the data bucket (raw rows and published files)"
+  description = "Name of the first data bucket, which nothing writes to any more; kept, public, until removed"
   type        = string
+}
+
+variable "public_bucket" {
+  description = "Name of the bucket the pipeline lands raw rows in and publishes to. A domain name (data.phl.io) is served at http://<name>/ through a CNAME to c.storage.googleapis.com, and needs the applying identity to have verified the domain"
+  type        = string
+  default     = "data.phl.io"
+}
+
+variable "noncurrent_version_days" {
+  description = "Days the public bucket keeps an overwritten or deleted object as a noncurrent version before deleting it"
+  type        = number
+  default     = 90
+
+  validation {
+    condition     = var.noncurrent_version_days >= 1
+    error_message = "noncurrent_version_days must be at least 1."
+  }
 }
 
 variable "public_read" {
