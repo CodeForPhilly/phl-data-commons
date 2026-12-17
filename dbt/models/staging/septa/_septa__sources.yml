@@ -1,0 +1,15 @@
+version: 2
+sources:
+- name: septa
+  description: Rows as dlt landed them from SEPTA, one folder per table under raw/septa/.
+  meta:
+    external_location: read_parquet('{{ env_var('PDC_RAW_PATH', env_var('PDC_DATA_ROOT', '../data') ~
+      '/raw') }}/septa/{name}/rows*/*.parquet', union_by_name = true)
+  tables:
+  - name: regional_rail_stations
+    description: 'SEPTA Regional Rail Stations: rows as landed. Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
+    meta:
+      dagster:
+        asset_key:
+        - septa
+        - regional_rail_stations

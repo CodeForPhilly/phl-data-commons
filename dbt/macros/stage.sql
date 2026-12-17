@@ -5,11 +5,11 @@
     data_type     cast to this type
     meta.expr     a SQL expression over the raw row (for example a date in epoch milliseconds)
   The column named `geometry` (GeoJSON text from dlt) becomes a GEOMETRY.
-  A yearly dataset also gets `year`: the Hive partition its published file is split by.
+  A table loaded by year also gets `year`: the Hive partition its published file is split by.
 
-  Usage, the whole of a staging model:  {{ stage('council_districts_2024') }}
+  Usage, the whole of a staging model:  {{ stage('phila', 'council_districts_2024') }}
 #}
-{% macro stage(dataset_id) -%}
+{% macro stage(publisher, table) -%}
 select
 {%- for name, col in model.columns.items() %}
   {% if col.meta.get('expr') -%}
@@ -22,5 +22,5 @@ select
     {{ adapter.quote(name) }}
   {%- endif %} as {{ adapter.quote(name) }}{{ "," if not loop.last }}
 {%- endfor %}
-from {{ source('raw', dataset_id) }}
+from {{ source(publisher, table) }}
 {%- endmacro %}

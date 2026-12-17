@@ -1,0 +1,148 @@
+version: 2
+sources:
+- name: phila
+  description: Rows as dlt landed them from the City of Philadelphia, one folder per table under raw/phila/.
+  meta:
+    external_location: read_parquet('{{ env_var('PDC_RAW_PATH', env_var('PDC_DATA_ROOT', '../data') ~
+      '/raw') }}/phila/{name}/rows*/*.parquet', union_by_name = true)
+  tables:
+  - name: bike_network
+    description: 'Bike Network: rows as landed. Source page: https://opendataphilly.org/datasets/bike-network/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - bike_network
+  - name: city_limits
+    description: 'City Limits: rows as landed. Source page: https://opendataphilly.org/datasets/city-limits/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - city_limits
+  - name: council_districts_2024
+    description: 'City Council Districts (2024): rows as landed. Source page: https://opendataphilly.org/datasets/city-council-districts/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - council_districts_2024
+  - name: li_demolitions
+    description: 'Building Demolitions: rows as landed. Source page: https://opendataphilly.org/datasets/building-demolitions/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - li_demolitions
+  - name: li_imm_dang
+    description: 'L&I Imminently Dangerous Buildings: rows as landed. Source page: https://opendataphilly.org/datasets/licenses-and-inspections-code-violations/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - li_imm_dang
+  - name: li_unsafe
+    description: 'L&I Unsafe Buildings: rows as landed. Source page: https://opendataphilly.org/datasets/licenses-and-inspections-code-violations/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - li_unsafe
+  - name: neighborhoods
+    description: 'Neighborhoods (Gun Violence Dashboard): rows as landed. Source page: https://www.arcgis.com/home/item.html?id=9307cc985b9a41678fe49b0375194e1f'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - neighborhoods
+  - name: pa_house_districts_2022
+    description: 'Pennsylvania House Districts (2022): rows as landed. Source page: https://www.arcgis.com/home/item.html?id=d5685bb756cd40b7881510975425a0b7'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - pa_house_districts_2022
+  - name: pa_senate_districts_2022
+    description: 'Pennsylvania Senate Districts (2022): rows as landed. Source page: https://www.arcgis.com/home/item.html?id=31f65b2bc9484e03bd62bffb91399f5d'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - pa_senate_districts_2022
+  - name: police_districts
+    description: 'Police Districts: rows as landed. Source page: https://opendataphilly.org/datasets/police-districts/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - police_districts
+  - name: political_wards
+    description: 'Political Wards: rows as landed. Source page: https://opendataphilly.org/datasets/political-wards/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - political_wards
+  - name: polling_places
+    description: 'Polling Places: rows as landed. Source page: https://opendataphilly.org/datasets/polling-places/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - polling_places
+  - name: ppd_complainant_demographics
+    description: 'Complaints Against Police: Complainant Demographics: rows as landed. Source page: https://opendataphilly.org/datasets/complaints-against-police/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - ppd_complainant_demographics
+  - name: ppd_complaint_disciplines
+    description: 'Complaints Against Police: Findings: rows as landed. Source page: https://opendataphilly.org/datasets/complaints-against-police/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - ppd_complaint_disciplines
+  - name: ppd_complaints
+    description: 'Complaints Against Police: rows as landed. Source page: https://opendataphilly.org/datasets/complaints-against-police/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - ppd_complaints
+  - name: ppd_complaints_history
+    description: 'Complaints Against Police: History: rows as landed. Source page: https://opendataphilly.org/datasets/complaints-against-police/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - ppd_complaints_history
+  - name: school_catchments_elementary
+    description: 'Elementary School Catchments: rows as landed. Source page: https://www.arcgis.com/home/item.html?id=891775c24b7b40229d1152b7d02c0fd7'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - school_catchments_elementary
+  - name: shooting_victims
+    description: 'Shooting Victims: rows as landed. Source page: https://opendataphilly.org/datasets/shooting-victims/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - shooting_victims
+  - name: zip_codes
+    description: 'ZIP Codes: rows as landed. Source page: https://opendataphilly.org/datasets/zip-codes/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - zip_codes
+  - name: zoning_descriptions
+    description: 'Zoning Descriptions: rows as landed. Source page: https://opendataphilly.org/datasets/zoning-descriptions/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - zoning_descriptions

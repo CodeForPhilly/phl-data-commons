@@ -1,6 +1,14 @@
 version: 2
 models:
 - name: polling_places_history
+  meta:
+    published:
+      id: polling_places_history
+      topic: elections_politics
+      title: 'Polling Places: row history'
+      source_page: https://opendataphilly.org/datasets/polling-places/
+      update_frequency: continuously updated
+      snapshots: false
   description: Every version of each row of Polling Places, one row per precinct per version, from the
     dated snapshots this project published. precinct is the stable key. History starts at the first snapshot
     this project captured.

@@ -1,5 +1,5 @@
 {#
-  A row-level history table from a dataset's dated snapshots (one row per key per version):
+  A row-level history table from a published collection's dated snapshots (one row per key per version):
 
     valid_from   the first snapshot that showed this version of the row
     valid_to     the first snapshot that no longer did (the row changed or disappeared); null while
@@ -11,10 +11,10 @@
 
   Usage, the whole of a history model:  {{ history('polling_places', 'precinct') }}
 #}
-{% macro history(dataset_id, key) -%}
+{% macro history(collection_id, key) -%}
 with snaps as (
     select * exclude (snapshot_date), cast(snapshot_date as date) as snapshot_date
-    from {{ source('snapshots', dataset_id) }}
+    from {{ source('snapshots', collection_id) }}
 ),
 
 dates as (

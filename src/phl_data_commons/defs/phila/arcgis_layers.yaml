@@ -1,0 +1,20 @@
+# Layers the City of Philadelphia hosts in its ArcGIS Online organization (fLeGjb7u4uXqeF9q).
+#
+#   name        our name for it: the asset phila/<name>, rows under raw/phila/<name>/
+#   service     the FeatureServer's name in the services URL
+#   layer       the layer id within the service (0 when left out)
+#   where       an ArcGIS query filter (all rows when left out)
+#   outFields   the fields to request (all when left out)
+services: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services
+layers:
+  - {name: bike_network, service: Bike_Network}
+  - {name: city_limits, service: City_Limits}
+  - {name: council_districts_2024, service: Council_Districts_2024}
+  - {name: neighborhoods, service: Gun_Violence_Dashboard_Neighborhoods}
+  - {name: pa_house_districts_2022, service: State_House_Rep_2022}
+  - {name: pa_senate_districts_2022, service: State_Senate_2022}
+  - {name: police_districts, service: Boundaries_District}
+  - {name: political_wards, service: Political_Wards}
+  - {name: school_catchments_elementary, service: SchoolDist_Catchments_ES}
+  - {name: zip_codes, service: Zipcodes_Poly}
+  - {name: zoning_descriptions, service: zoning_descriptions}

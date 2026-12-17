@@ -14,7 +14,7 @@ read_parquet('.../snapshots/*/*.parquet', hive_partitioning = true) where snapsh
 The snapshot taken on a day is the current file as published that day; history starts at the
 first capture. A second change on the same day replaces that day's snapshot.
 
-A yearly dataset keeps one current file per year instead, as a Hive partition, and no snapshots:
+An item published by year keeps one current file per year instead, as a Hive partition, and no snapshots:
 a log partitioned by year is its own history.
 
     <public>/<topic>/<id>/year=<YYYY>/<id>.parquet
@@ -61,7 +61,7 @@ PHILADELPHIA_BBOX = [-75.2803, 39.8670, -74.9557, 40.1379]
 
 @dataclass
 class Item:
-    """What to publish: one dataset or mart, and the descriptions that go with it."""
+    """What to publish: one staging table, mart or history table, and the descriptions that go with it."""
 
     id: str
     title: str
@@ -175,8 +175,9 @@ def _partitions(build: Path) -> dict[str, Path]:
     """year -> built file of that year, from dbt-duckdb's Hive output (year=<YYYY>/data_0.parquet)."""
     out = {}
     for d in sorted(build.glob("year=*")):
-        year = d.name.split("=", 1)[1]
-        out[NULL_YEAR if year in ("NULL", "", NULL_YEAR) else year] = next(d.glob("*.parquet"))
+        year, built = d.name.split("=", 1)[1], next(d.glob("*.parquet"), None)
+        if built:  # an earlier build's folder for a year this build lacks holds no file: the year is missing
+            out[NULL_YEAR if year in ("NULL", "", NULL_YEAR) else year] = built
     return out
 
 

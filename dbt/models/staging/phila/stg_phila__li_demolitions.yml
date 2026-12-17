@@ -1,0 +1,89 @@
+version: 2
+models:
+- name: stg_phila__li_demolitions
+  description: 'Building Demolitions, as the City publishes it, with types cast and the shape as a geometry.
+    Source page: https://opendataphilly.org/datasets/building-demolitions/'
+  meta:
+    published:
+      id: li_demolitions
+      topic: economy
+      title: Building Demolitions
+      source_page: https://opendataphilly.org/datasets/building-demolitions/
+      update_frequency: daily
+  columns:
+  - name: cartodb_id
+    description: 'Not yet documented: the source field cartodb_id (number).'
+  - name: addressobjectid
+    description: 'Not yet documented: the source field addressobjectid (string).'
+  - name: parcel_id_num
+    description: 'Not yet documented: the source field parcel_id_num (string).'
+  - name: opa_account_num
+    description: 'Not yet documented: the source field opa_account_num (string).'
+  - name: address
+    description: 'Not yet documented: the source field address (string).'
+  - name: unit_type
+    description: 'Not yet documented: the source field unit_type (string).'
+  - name: unit_num
+    description: 'Not yet documented: the source field unit_num (string).'
+  - name: zip
+    description: 'Not yet documented: the source field zip (string).'
+  - name: censustract
+    description: 'Not yet documented: the source field censustract (string).'
+  - name: opa_owner
+    description: 'Not yet documented: the source field opa_owner (string).'
+  - name: caseorpermitnumber
+    description: 'Not yet documented: the source field caseorpermitnumber (string).'
+  - name: record_type
+    description: 'Not yet documented: the source field record_type (string).'
+  - name: typeofwork
+    description: 'Not yet documented: the source field typeofwork (string).'
+  - name: typeofworkdescription
+    description: 'Not yet documented: the source field typeofworkdescription (string).'
+  - name: city_demo
+    description: 'Not yet documented: the source field city_demo (string).'
+  - name: start_date
+    description: 'Not yet documented: the source field start_date (date).'
+    meta:
+      expr: try_cast("start_date" as timestamp)
+  - name: completed_date
+    description: 'Not yet documented: the source field completed_date (date).'
+    meta:
+      expr: try_cast("completed_date" as timestamp)
+  - name: status
+    description: 'Not yet documented: the source field status (string).'
+  - name: applicanttype
+    description: 'Not yet documented: the source field applicanttype (string).'
+  - name: applicantname
+    description: 'Not yet documented: the source field applicantname (string).'
+  - name: contractorname
+    description: 'Not yet documented: the source field contractorname (string).'
+  - name: contractortype
+    description: 'Not yet documented: the source field contractortype (string).'
+  - name: contractoraddress1
+    description: 'Not yet documented: the source field contractoraddress1 (string).'
+  - name: contractoraddress2
+    description: 'Not yet documented: the source field contractoraddress2 (string).'
+  - name: contractorcity
+    description: 'Not yet documented: the source field contractorcity (string).'
+  - name: contractorstate
+    description: 'Not yet documented: the source field contractorstate (string).'
+  - name: contractorzip
+    description: 'Not yet documented: the source field contractorzip (string).'
+  - name: mostrecentinsp
+    description: 'Not yet documented: the source field mostrecentinsp (date).'
+    meta:
+      expr: try_cast("mostrecentinsp" as timestamp)
+  - name: systemofrecord
+    description: 'Not yet documented: the source field systemofrecord (string).'
+  - name: geocode_x
+    description: 'Not yet documented: the source field geocode_x (number).'
+  - name: geocode_y
+    description: 'Not yet documented: the source field geocode_y (number).'
+  - name: council_district
+    description: 'Not yet documented: the source field council_district (string).'
+  - name: posse_jobid
+    description: 'Not yet documented: the source field posse_jobid (string).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (number).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

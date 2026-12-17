@@ -1,0 +1,16 @@
+version: 2
+sources:
+- name: indego
+  description: Rows as dlt landed them from Indego, the bike share system, one folder per table under
+    raw/indego/.
+  meta:
+    external_location: read_parquet('{{ env_var('PDC_RAW_PATH', env_var('PDC_DATA_ROOT', '../data') ~
+      '/raw') }}/indego/{name}/rows*/*.parquet', union_by_name = true)
+  tables:
+  - name: stations
+    description: 'Indego Bike Share Stations: rows as landed, one per station. Source page: https://opendataphilly.org/datasets/indego-bike-share-stations/'
+    meta:
+      dagster:
+        asset_key:
+        - indego
+        - stations

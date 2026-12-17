@@ -1,0 +1,25 @@
+version: 2
+models:
+- name: stg_phila__ppd_complaints_history
+  description: 'Complaints Against Police: History, as the City publishes it, with types cast. Source
+    page: https://opendataphilly.org/datasets/complaints-against-police/'
+  meta:
+    published:
+      id: ppd_complaints_history
+      topic: public_safety
+      title: 'Complaints Against Police: History'
+      source_page: https://opendataphilly.org/datasets/complaints-against-police/
+      update_frequency: monthly
+  columns:
+  - name: cartodb_id
+    description: 'Not yet documented: the source field cartodb_id (number).'
+  - name: complaint_id
+    description: 'Not yet documented: the source field complaint_id (string).'
+  - name: uploaded
+    description: 'Not yet documented: the source field uploaded (string).'
+  - name: investigation_complete
+    description: 'Not yet documented: the source field investigation_complete (string).'
+  - name: discipline_complete
+    description: 'Not yet documented: the source field discipline_complete (string).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (number).'

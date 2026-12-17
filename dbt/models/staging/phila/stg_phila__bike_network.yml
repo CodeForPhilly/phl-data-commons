@@ -1,0 +1,61 @@
+version: 2
+models:
+- name: stg_phila__bike_network
+  description: 'Bike Network, as the City publishes it, with types cast and the shape as a geometry. Source
+    page: https://opendataphilly.org/datasets/bike-network/'
+  meta:
+    published:
+      id: bike_network
+      topic: transportation
+      title: Bike Network
+      source_page: https://opendataphilly.org/datasets/bike-network/
+      update_frequency: as needed
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (OID).'
+  - name: st_name
+    description: 'Not yet documented: the source field st_name (String).'
+  - name: st_type
+    description: 'Not yet documented: the source field st_type (String).'
+  - name: seg_id
+    description: 'Not yet documented: the source field seg_id (Integer).'
+  - name: oneway
+    description: 'Not yet documented: the source field oneway (String).'
+  - name: class
+    description: 'Not yet documented: the source field class (Integer).'
+  - name: responsibl
+    description: 'Not yet documented: the source field responsibl (String).'
+  - name: pavingyear
+    description: 'Not yet documented: the source field pavingyear (String).'
+  - name: change
+    description: 'Not yet documented: the source field change (String).'
+  - name: priortype
+    description: 'Not yet documented: the source field priortype (String).'
+  - name: bikewaytyp
+    description: 'Not yet documented: the source field bikewaytyp (String).'
+  - name: facityp
+    description: 'Not yet documented: the source field facityp (String).'
+  - name: grouping
+    description: 'Not yet documented: the source field grouping (String).'
+  - name: faccode
+    description: 'Not yet documented: the source field faccode (String).'
+  - name: bikeflow
+    description: 'Not yet documented: the source field bikeflow (String).'
+  - name: bikeside
+    description: 'Not yet documented: the source field bikeside (String).'
+  - name: nbikeway
+    description: 'Not yet documented: the source field nbikeway (String).'
+  - name: loc
+    description: 'Not yet documented: the source field loc (String).'
+  - name: hqbn
+    description: 'Not yet documented: the source field hqbn (String).'
+  - name: bikewayid
+    description: 'Not yet documented: the source field bikewayid (String).'
+  - name: shape_leng
+    description: 'Not yet documented: the source field shape_leng (Double).'
+  - name: shape__length
+    description: 'Not yet documented: the source field Shape__Length (Double).'
+    meta:
+      expr: '"shape_length"'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

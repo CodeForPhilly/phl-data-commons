@@ -1,0 +1,29 @@
+version: 2
+models:
+- name: stg_septa__regional_rail_stations
+  description: 'SEPTA Regional Rail Stations, as the City publishes it, with types cast and the shape
+    as a geometry. Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
+  meta:
+    published:
+      id: septa_regional_rail_stations
+      topic: transportation
+      title: SEPTA Regional Rail Stations
+      source_page: https://opendataphilly.org/datasets/septa-routes-stops-locations/
+      update_frequency: not stated
+  columns:
+  - name: fid
+    description: 'Not yet documented: the source field FID (OID).'
+  - name: line_name
+    description: Regional Rail line (or lines) serving the station.
+  - name: station_na
+    description: Station name. The source truncates the field name to station_na.
+  - name: latitude
+    description: Latitude of the station in decimal degrees, as the source records it.
+  - name: longitude
+    description: Longitude of the station in decimal degrees, as the source records it.
+  - name: globalid
+    description: 'Not yet documented: the source field GlobalID (GlobalID).'
+    meta:
+      expr: '"global_id"'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).
