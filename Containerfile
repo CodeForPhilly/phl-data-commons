@@ -45,8 +45,11 @@ ENV PYTHONPATH=/opt/dagster \
 # DuckDB's spatial extension, so a run never downloads it; then the dbt manifest.
 # The dbt component keeps its state beside its defs.yaml and dbt writes into dbt/; both stay
 # writable so the image also loads as a non-root user (the module's export check runs it so).
+# Loading the definitions once here also writes the dbt components' state into the image, so the
+# code server does not prepare two dbt projects inside its startup probe.
 RUN python -c "import duckdb; duckdb.sql('install spatial')" \
- && cd dbt && dbt parse --profiles-dir . --quiet \
+ && cd dbt && dbt parse --profiles-dir . --quiet && cd .. \
+ && python -c "import phl_data_commons.definitions" \
  && chmod -R a+rwX /opt/dagster/dbt /opt/dagster/src/phl_data_commons/defs
 
 RUN mkdir -p /opt/dagster/dagster_home

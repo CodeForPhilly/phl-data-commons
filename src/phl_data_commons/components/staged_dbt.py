@@ -7,6 +7,7 @@ does not mint.
 """
 
 import dagster as dg
+from dagster.components.utils.defs_state import DefsStateConfig
 from dagster_dbt import DbtCliResource, DbtProjectComponent
 
 from phl_data_commons.lib.config import load_datasets
@@ -14,6 +15,15 @@ from phl_data_commons.lib.land import stage_raw, stage_snapshots
 
 
 class StagedDbtProjectComponent(DbtProjectComponent):
+    @property
+    def defs_state_config(self) -> DefsStateConfig:
+        """Two of these components share one dbt project (transform and history); each keeps its
+        own state, keyed by its op name, instead of both writing the same key."""
+        base = super().defs_state_config
+        name = self.op.name if self.op and self.op.name else "dbt"
+        return DefsStateConfig(key=f"{base.key}[{name}]", management_type=base.management_type,
+                               refresh_if_dev=base.refresh_if_dev)
+
     def execute(self, context: dg.AssetExecutionContext, dbt: DbtCliResource):
         names = [k.path[-1] for k in context.selected_asset_keys]
         raw_ids = sorted(n.removeprefix("stg_") for n in names if n.startswith("stg_"))
