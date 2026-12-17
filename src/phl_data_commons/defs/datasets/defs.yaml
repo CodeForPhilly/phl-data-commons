@@ -9,6 +9,17 @@ attributes:
       title: "Council District Indicators by Year"
       topic: indicators
       update_frequency: daily
+    # The two documents the Philadelphia Gun Violence Dashboard's frontend loads
+    # (github.com/nickhand/philly-gun-violence-dashboard), field for field; see
+    # examples/gun-violence-dashboard.
+    - model: philly_gun_violence_dashboard_shootings
+      title: "Shootings for the Philadelphia Gun Violence Dashboard"
+      topic: public_safety
+      update_frequency: daily
+    - model: philly_gun_violence_dashboard_stats
+      title: "Statistics for the Philadelphia Gun Violence Dashboard"
+      topic: public_safety
+      update_frequency: daily
   schedule_cron: "0 4 * * *"
   years_cron: "30 3 * * *"
   schedule_timezone: America/New_York
