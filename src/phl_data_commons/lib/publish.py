@@ -285,7 +285,7 @@ def _pmtiles(con, src: Path, dst: Path, layer: str) -> str | None:
         return None
     with tempfile.TemporaryDirectory() as tmp:
         seq = Path(tmp) / f"{layer}.geojsonseq"
-        con.execute(f"copy (select * from read_parquet('{src}') where geometry is not null) "
+        con.execute(f"copy (select columns(lambda c: c != '{BBOX}') from read_parquet('{src}') where geometry is not null) "
                     f"to '{seq}' (format gdal, driver 'GeoJSONSeq')")
         out = Path(tmp) / f"{layer}.pmtiles"
         subprocess.run([exe, "-q", "-f", "-zg", "--drop-densest-as-needed", "--extend-zooms-if-still-dropping",
@@ -538,7 +538,6 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
 
     try:
         parts = _partitions(build) if item.yearly else {"": build}
-        newest_written = None
         for part, src in parts.items():
             key = f"{item.id}-{part}" if part else item.id
             current_rel = f"year={part}/{item.id}.parquet" if part else f"{item.id}.parquet"
@@ -577,16 +576,18 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
                                                     "title": f"{item.title}, as published {version}"}
                 res.changed.append(part)
             sample = dst
-            if part != NULL_YEAR and (newest_written is None or part > newest_written[0]):
-                newest_written = (part, dst)
 
         data = [a for a in assets.values() if "data" in a.get("roles", [])]
         res.rows = sum(a.get("table:row_count", 0) for a in data)
         res.null_geometries = sum(a.get("pdc:null_geometries", 0) for a in data)
 
-        if (res.changed or res.reformatted) and item.spatial and newest_written:
-            newest = newest_written[0] if item.yearly else ""
-            tiles = _pmtiles(con, newest_written[1], work / f"{item.id}.pmtiles", item.id)
+        # Tiles, style and thumbnail are drawn from the built rows (no bbox) of the current file, or
+        # of the newest year that exists for a yearly item, whichever year this run wrote.
+        years = sorted(p for p in parts if p != NULL_YEAR)
+        newest = years[-1] if item.yearly and years else ""
+        drawn = parts[newest] if newest or not item.yearly else None
+        if (res.changed or res.reformatted) and item.spatial and drawn:
+            tiles = _pmtiles(con, drawn, work / f"{item.id}.pmtiles", item.id)
             if tiles:
                 store.put_file(Path(tiles), f"{folder}/{item.id}.pmtiles")
                 res.pmtiles = f"{store}/{folder}/{item.id}.pmtiles"
@@ -595,12 +596,12 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
                                               **_file(Path(tiles))}
                 style = work / "styles" / "default.json"
                 style.parent.mkdir(parents=True, exist_ok=True)
-                style.write_text(json.dumps(_style(item, geometry_types(con, newest_written[1])), indent=2) + "\n")
+                style.write_text(json.dumps(_style(item, geometry_types(con, drawn)), indent=2) + "\n")
                 store.put_file(style, f"{folder}/styles/default.json")
                 assets["style"] = {"href": "./styles/default.json", "type": STYLE, "roles": ["style"],
                                    "title": "Default style", **_file(style)}
             thumb = work / "thumbnail.png"
-            if _thumbnail(con, newest_written[1], thumb):
+            if _thumbnail(con, drawn, thumb):
                 store.put_file(thumb, f"{folder}/thumbnail.png")
                 assets["thumbnail"] = {"href": "./thumbnail.png", "type": "image/png", "roles": ["thumbnail"],
                                        "title": "Preview" + (f" ({newest})" if newest else ""), **_file(thumb)}

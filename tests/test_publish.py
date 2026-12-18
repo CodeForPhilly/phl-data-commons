@@ -1,4 +1,7 @@
+import gzip
 import json
+import shutil
+import struct
 from datetime import UTC, datetime
 
 import pyarrow.parquet as pq
@@ -197,6 +200,39 @@ def test_null_and_empty_geometries_are_published_as_they_are(tmp_path, monkeypat
     assert res.rows == 3 and res.null_geometries == 1
     assert con.execute(f"select id, ST_AsText(geometry), bbox.xmin from '{out}' order by id").fetchall() == [
         (1, "POINT (-75.16 39.95)", -75.16), (2, "POINT EMPTY", None), (3, None, None)]
+
+
+def tile_fields(path) -> dict[str, list[str]]:
+    """layer -> its feature property names, from a PMTiles v3 file's metadata (vector_layers)."""
+    data = path.read_bytes()
+    offset, length = struct.unpack_from("<QQ", data, 24)
+    meta = data[offset:offset + length]
+    meta = json.loads(gzip.decompress(meta) if data[97] == 2 else meta)
+    return {layer["id"]: sorted(layer["fields"]) for layer in meta["vector_layers"]}
+
+
+@pytest.mark.skipif(shutil.which("tippecanoe") is None, reason="tippecanoe is not installed")
+def test_tiles_carry_the_tables_columns_and_not_bbox(tmp_path):
+    con = publish.connect()
+    src = tmp_path / "build" / "stops.parquet"
+    build(con, src, [(1, "a", -75.16), (2, "b", -75.15)])
+    publish.publish(item(), src, LocalStore(tmp_path / "public"), now=DAY1)
+    assert tile_fields(tmp_path / "public" / "transportation" / "stops" / "stops.pmtiles") == {"stops": ["id", "name"]}
+
+
+@pytest.mark.skipif(shutil.which("tippecanoe") is None, reason="tippecanoe is not installed")
+def test_yearly_tiles_and_thumbnail_show_the_newest_year_even_when_an_older_one_changed(tmp_path):
+    con = publish.connect()
+    b = tmp_path / "build" / "stg_stops"
+    build(con, b / "year=2024" / "data_0.parquet", [(1, "a", -75.16), (4, "d", -75.13)])
+    build(con, b / "year=2025" / "data_0.parquet", [(2, "b", -75.15), (5, "e", -75.12)])
+    publish.publish(item(yearly=True), b, LocalStore(tmp_path / "public"), now=DAY1)
+    build(con, b / "year=2024" / "data_0.parquet", [(1, "a", -75.16), (4, "d", -75.13), (3, "c", -75.14)])  # late
+    res = publish.publish(item(yearly=True), b, LocalStore(tmp_path / "public"), now=DAY2)
+    assert res.changed == ["2024"]
+    doc = json.loads((tmp_path / "public" / "transportation" / "stops" / "collection.json").read_text())
+    assert doc["assets"]["stops-tiles"]["title"] == "Vector tiles (2025)"
+    assert doc["assets"]["thumbnail"]["title"] == "Preview (2025)"
 
 
 def test_style_and_thumbnail_are_deterministic(tmp_path):
