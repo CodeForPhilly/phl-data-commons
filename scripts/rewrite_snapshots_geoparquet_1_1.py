@@ -4,7 +4,8 @@
     uv run python scripts/rewrite_snapshots_geoparquet_1_1.py --apply            # rewrites them
     PDC_PUBLIC_URL=gs://data.phl.io uv run python scripts/rewrite_snapshots_geoparquet_1_1.py --apply
 
-No job or schedule runs this. Publishing rewrites a current or year file that is in the old format by
+Do not run it while a refresh is running: a refresh can replace a snapshot of the same day and
+rewrite collection.json, and the two would overwrite each other. No job or schedule runs this. Publishing rewrites a current or year file that is in the old format by
 itself (pdc:format on its asset), but never touches a dated snapshot, which is history: kept as
 published. The Portolan profile's format rules (GeoParquet 1.1, per-row-group bbox statistics) apply
 to every Parquet asset of a collection, snapshots included, so a snapshot from before the change
@@ -17,6 +18,10 @@ column, with the geometry compared as WKB), and only then puts it back at the sa
 its size, checksum and pdc:format in collection.json. If any file's rows differ, nothing of that
 collection is written. In a versioned bucket the file it replaces stays as a noncurrent version for
 the bucket's noncurrent_version_days.
+
+It can be run again after it stopped half way: a snapshot file already in the new format (put before
+its collection.json was updated) is checked and recorded as it is, not rewritten. collection.json is
+read again just before it is written, and only the snapshot assets this run checked are updated in it.
 """
 
 from __future__ import annotations
@@ -26,6 +31,8 @@ import json
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
+
+import pyarrow.parquet as pq
 
 from phl_data_commons.lib import config, publish
 from phl_data_commons.lib.store import open_store
@@ -58,24 +65,30 @@ def rewrite(store, apply: bool = False, now: datetime | None = None) -> list[str
                 rel = f"{folder}/{a['href'].removeprefix('./')}"
                 src, dst = Path(tmp) / f"{key}.parquet", Path(tmp) / f"{key}.new.parquet"
                 store.get_file(rel, src)
-                publish._write(con, src, dst, spatial=True)
-                if rows(con, src) != rows(con, dst):
-                    raise RuntimeError(f"{rel}: the rewritten file has other rows; nothing of {folder} was written")
+                if publish.BBOX in pq.read_schema(src).names:  # put by an earlier run that stopped half way
+                    dst = src
+                else:
+                    publish._write(con, src, dst, spatial=True)
+                    if rows(con, src) != rows(con, dst):
+                        raise RuntimeError(f"{rel}: the rewritten file has other rows; nothing of {folder} was written")
                 written[key] = (rel, dst)
             for key, (rel, dst) in written.items():
                 done.append(rel)
-                if apply:
+                if apply and dst.name.endswith(".new.parquet"):
                     store.put_file(dst, rel)
-                    doc["assets"][key].update({"file:size": dst.stat().st_size, "file:checksum": publish.multihash(dst),
-                                               "pdc:format": publish.GEOPARQUET})
             if apply and written:
+                doc = json.loads(store.read_text(coll_rel))  # again: only the assets checked here change
+                for key, (rel, dst) in written.items():
+                    if key in doc["assets"]:
+                        doc["assets"][key].update({"file:size": dst.stat().st_size, "pdc:format": publish.GEOPARQUET,
+                                                   "file:checksum": publish.multihash(dst)})
                 doc["updated"] = stamp
                 store.put_text(coll_rel, json.dumps(doc, indent=2) + "\n")  # last: the pointer to the rest
     return done
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0] + " Do not run it during a refresh.")
     parser.add_argument("--apply", action="store_true", help="write; without it, only list what would be rewritten")
     parser.add_argument("--store", default=config.public_url(), help="the public folder or gs:// bucket")
     args = parser.parse_args(argv)

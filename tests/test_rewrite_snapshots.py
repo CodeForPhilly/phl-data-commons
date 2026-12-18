@@ -77,3 +77,39 @@ def test_rows_that_differ_stop_the_rewrite(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="other rows"):
         rewrite_snapshots.rewrite(store, apply=True)
     assert (folder / "collection.json").read_text() == before
+
+
+def test_a_run_that_stopped_half_way_can_be_run_again(tmp_path, monkeypatch):
+    """The files were put, then the run stopped before collection.json was written (and a refresh
+    changed collection.json meanwhile): a second run records the files as they are and keeps the change."""
+    store, folder = old_catalog(tmp_path, monkeypatch)
+    con = publish.connect()
+    snaps = sorted((folder / "snapshots").glob("*/stops.parquet"))
+    before = [rewrite_snapshots.rows(con, p) for p in snaps]
+    put_text = store.put_text
+
+    def stop(rel, text):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(store, "put_text", stop)
+    with pytest.raises(KeyboardInterrupt):
+        rewrite_snapshots.rewrite(store, apply=True)
+    monkeypatch.setattr(store, "put_text", put_text)
+    assert all("bbox" in pq.read_schema(p).names for p in snaps)  # the files were put
+    get_file = store.get_file
+
+    def refresh_meanwhile(rel, local):  # a refresh writes collection.json while this run works
+        doc = json.loads((folder / "collection.json").read_text())
+        doc["title"] = "Stops, retitled by a refresh"
+        (folder / "collection.json").write_text(json.dumps(doc))
+        get_file(rel, local)
+
+    monkeypatch.setattr(store, "get_file", refresh_meanwhile)
+    assert len(rewrite_snapshots.rewrite(store, apply=True)) == 2
+    doc = json.loads((folder / "collection.json").read_text())
+    assert doc["title"] == "Stops, retitled by a refresh"
+    for p, rows in zip(snaps, before, strict=True):
+        assert rewrite_snapshots.rows(con, p) == rows
+        asset = doc["assets"][f"snapshot-{p.parent.name.split('=')[1]}"]
+        assert asset["pdc:format"] == publish.GEOPARQUET and asset["file:checksum"] == publish.multihash(p)
+    assert rewrite_snapshots.rewrite(store) == []
