@@ -1,0 +1,3 @@
+{
+  "$comment": "Stands in for https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json in stac-validator only: that schema is draft-07 with tuple-form items, which stac-validator 4.9.1 cannot load. rashid validates every object against the real schema (tests/test_conformance.py)."
+}

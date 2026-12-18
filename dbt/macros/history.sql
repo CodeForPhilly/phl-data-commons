@@ -9,11 +9,15 @@
   A key absent from a snapshot and back in a later one starts a new version. History starts at the
   first snapshot this project captured; nothing earlier is known.
 
+  bbox, the covering column publishing adds to spatial files (GeoParquet 1.1), is not a published
+  column of the source: it is left out, so snapshots written before and after it was added hash the
+  same rows the same.
+
   Usage, the whole of a history model:  {{ history('polling_places', 'precinct') }}
 #}
 {% macro history(collection_id, key) -%}
 with snaps as (
-    select * exclude (snapshot_date), cast(snapshot_date as date) as snapshot_date
+    select columns(lambda c: c not in ('snapshot_date', 'bbox')), cast(snapshot_date as date) as snapshot_date
     from {{ source('snapshots', collection_id) }}
 ),
 

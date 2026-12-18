@@ -19,7 +19,18 @@ from phl_data_commons.lib.store import open_store
 CATALOG = dg.AssetKey(["published", "catalog"])
 
 
-def published_asset(model: dg.AssetKey, p: dict) -> dg.AssetsDefinition:
+def sources_of(p: dict, every: list[dict]) -> dict[str, str]:
+    """Where a published model's rows come from, as source page -> publisher: its own source page,
+    and those of the staging models it is built from. The publisher is the first part of a staging
+    model's name (stg_<publisher>__<table>)."""
+    staging = {q["model"]: q for q in every if q["model"].startswith("stg_")}
+    publisher = {q["source_page"]: m.removeprefix("stg_").split("__")[0] for m, q in staging.items() if q.get("source_page")}
+    pages = {staging[m]["source_page"] for m in p["staging"] if staging.get(m, {}).get("source_page")}
+    pages |= {p["source_page"]} if p.get("source_page") else set()
+    return {page: publisher[page] for page in sorted(pages)}
+
+
+def published_asset(model: dg.AssetKey, p: dict, sources: dict[str, str]) -> dg.AssetsDefinition:
     key = dg.AssetKey(["published", p["id"]])
     freshness = config.FRESHNESS.get((p.get("update_frequency") or "").strip().lower())
     spec = dg.AssetSpec(
@@ -35,13 +46,14 @@ def published_asset(model: dg.AssetKey, p: dict) -> dg.AssetsDefinition:
         item = publish.Item(id=p["id"], title=p["title"], topic=p["topic"], description=p["description"],
                             columns=p["columns"], source_page=p.get("source_page"),
                             update_frequency=p.get("update_frequency"), spatial=p["geometry"],
-                            yearly=p["by_year"], snapshots=p.get("snapshots"))
+                            yearly=p["by_year"], snapshots=p.get("snapshots"), sources=sources, model=p["model"])
         build = config.build_root() / (p["model"] if p["by_year"] else f"{p['model']}.parquet")
         res = publish.publish(item, build, open_store(config.public_url()))
         undescribed = [c for c, text in p["columns"].items() if not text]
         yield dg.MaterializeResult(asset_key=key, metadata={
             "rows": res.rows, "version": res.version or "unchanged",
             "changed": ", ".join(c or "current" for c in res.changed) or "nothing",
+            "reformatted": ", ".join(c or "current" for c in res.reformatted) or "none",
             "unchanged": ", ".join(c or "current" for c in res.unchanged) or "none",
             "collection": res.collection, "pmtiles": res.pmtiles or "not built",
             "undescribed_columns": ", ".join(undescribed) or "none"})
@@ -57,7 +69,9 @@ def published_asset(model: dg.AssetKey, p: dict) -> dg.AssetsDefinition:
 def defs(context: dg.ComponentLoadContext) -> dg.Definitions:
     models = [spec for path in ("dbt/transform", "dbt/history")
               for spec in context.build_defs(path).resolve_all_asset_specs() if PUBLISHED in spec.metadata]
-    assets = [published_asset(spec.key, spec.metadata[PUBLISHED].value) for spec in models]
+    every = [spec.metadata[PUBLISHED].value for spec in models]
+    assets = [published_asset(spec.key, spec.metadata[PUBLISHED].value, sources_of(spec.metadata[PUBLISHED].value, every))
+              for spec in models]
 
     @dg.asset(key=CATALOG, deps=[a.key for a in assets], group_name="published", kinds={"stac"},
               description="The root STAC catalog.json, linking every published collection.")
