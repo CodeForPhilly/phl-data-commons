@@ -1,0 +1,67 @@
+version: 2
+
+# What reads the published files. Each exposure depends on exactly the models whose published
+# files it loads, so dbt docs shows them downstream of those models in the lineage graph.
+exposures:
+  - name: philly_gun_violence_dashboard
+    label: Philadelphia Gun Violence Dashboard
+    type: dashboard
+    maturity: medium
+    url: https://chrisalfano.com/philly-gun-violence-dashboard/
+    description: >
+      A static demonstration fork of the Philadelphia Gun Violence Dashboard
+      (https://github.com/nickhand/philly-gun-violence-dashboard), which runs with no API or
+      server: the browser reads the published Parquet files directly, the statistics page with
+      hyparquet and the map explorer with DuckDB-WASM. It loads the two dashboard marts and
+      overlays the boundary layers below on its map. Source:
+      https://github.com/themightychris/philly-gun-violence-dashboard (branch static-duckdb).
+    owner:
+      name: Code for Philly
+    depends_on:
+      - ref('philly_gun_violence_dashboard_shootings')
+      - ref('philly_gun_violence_dashboard_stats')
+      - ref('stg_phila__city_limits')
+      - ref('stg_phila__police_districts')
+      - ref('stg_phila__council_districts_2024')
+      - ref('stg_phila__zip_codes')
+      - ref('stg_phila__neighborhoods')
+      - ref('stg_phila__pa_house_districts_2022')
+      - ref('stg_phila__pa_senate_districts_2022')
+      - ref('stg_phila__school_catchments_elementary')
+
+  - name: data_stack_walkthrough
+    label: Data stack walkthrough and query console
+    type: application
+    maturity: low
+    url: https://civic-tech-demos.jarvus.app/data-stack/
+    description: >
+      A walkthrough of how this pipeline works, with a console that queries the published
+      files in the browser. It is behind a sign-in. The console can query any published table,
+      so this exposure depends on every model with meta.published.
+    owner:
+      name: Code for Philly
+    depends_on:
+      - ref('district_year_indicators')
+      - ref('philly_gun_violence_dashboard_shootings')
+      - ref('philly_gun_violence_dashboard_stats')
+      - ref('polling_places_history')
+      - ref('stg_indego__stations')
+      - ref('stg_phila__bike_network')
+      - ref('stg_phila__city_limits')
+      - ref('stg_phila__council_districts_2024')
+      - ref('stg_phila__li_demolitions')
+      - ref('stg_phila__li_imm_dang')
+      - ref('stg_phila__li_unsafe')
+      - ref('stg_phila__neighborhoods')
+      - ref('stg_phila__pa_house_districts_2022')
+      - ref('stg_phila__pa_senate_districts_2022')
+      - ref('stg_phila__police_districts')
+      - ref('stg_phila__political_wards')
+      - ref('stg_phila__polling_places')
+      - ref('stg_phila__ppd_complainant_demographics')
+      - ref('stg_phila__ppd_complaint_disciplines')
+      - ref('stg_phila__ppd_complaints')
+      - ref('stg_phila__ppd_complaints_history')
+      - ref('stg_phila__school_catchments_elementary')
+      - ref('stg_phila__shooting_victims')
+      - ref('stg_septa__regional_rail_stations')
