@@ -451,12 +451,13 @@ def _readme(item: Item, doc: dict, https: str) -> str:
         out += [(f"Philly Data Commons loads the rows from the source, cleans them with dbt (model `{item.model}`) "
                 "and publishes this copy."), ""]
     if item.update_frequency:
-        out += [f"Update frequency stated by the source: {item.update_frequency}.", ""]
+        out += [f"Update frequency: {item.update_frequency}.", ""]
     out += [f"Hosted by Philly Data Commons: {HOST['url']}", "",
             "## License", "",
             (f"The data is shared under the terms {'its producer sets' if len(names) == 1 else 'its producers set'} "
-            "on the source page above. No SPDX identifier fits, so the collection's `license` is `other`, with a "
-            "`license` link to that page."), "",
+            f"on {'the source page' if len(pages) == 1 else 'each source page'} above. No SPDX identifier fits, so the "
+            "collection's `license` is `other`, with a `license` link to "
+            f"{'that page' if len(pages) == 1 else 'each page'}."), "",
             "## Files", ""]
     history = [a for a in doc["assets"].values() if "history" in a.get("roles", [])]
     for a in doc["assets"].values():
@@ -495,7 +496,7 @@ def _agents(item: Item, doc: dict, https: str) -> str:
                 "Hilbert order, and `bbox` (xmin, ymin, xmax, ymax) holds each row's bounds: filter on `bbox` "
                 "first and a reader skips the row groups outside the area. `bbox` is added by this project; the "
                 "source has no such field."),
-                f"- Rows without a geometry: {nulls}."]
+                f"- Rows whose geometry is null: {nulls}."]
     else:
         out.append("- The table has no geometry column.")
     if item.yearly:
@@ -507,7 +508,7 @@ def _agents(item: Item, doc: dict, https: str) -> str:
                    "rows as of a day, take the latest `snapshot_date` on or before it. History starts at the first "
                    "extract this project captured.")
     if item.update_frequency:
-        out.append(f"- The source states its update frequency as: {item.update_frequency}. `updated` in "
+        out.append(f"- Update frequency: {item.update_frequency}. `updated` in "
                    "collection.json is when this copy last changed; each asset's `version` is the date its rows "
                    "were published.")
     out += [f"- The dbt docs page, `{https}/docs/index.html`, has the SQL and lineage of the model `{item.model}`.", ""]
