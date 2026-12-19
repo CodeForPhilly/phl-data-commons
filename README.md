@@ -21,7 +21,7 @@ Runs locally, and is deployed on Google Cloud Run (project `phl-data-commons`, r
 `data.phl.io`, starting at <https://storage.googleapis.com/data.phl.io/catalog.json>
 (see [Where the files are](#where-the-files-are)).
 
-- 23 tables from three publishers load and publish end to end:
+- 24 tables from four publishers load and publish end to end:
   - **phila**, the City of Philadelphia: 11 ArcGIS layers (council districts, political wards,
     the bike network, zoning descriptions, city limits, ZIP codes, police districts,
     neighborhoods, elementary school catchments, state House and Senate districts), 8 Carto tables
@@ -29,6 +29,7 @@ Runs locally, and is deployed on Google Cloud Run (project `phl-data-commons`, r
     Complaints Against Police tables), and shooting victims (Carto, one partition per year)
   - **septa**: Regional Rail stations
   - **indego**: bike share stations
+  - **share_food_program**: the food sites on the Share Food Program's "Find a Food Site" map
 - One mart, `district_year_indicators`, counts shootings per council district and year, plus
   polling places, rail stations and kilometres of bike network per district.
 - Two marts back one civic project as it is: `philly_gun_violence_dashboard_shootings` and
@@ -332,6 +333,7 @@ src/phl_data_commons/
   definitions.py                    load_from_defs_folder: everything under defs/
   defs/indego/stations.py           one plain asset: Indego's station feed
   defs/septa/regional_rail_stations.py   one plain asset: one ArcGIS layer of SEPTA's
+  defs/share_food_program/food_sites.py  one plain asset: the markers of a WordPress map (WP Go Maps)
   defs/phila/arcgis.py, arcgis_layers.yaml   the City's ArcGIS layers: one multi-asset over a list
   defs/phila/carto.py, carto_tables.yaml     the City's Carto tables: the same, for Carto
   defs/phila/shooting_victims.py    yearly partitions, the shrink check and the years schedule
