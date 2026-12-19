@@ -23,7 +23,7 @@ PUBLISHED_PATHS = sorted([
     "public_safety/ppd_complainant_demographics", "public_safety/ppd_complaint_disciplines",
     "public_safety/ppd_complaints", "public_safety/ppd_complaints_history",
     # free food, as PHLASK scraped it before
-    "health_human_services/share_food_program_food_sites",
+    "health_human_services/share_food_program_food_sites", "health_human_services/sharing_excess_distribution_events",
 ])
 
 
@@ -45,7 +45,7 @@ def test_the_published_paths_are_pinned():
 def test_each_source_is_publisher_then_table_and_feeds_its_staging_model():
     for publisher, table in [("phila", "council_districts_2024"), ("phila", "shooting_victims"),
                              ("phila", "li_demolitions"), ("septa", "regional_rail_stations"), ("indego", "stations"),
-                             ("share_food_program", "food_sites")]:
+                             ("share_food_program", "food_sites"), ("sharing_excess", "distribution_events")]:
         node = GRAPH.get(dg.AssetKey([publisher, table]))
         assert node.group_name == publisher
         assert dg.AssetKey([publisher, table]) in GRAPH.get(dg.AssetKey(f"stg_{publisher}__{table}")).parent_keys
