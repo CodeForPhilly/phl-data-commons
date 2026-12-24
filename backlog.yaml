@@ -1,105 +1,252 @@
-# Open Data Philly catalog listings not loaded yet, as ported from tools/sources.json in
-# rcheetham/ODP-Portolan (Apache-2.0). No code reads this file: it is a to-do list. To load one,
-# add it as a source (README, "Add a source") and delete its entry here.
+# Open Data Philly listings not loaded yet. First ported from tools/sources.json in
+# rcheetham/ODP-Portolan (Apache-2.0); each one checked since against its live endpoint.
 #
-#   id                 the listing's id (also the published collection id, when it is published)
+# To load a `ready` one, follow "Promote a backlog listing" in the README: one line in the
+# publisher's arcgis_layers.yaml or carto_tables.yaml (scripts/promote.py writes it), a load, and a
+# staging model (scripts/new_collection.py writes it from this entry and then deletes the entry).
+# tests/test_backlog.py keeps this file in shape.
+#
+#   id                 the listing's id: the published collection id, once it is published
 #   title, topic       the listing's title, and the folder it would be published under
-#   source, url/table  where the rows are: an ArcGIS layer URL, or a table on the City's Carto
+#   publisher, name    the asset it would load as, <publisher>/<name>, and its dbt source
+#   source             the system serving the rows: arcgis (a FeatureServer layer) or carto (the City's Carto)
+#   url / table        the ArcGIS layer URL, or the Carto table name
 #   kind               layer (has a geometry) or table
+#   mode, date_col,    for a table to load by year: the date column that splits it, and the column
+#   edit_col           that says when a row last changed
 #   update_frequency   the cadence the publisher states, on frequency_source
-#   waiting_for        why it is not loaded yet, when there is a reason beyond time
+#   license            the terms the listing links
+#   status             ready         the loader for its source takes it as it is: one YAML line
+#                      needs_loader  too large to reload whole each night: needs loading by year or
+#                                    incremental loading first (shooting_victims.py does it for one
+#                                    Carto table, written out by hand)
+#                      too_large     the ArcGIS loader can read it, but not every night: needs incremental
+#                                    loading or a skip when the layer has not changed
+#                      blocked       cannot be loaded as listed (dead link, no machine-readable rows,
+#                                    unclear license); the reason is in notes
+#   checked            the day the endpoint was last requested
+#   rows, geometry     what the endpoint served that day: its row count and geometry type (none: a table)
+#   notes              what checking found that the next person needs
 listings:
 - id: census_block_groups_1990
   title: Census Block Groups (1990)
   topic: boundaries
+  publisher: phila
+  name: census_block_groups_1990
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Census_Block_Groups_1990/FeatureServer/0
   kind: layer
   update_frequency: when the Census changes boundaries
   frequency_source: https://opendataphilly.org/datasets/census-block-groups/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 1799
+  geometry: polygon
 - id: census_block_groups_2000
   title: Census Block Groups (2000)
   topic: boundaries
+  publisher: phila
+  name: census_block_groups_2000
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Census_Block_Groups_2000/FeatureServer/0
   kind: layer
   update_frequency: when the Census changes boundaries
   frequency_source: https://opendataphilly.org/datasets/census-block-groups/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 1816
+  geometry: polygon
 - id: census_block_groups_2010
   title: Census Block Groups (2010)
   topic: boundaries
+  publisher: phila
+  name: census_block_groups_2010
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Census_Block_Groups_2010/FeatureServer/0
   kind: layer
   update_frequency: when the Census changes boundaries
   frequency_source: https://opendataphilly.org/datasets/census-block-groups/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 1336
+  geometry: polygon
+- id: census_block_groups_2020
+  title: Census Block Groups (2020)
+  topic: boundaries
+  publisher: phila
+  name: census_block_groups_2020
+  source: arcgis
+  url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Census_Block_Groups_2020/FeatureServer/0
+  kind: layer
+  update_frequency: when the Census changes boundaries
+  frequency_source: https://opendataphilly.org/datasets/census-block-groups/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 1338
+  geometry: polygon
+  notes: 'Not in the ported list: the listing page links it beside the older vintages.'
 - id: census_blocks_2000
   title: Census Blocks (2000)
   topic: boundaries
+  publisher: phila
+  name: census_blocks_2000
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Census_Blocks_2000/FeatureServer/0
   kind: layer
   update_frequency: when the Census changes boundaries
   frequency_source: https://opendataphilly.org/datasets/census-blocks/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 17315
+  geometry: polygon
 - id: census_blocks_2010
   title: Census Blocks (2010)
   topic: boundaries
+  publisher: phila
+  name: census_blocks_2010
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Census_Blocks_2010/FeatureServer/0
   kind: layer
   update_frequency: when the Census changes boundaries
   frequency_source: https://opendataphilly.org/datasets/census-blocks/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 18872
+  geometry: polygon
+- id: census_blocks_2020
+  title: Census Blocks (2020)
+  topic: boundaries
+  publisher: phila
+  name: census_blocks_2020
+  source: arcgis
+  url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Census_Blocks_2020/FeatureServer/0
+  kind: layer
+  update_frequency: when the Census changes boundaries
+  frequency_source: https://opendataphilly.org/datasets/census-blocks/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 17554
+  geometry: polygon
+  notes: 'Not in the ported list: the listing page links it beside the older vintages.'
 - id: census_tracts_1990
   title: Census Tracts (1990)
   topic: boundaries
+  publisher: phila
+  name: census_tracts_1990
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Census_Tracts_1990/FeatureServer/0
   kind: layer
   update_frequency: when the Census changes boundaries
   frequency_source: https://opendataphilly.org/datasets/census-tracts/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 365
+  geometry: polygon
 - id: census_tracts_2000
   title: Census Tracts (2000)
   topic: boundaries
+  publisher: phila
+  name: census_tracts_2000
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Census_Tracts_2000/FeatureServer/0
   kind: layer
   update_frequency: when the Census changes boundaries
   frequency_source: https://opendataphilly.org/datasets/census-tracts/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 381
+  geometry: polygon
 - id: census_tracts_2010
   title: Census Tracts (2010)
   topic: boundaries
+  publisher: phila
+  name: census_tracts_2010
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Census_Tracts_2010/FeatureServer/0
   kind: layer
   update_frequency: when the Census changes boundaries
   frequency_source: https://opendataphilly.org/datasets/census-tracts/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 384
+  geometry: polygon
+- id: census_tracts_2020
+  title: Census Tracts (2020)
+  topic: boundaries
+  publisher: phila
+  name: census_tracts_2020
+  source: arcgis
+  url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Census_Tracts_2020/FeatureServer/0
+  kind: layer
+  update_frequency: when the Census changes boundaries
+  frequency_source: https://opendataphilly.org/datasets/census-tracts/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 408
+  geometry: polygon
+  notes: 'Not in the ported list: the listing page links it beside the older vintages.'
 - id: council_districts_1990
   title: City Council Districts (1990)
   topic: boundaries
+  publisher: phila
+  name: council_districts_1990
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Council_Districts_1990/FeatureServer/0
   kind: layer
   update_frequency: as needed
   frequency_source: https://opendataphilly.org/datasets/city-council-districts/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 10
+  geometry: polygon
 - id: council_districts_2000
   title: City Council Districts (2000)
   topic: boundaries
+  publisher: phila
+  name: council_districts_2000
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Council_Districts_2000/FeatureServer/0
   kind: layer
   update_frequency: as needed
   frequency_source: https://opendataphilly.org/datasets/city-council-districts/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 10
+  geometry: polygon
+  notes: The layer serves at most 10 features a request (maxRecordCount 10); the loader pages by it.
 - id: council_districts_2016
   title: City Council Districts (2016)
   topic: boundaries
+  publisher: phila
+  name: council_districts_2016
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Council_Districts_2016/FeatureServer/0
   kind: layer
   update_frequency: as needed
   frequency_source: https://opendataphilly.org/datasets/city-council-districts/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 10
+  geometry: polygon
 - id: crime_incidents
   title: Crime Incidents
   topic: public_safety
+  publisher: phila
+  name: crime_incidents
   source: carto
   table: incidents_part1_part2
   kind: layer
@@ -107,91 +254,178 @@ listings:
   date_col: dispatch_date_time
   update_frequency: daily
   frequency_source: https://opendataphilly.org/datasets/crime-incidents/
-  waiting_for: 'too large to reload whole each night: needs loading by year or incremental loading first'
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: needs_loader
+  checked: '2026-12-24'
+  rows: 3639052
+  geometry: point
+  notes: 'Too large to reload whole each night (3,639,052 rows): needs loading by year or incremental loading first.'
 - id: dor_parcel
   title: Property Parcels
   topic: property
+  publisher: phila
+  name: dor_parcel
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/DOR_Parcel/FeatureServer/0
   kind: layer
   update_frequency: weekly
   frequency_source: https://opendataphilly.org/datasets/department-of-records-property-parcels/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: too_large
+  checked: '2026-12-24'
+  rows: 608222
+  geometry: polygon
+  notes: 'Too large to reload whole each night (608,222 features, 609 requests of 1,000): needs incremental loading,
+    or a loader that skips a layer whose editingInfo.lastEditDate has not changed.'
 - id: historic_streams_arc
   title: Historic Streams (lines)
   topic: environment
+  publisher: phila
+  name: historic_streams_arc
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/HistoricStreams_Arc/FeatureServer/0
   kind: layer
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/historic-streams/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 746
+  geometry: line
 - id: historic_streams_poly
   title: Historic Streams (areas)
   topic: environment
+  publisher: phila
+  name: historic_streams_poly
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/HistoricStreams_Poly/FeatureServer/0
   kind: layer
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/historic-streams/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 1
+  geometry: polygon
+  notes: 'One feature: every historic stream area as one multipolygon.'
 - id: land_use
   title: Land Use
   topic: land_use_zoning
+  publisher: phila
+  name: land_use
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Land_Use/FeatureServer/0
   kind: layer
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/land-use/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: too_large
+  checked: '2026-12-24'
+  rows: 608310
+  geometry: polygon
+  notes: 'Too large to reload whole each night (608,310 features, 609 requests of 1,000): needs incremental loading,
+    or a loader that skips a layer whose editingInfo.lastEditDate has not changed.'
 - id: landmark_alias
   title: City Landmarks (aliases)
   topic: arts_culture_history
+  publisher: phila
+  name: landmark_alias
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Landmark_Alias/FeatureServer/0
   kind: table
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/city-landmarks/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 345
+  geometry: none
+  notes: No geometry. FOREIGN_KEY points at a landmark in landmark_points or landmark_poly.
 - id: landmark_points
   title: City Landmarks (points)
   topic: arts_culture_history
+  publisher: phila
+  name: landmark_points
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Landmark_Points/FeatureServer/0
   kind: layer
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/city-landmarks/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 1147
+  geometry: point
 - id: landmark_poly
   title: City Landmarks (areas)
   topic: arts_culture_history
+  publisher: phila
+  name: landmark_poly
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Landmark_Poly/FeatureServer/0
   kind: layer
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/city-landmarks/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 9202
+  geometry: polygon
 - id: lhhp_lead_certifications
   title: Lead Paint Certifications
   topic: health_human_services
+  publisher: phila
+  name: lhhp_lead_certifications
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/lhhp_lead_certifications/FeatureServer/0
   kind: table
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/lead-paint-certs/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: too_large
+  checked: '2026-12-24'
+  rows: 585767
+  geometry: none
+  notes: 'Too large to reload whole each night (585,767 features, 586 requests of 1,000): needs incremental loading,
+    or a loader that skips a layer whose editingInfo.lastEditDate has not changed.'
 - id: li_building_footprints
   title: Building Footprints
   topic: property
+  publisher: phila
+  name: li_building_footprints
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/LI_BUILDING_FOOTPRINTS/FeatureServer/0
   kind: layer
   update_frequency: weekly
   frequency_source: https://opendataphilly.org/datasets/building-footprints/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: too_large
+  checked: '2026-12-24'
+  rows: 546383
+  geometry: polygon
+  notes: 'Too large to reload whole each night (546,383 features, 547 requests of 1,000): needs incremental loading,
+    or a loader that skips a layer whose editingInfo.lastEditDate has not changed.'
 - id: li_business_licenses
   title: L&I Business Licenses
   topic: economy
+  publisher: phila
+  name: li_business_licenses
   source: carto
   table: business_licenses
   kind: layer
   update_frequency: daily
   frequency_source: https://opendataphilly.org/datasets/licenses-and-inspections-business-licenses/
-  waiting_for: 'too large to reload whole each night: needs loading by year or incremental loading first'
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: needs_loader
+  checked: '2026-12-24'
+  rows: 439467
+  geometry: point
+  notes: 'Too large to reload whole each night (439,467 rows): needs loading by year or incremental loading first.'
 - id: li_permits
   title: L&I Building and Zoning Permits
   topic: land_use_zoning
+  publisher: phila
+  name: li_permits
   source: carto
   table: permits
   kind: layer
@@ -200,10 +434,17 @@ listings:
   edit_col: mostrecentinsp
   update_frequency: daily
   frequency_source: https://opendataphilly.org/datasets/licenses-and-inspections-building-and-zoning-permits/
-  waiting_for: 'too large to reload whole each night: needs loading by year or incremental loading first'
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: needs_loader
+  checked: '2026-12-24'
+  rows: 947239
+  geometry: point
+  notes: 'Too large to reload whole each night (947,239 rows): needs loading by year or incremental loading first.'
 - id: li_violations
   title: L&I Code Violations
   topic: public_safety
+  publisher: phila
+  name: li_violations
   source: carto
   table: violations
   kind: layer
@@ -212,59 +453,115 @@ listings:
   edit_col: mostrecentinvestigation
   update_frequency: daily
   frequency_source: https://opendataphilly.org/datasets/licenses-and-inspections-code-violations/
-  waiting_for: 'too large to reload whole each night: needs loading by year or incremental loading first'
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: needs_loader
+  checked: '2026-12-24'
+  rows: 2050749
+  geometry: point
+  notes: 'Too large to reload whole each night (2,050,749 rows): needs loading by year or incremental loading first.'
 - id: opa_properties_public
   title: OPA Properties
   topic: property
+  publisher: phila
+  name: opa_properties_public
   source: carto
   table: opa_properties_public
   kind: layer
   update_frequency: daily
   frequency_source: https://opendataphilly.org/datasets/philadelphia-properties-and-assessment-history/
-  waiting_for: 'too large to reload whole each night: needs loading by year or incremental loading first'
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: needs_loader
+  checked: '2026-12-24'
+  rows: 583771
+  geometry: point
+  notes: 'Too large to reload whole each night (583,771 rows): needs loading by year or incremental loading first.
+    The listing also offers the whole table as one file (https://opendata-downloads.citygeo.phila.city/opa_properties_public.csv),
+    which a download loader could read in one request.'
 - id: political_divisions
   title: Political Ward Divisions
   topic: boundaries
+  publisher: phila
+  name: political_divisions
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Political_Divisions/FeatureServer/0
   kind: layer
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/political-ward-divisions/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 1703
+  geometry: polygon
 - id: ppr_tree_inventory
   title: Tree Inventory (latest year)
   topic: environment
+  publisher: phila
+  name: ppr_tree_inventory
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/ppr_tree_inventory_2026/FeatureServer/0
   kind: layer
   update_frequency: yearly
   frequency_source: https://opendataphilly.org/datasets/philadelphia-tree-inventory/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: too_large
+  checked: '2026-12-24'
+  rows: 152413
+  geometry: point
+  notes: 'Too large to reload whole each night (152,413 features, 153 requests of 1,000): needs incremental loading,
+    or a loader that skips a layer whose editingInfo.lastEditDate has not changed. The service name carries the
+    year (ppr_tree_inventory_2026): each year''s inventory is a new service, so the URL changes yearly.'
 - id: real_estate_tax_balances_census_tract
   title: Real Estate Tax Balances by Census Tract
   topic: property
+  publisher: phila
+  name: real_estate_tax_balances_census_tract
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/real_estate_tax_balances_census_tract/FeatureServer/0
   kind: table
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/real-estate-tax-balances/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 403
+  geometry: none
+  notes: census_tract holds 2020 tract GEOIDs (42101000101), so it joins census_tracts_2020, not the 2010 tracts.
 - id: real_estate_tax_balances_council_district
   title: Real Estate Tax Balances by Council District
   topic: property
+  publisher: phila
+  name: real_estate_tax_balances_council_district
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/real_estate_tax_balances_council_district/FeatureServer/0
   kind: table
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/real-estate-tax-balances/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 11
+  geometry: none
+  notes: '11 rows: the 10 districts and one ''Other/Unidentified''.'
 - id: real_estate_tax_balances_zip_code
   title: Real Estate Tax Balances by ZIP Code
   topic: property
+  publisher: phila
+  name: real_estate_tax_balances_zip_code
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/real_estate_tax_balances_zip_code/FeatureServer/0
   kind: table
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/real-estate-tax-balances/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 48
+  geometry: none
 - id: real_estate_transfers
   title: Real Estate Transfers
   topic: economy
+  publisher: phila
+  name: real_estate_transfers
   source: carto
   table: rtt_summary
   kind: layer
@@ -272,90 +569,201 @@ listings:
   date_col: recording_date
   update_frequency: daily
   frequency_source: https://opendataphilly.org/datasets/real-estate-transfers/
-  waiting_for: 'too large to reload whole each night: needs loading by year or incremental loading first'
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: needs_loader
+  checked: '2026-12-24'
+  rows: 5197820
+  geometry: point
+  notes: 'Too large to reload whole each night (5,197,820 rows): needs loading by year or incremental loading first.
+    The listing also offers the whole table as one file (https://opendata-downloads.citygeo.phila.city/rtt_summary.csv),
+    which a download loader could read in one request.'
 - id: septa_highspeed_lines
   title: SEPTA High-Speed Lines
   topic: transportation
+  publisher: septa
+  name: highspeed_lines
   source: arcgis
   url: https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/SEPTA_-_Highspeed_Lines/FeatureServer/0
   kind: layer
   update_frequency: not stated
   frequency_source: https://opendataphilly.org/datasets/septa-routes-stops-locations/
+  license: https://www.septa.org/license-agreement/
+  status: ready
+  checked: '2026-12-24'
+  rows: 3
+  geometry: line
+  notes: 'License: SEPTA''s license agreement, the same terms as the published septa_regional_rail_stations. The
+    listing links it as wwww.septa.org (four w''s); the page at www.septa.org renders only with JavaScript, so its
+    text was not read when checking.'
 - id: septa_highspeed_stations
   title: SEPTA High-Speed Stations
   topic: transportation
+  publisher: septa
+  name: highspeed_stations
   source: arcgis
   url: https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/SEPTA_-_Highspeed_Stations/FeatureServer/0
   kind: layer
   update_frequency: not stated
   frequency_source: https://opendataphilly.org/datasets/septa-routes-stops-locations/
+  license: https://www.septa.org/license-agreement/
+  status: ready
+  checked: '2026-12-24'
+  rows: 74
+  geometry: point
+  notes: 'License: SEPTA''s license agreement, the same terms as the published septa_regional_rail_stations. The
+    listing links it as wwww.septa.org (four w''s); the page at www.septa.org renders only with JavaScript, so its
+    text was not read when checking.'
 - id: septa_regional_rail_lines
   title: SEPTA Regional Rail Lines
   topic: transportation
+  publisher: septa
+  name: regional_rail_lines
   source: arcgis
   url: https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/Regional_Rail_Lines/FeatureServer/0
   kind: layer
   update_frequency: not stated
   frequency_source: https://opendataphilly.org/datasets/septa-routes-stops-locations/
+  license: https://www.septa.org/license-agreement/
+  status: ready
+  checked: '2026-12-24'
+  rows: 13
+  geometry: line
+  notes: 'License: SEPTA''s license agreement, the same terms as the published septa_regional_rail_stations. The
+    listing links it as wwww.septa.org (four w''s); the page at www.septa.org renders only with JavaScript, so its
+    text was not read when checking.'
 - id: septa_regional_rail_station_summary
   title: SEPTA Regional Rail Station Summary
   topic: transportation
+  publisher: septa
+  name: regional_rail_station_summary
   source: arcgis
   url: https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/Regional_Rail_Station_Summary/FeatureServer/0
   kind: layer
   update_frequency: every six months
   frequency_source: https://opendataphilly.org/datasets/septa-ridership-statistics/
+  license: https://www.septa.org/license-agreement/
+  status: ready
+  checked: '2026-12-24'
+  rows: 5235
+  geometry: point
+  notes: '5,235 points: one per station and reporting period, not one per station. License: SEPTA''s license agreement,
+    the same terms as the published septa_regional_rail_stations. The listing links it as wwww.septa.org (four w''s);
+    the page at www.septa.org renders only with JavaScript, so its text was not read when checking.'
 - id: septa_ridership_by_mode
   title: SEPTA Average Daily Ridership by Mode
   topic: transportation
+  publisher: septa
+  name: ridership_by_mode
   source: arcgis
   url: https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/Average_Daily_Ridership_By_Mode/FeatureServer/0
   kind: table
   update_frequency: every six months
   frequency_source: https://opendataphilly.org/datasets/septa-ridership-statistics/
+  license: https://www.septa.org/license-agreement/
+  status: ready
+  checked: '2026-12-24'
+  rows: 570
+  geometry: none
+  notes: 'License: SEPTA''s license agreement, the same terms as the published septa_regional_rail_stations. The
+    listing links it as wwww.septa.org (four w''s); the page at www.septa.org renders only with JavaScript, so its
+    text was not read when checking.'
 - id: septa_ridership_by_route
   title: SEPTA Average Daily Ridership by Route
   topic: transportation
+  publisher: septa
+  name: ridership_by_route
   source: arcgis
   url: https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/Average_Daily_Ridership_By_Route/FeatureServer/0
   kind: table
   update_frequency: every six months
   frequency_source: https://opendataphilly.org/datasets/septa-ridership-statistics/
+  license: https://www.septa.org/license-agreement/
+  status: ready
+  checked: '2026-12-24'
+  rows: 12911
+  geometry: none
+  notes: 'License: SEPTA''s license agreement, the same terms as the published septa_regional_rail_stations. The
+    listing links it as wwww.septa.org (four w''s); the page at www.septa.org renders only with JavaScript, so its
+    text was not read when checking.'
 - id: septa_transit_routes
   title: SEPTA Transit Routes
   topic: transportation
+  publisher: septa
+  name: transit_routes
   source: arcgis
   url: https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/Transit_Routes_(Spring_2025)/FeatureServer/0
   kind: layer
   update_frequency: not stated
   frequency_source: https://opendataphilly.org/datasets/septa-routes-stops-locations/
+  license: https://www.septa.org/license-agreement/
+  status: ready
+  checked: '2026-12-24'
+  rows: 171
+  geometry: line
+  notes: 'The service URL still says Spring 2025; the layer behind it is named Transit_Routes_(Fall_2026), so SEPTA
+    replaces the data in place each service period. License: SEPTA''s license agreement, the same terms as the published
+    septa_regional_rail_stations. The listing links it as wwww.septa.org (four w''s); the page at www.septa.org
+    renders only with JavaScript, so its text was not read when checking.'
 - id: septa_transit_stops
   title: SEPTA Transit Stops
   topic: transportation
+  publisher: septa
+  name: transit_stops
   source: arcgis
   url: https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/Transit_Stops_(Spring_2025)/FeatureServer/0
   kind: layer
   update_frequency: not stated
   frequency_source: https://opendataphilly.org/datasets/septa-routes-stops-locations/
+  license: https://www.septa.org/license-agreement/
+  status: ready
+  checked: '2026-12-24'
+  rows: 21517
+  geometry: point
+  notes: 'The service URL still says Spring 2025; the layer behind it is named Transit_Stops_(Fall_2026), so SEPTA
+    replaces the data in place each service period. License: SEPTA''s license agreement, the same terms as the published
+    septa_regional_rail_stations. The listing links it as wwww.septa.org (four w''s); the page at www.septa.org
+    renders only with JavaScript, so its text was not read when checking.'
 - id: septa_trolley_lines
   title: SEPTA Trolley Lines
   topic: transportation
+  publisher: septa
+  name: trolley_lines
   source: arcgis
   url: https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/SEPTA_-_Trolley_Routes/FeatureServer/0
   kind: layer
   update_frequency: not stated
   frequency_source: https://opendataphilly.org/datasets/septa-routes-stops-locations/
+  license: https://www.septa.org/license-agreement/
+  status: ready
+  checked: '2026-12-24'
+  rows: 8
+  geometry: line
+  notes: 'License: SEPTA''s license agreement, the same terms as the published septa_regional_rail_stations. The
+    listing links it as wwww.septa.org (four w''s); the page at www.septa.org renders only with JavaScript, so its
+    text was not read when checking.'
 - id: septa_trolley_stations
   title: SEPTA Trolley Stations
   topic: transportation
+  publisher: septa
+  name: trolley_stations
   source: arcgis
   url: https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/Trolley_Stations_June01/FeatureServer/0
   kind: layer
   update_frequency: not stated
   frequency_source: https://opendataphilly.org/datasets/septa-routes-stops-locations/
+  license: https://www.septa.org/license-agreement/
+  status: ready
+  checked: '2026-12-24'
+  rows: 60
+  geometry: point
+  notes: 'License: SEPTA''s license agreement, the same terms as the published septa_regional_rail_stations. The
+    listing links it as wwww.septa.org (four w''s); the page at www.septa.org renders only with JavaScript, so its
+    text was not read when checking.'
 - id: service_requests_311
   title: 311 Service and Information Requests
   topic: environment
+  publisher: phila
+  name: service_requests_311
   source: carto
   table: public_cases_fc
   kind: layer
@@ -364,44 +772,84 @@ listings:
   edit_col: updated_datetime
   update_frequency: daily
   frequency_source: https://opendataphilly.org/datasets/311-service-and-information-requests/
-  waiting_for: 'too large to reload whole each night: needs loading by year or incremental loading first'
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: needs_loader
+  checked: '2026-12-24'
+  rows: 6049411
+  geometry: point
+  notes: 'Too large to reload whole each night (6,049,411 rows): needs loading by year or incremental loading first.'
 - id: street_centerline
   title: Street Centerlines
   topic: transportation
+  publisher: phila
+  name: street_centerline
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Street_Centerline/FeatureServer/0
   kind: layer
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/street-centerlines/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 41252
+  geometry: line
 - id: vacant_indicators_bldg
   title: Vacant Property Indicators — Buildings
   topic: property
+  publisher: phila
+  name: vacant_indicators_bldg
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Vacant_Indicators_Bldg/FeatureServer/0
   kind: layer
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/vacant-property-indicators/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 9440
+  geometry: polygon
 - id: vacant_indicators_land
   title: Vacant Property Indicators — Land
   topic: property
+  publisher: phila
+  name: vacant_indicators_land
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Vacant_Indicators_Land/FeatureServer/0
   kind: layer
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/vacant-property-indicators/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 28559
+  geometry: polygon
 - id: zoning_basedistricts
   title: Zoning Base Districts
   topic: land_use_zoning
+  publisher: phila
+  name: zoning_basedistricts
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Zoning_BaseDistricts/FeatureServer/0
   kind: layer
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/zoning-base-districts/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 29220
+  geometry: polygon
 - id: zoning_overlays
   title: Zoning Overlays
   topic: land_use_zoning
+  publisher: phila
+  name: zoning_overlays
   source: arcgis
   url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Zoning_Overlays/FeatureServer/0
   kind: layer
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/zoning-overlays/
+  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
+  status: ready
+  checked: '2026-12-24'
+  rows: 198
+  geometry: polygon
