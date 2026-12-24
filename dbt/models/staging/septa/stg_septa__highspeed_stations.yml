@@ -1,8 +1,13 @@
 version: 2
 models:
 - name: stg_septa__highspeed_stations
-  description: 'SEPTA High-Speed Stations, published by Southeastern Pennsylvania Transportation Authority
-    (SEPTA). Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
+  description: >-
+    SEPTA's rapid transit stations, one point per station and line, as SEPTA publishes them: the
+    B (Broad Street Line), L (Market-Frankford Line) and M (Norristown High Speed Line). A station
+    where two lines meet (8th Street, 69th Street Transportation Center) has a row for each, and
+    some names (Allegheny, Girard, Spring Garden) belong to two different stations on two lines,
+    so a station is route and station together. Source page:
+    https://opendataphilly.org/datasets/septa-routes-stops-locations/
   meta:
     published:
       id: septa_highspeed_stations
@@ -12,14 +17,14 @@ models:
       update_frequency: not stated
   columns:
   - name: fid
-    description: 'Not yet documented: the source field fid (bigint).'
+    description: Row id SEPTA's ArcGIS layer assigns; not stable across republishing.
   - name: route
-    description: 'Not yet documented: the source field route (varchar).'
+    description: The line, by SEPTA's letter (B, L or M).
   - name: station
-    description: 'Not yet documented: the source field station (varchar).'
+    description: Station name.
   - name: latitude
-    description: 'Not yet documented: the source field latitude (double).'
+    description: Latitude of the station in decimal degrees, as the source records it.
   - name: longitude
-    description: 'Not yet documented: the source field longitude (double).'
+    description: Longitude of the station in decimal degrees, as the source records it.
   - name: geometry
     description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

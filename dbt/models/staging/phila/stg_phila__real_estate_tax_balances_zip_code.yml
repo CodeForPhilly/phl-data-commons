@@ -1,8 +1,14 @@
 version: 2
 models:
 - name: stg_phila__real_estate_tax_balances_zip_code
-  description: 'Real Estate Tax Balances by ZIP Code, published by City of Philadelphia. Source page:
-    https://opendataphilly.org/datasets/real-estate-tax-balances/'
+  description: >-
+    Real estate tax owed on Philadelphia properties, summed by ZIP Code, as the City publishes it:
+    one row per ZIP Code, plus one row, Other/Unidentified, for properties the City could not place
+    in one. It counts properties with an overdue balance (unpaid tax of the current year, not yet
+    delinquent) or a delinquent one (unpaid tax of an earlier year), including those in a payment
+    agreement. A summary at the time of the load, with no date of its own. No geometry: join
+    zip_code to zip_codes.code to map it. Source page:
+    https://opendataphilly.org/datasets/real-estate-tax-balances/
   meta:
     published:
       id: real_estate_tax_balances_zip_code
@@ -12,24 +18,25 @@ models:
       update_frequency: unstated
   columns:
   - name: objectid
-    description: 'Not yet documented: the source field objectid (bigint).'
+    description: Row id the City's ArcGIS layer assigns; not stable across republishing.
   - name: zip_code
-    description: 'Not yet documented: the source field zip_code (varchar).'
+    description: The five-digit ZIP Code, as text, or Other/Unidentified for properties placed in none.
+    data_tests: [unique, not_null]
   - name: num_props
-    description: 'Not yet documented: the source field num_props (bigint).'
+    description: Number of properties in the ZIP Code with a balance owed.
   - name: min_period
-    description: 'Not yet documented: the source field min_period (bigint).'
+    description: The earliest tax year still owed on any of those properties.
   - name: max_period
-    description: 'Not yet documented: the source field max_period (bigint).'
+    description: The latest tax year owed on any of those properties.
   - name: principal
-    description: 'Not yet documented: the source field principal (double).'
+    description: Unpaid tax owed, in dollars, without interest, penalties or other charges.
   - name: interest
-    description: 'Not yet documented: the source field interest (double).'
+    description: Interest owed on the unpaid tax, in dollars.
   - name: penalty
-    description: 'Not yet documented: the source field penalty (double).'
+    description: Penalties owed on the unpaid tax, in dollars.
   - name: other
-    description: 'Not yet documented: the source field other (double).'
+    description: Other charges owed, in dollars.
   - name: balance
-    description: 'Not yet documented: the source field balance (double).'
+    description: Everything owed, in dollars; principal, interest, penalty and other add up to it.
   - name: avg_balance
-    description: 'Not yet documented: the source field avg_balance (double).'
+    description: balance divided by num_props, in dollars, as the City computes it.

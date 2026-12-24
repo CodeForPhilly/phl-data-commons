@@ -1,8 +1,12 @@
 version: 2
 models:
 - name: stg_septa__trolley_stations
-  description: 'SEPTA Trolley Stations, published by Southeastern Pennsylvania Transportation Authority
-    (SEPTA). Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
+  description: >-
+    SEPTA's trolley stations, one point per station, as SEPTA publishes them: the city trolleys'
+    tunnel stations (T1 to T5) and the stops of the suburban Media and Sharon Hill lines (D1, D2).
+    A station several lines serve appears once, with every line in line_abbr. Two names,
+    Springfield Road and Providence Road, each belong to two rows. Source page:
+    https://opendataphilly.org/datasets/septa-routes-stops-locations/
   meta:
     published:
       id: septa_trolley_stations
@@ -12,14 +16,15 @@ models:
       update_frequency: not stated
   columns:
   - name: fid
-    description: 'Not yet documented: the source field fid (bigint).'
+    description: Row id SEPTA's ArcGIS layer assigns; not stable across republishing.
   - name: stop_name
-    description: 'Not yet documented: the source field stop_name (varchar).'
+    description: Station name.
   - name: line_abbr
-    description: 'Not yet documented: the source field line_abbr (varchar).'
+    description: The lines that stop there, by SEPTA's letter and number, comma-separated (for example
+      "D1, D2").
   - name: lon
-    description: 'Not yet documented: the source field lon (double).'
+    description: Longitude of the station in decimal degrees, as the source records it.
   - name: lat
-    description: 'Not yet documented: the source field lat (double).'
+    description: Latitude of the station in decimal degrees, as the source records it.
   - name: geometry
     description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).
