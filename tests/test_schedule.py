@@ -7,7 +7,8 @@ import dagster as dg
 
 from phl_data_commons.defs.phila import shooting_victims as sv
 
-NOW = datetime(2026, 12, 17, 8, 30, tzinfo=UTC)
+# The materializations below are recorded at the real current time, so the schedule runs at it too.
+NOW = datetime.now(UTC)
 
 
 def loaded(instance, year: str, count: int):
@@ -41,4 +42,4 @@ def test_run_keys_are_per_year_and_day(monkeypatch):
     with dg.instance_for_test() as instance:
         ctx = dg.build_schedule_context(instance=instance, scheduled_execution_time=NOW)
         [req] = list(sv.nightly_shooting_victims_years(ctx))
-        assert req.run_key == "shooting_victims-2025-2026-12-17"
+        assert req.run_key == f"shooting_victims-2025-{NOW:%Y-%m-%d}"
