@@ -1,9 +1,13 @@
 """The loaders, against recorded responses (tests/fixtures): no request leaves the machine."""
 
+import re
+
 import dagster as dg
 import duckdb
+import responses
 
 from phl_data_commons.defs.phila import arcgis, carto, shooting_victims
+from tests.conftest import FIXTURES, fixture
 
 
 def test_arcgis_layer_pages_until_the_flag_is_gone(arcgis_layer, data_root, instance):
@@ -36,3 +40,21 @@ def test_a_year_of_shooting_victims_lands_in_its_own_table(carto_sql, data_root,
     assert "datex" in cols and "the_geom_webmercator" not in cols and "geometry" in cols
     sql = [c.request.url for c in carto_sql.calls if "OFFSET" in c.request.url]
     assert len(sql) == 1 and "date_+%3E%3D+%272024-01-01%27" in sql[0]
+
+
+def test_another_publishers_arcgis_list_lands_under_its_own_name(data_root, instance):
+    """SEPTA's layers go through the same loader as the City's, from defs/septa/arcgis_layers.yaml."""
+    from phl_data_commons.defs.septa import arcgis as septa
+
+    layer = "https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/SEPTA_-_Regional_Rail_Stations/FeatureServer/0"
+    meta = {**fixture("arcgis_layer.json"), "maxRecordCount": 2000}
+    with responses.RequestsMock() as rsps:
+        rsps.add(responses.GET, re.compile(re.escape(layer) + r"\?"), json=meta)
+        rsps.add(responses.GET, re.compile(re.escape(layer) + r"/query"), body=(FIXTURES / "arcgis_page_8.geojson").read_text())
+        result = dg.materialize([septa.septa_arcgis], selection=[dg.AssetKey(["septa", "regional_rail_stations"])],
+                                instance=instance)
+    assert result.success
+    [mat] = result.get_asset_materialization_events()
+    assert mat.materialization.asset_key == dg.AssetKey(["septa", "regional_rail_stations"])
+    assert mat.materialization.metadata["rows"].value == 2
+    assert (data_root / "raw" / "septa" / "regional_rail_stations" / "rows").is_dir()
