@@ -21,13 +21,14 @@ Runs locally, and is deployed on Google Cloud Run (project `phl-data-commons`, r
 `data.phl.io`, starting at <https://storage.googleapis.com/data.phl.io/catalog.json>
 (see [Where the files are](#where-the-files-are)).
 
-- 23 tables from three publishers load and publish end to end:
-  - **phila**, the City of Philadelphia: 11 ArcGIS layers (council districts, political wards,
-    the bike network, zoning descriptions, city limits, ZIP codes, police districts,
-    neighborhoods, elementary school catchments, state House and Senate districts), 8 Carto tables
+- 27 tables from three publishers load and publish end to end:
+  - **phila**, the City of Philadelphia: 13 ArcGIS layers (council districts, political wards
+    and their divisions, the bike network, zoning descriptions, city limits, ZIP codes, police
+    districts, neighborhoods, elementary school catchments, state House and Senate districts, real
+    estate tax balances by ZIP Code), 8 Carto tables
     (polling places, L&I demolitions, imminently dangerous and unsafe buildings, and the four
     Complaints Against Police tables), and shooting victims (Carto, one partition per year)
-  - **septa**: Regional Rail stations
+  - **septa**: Regional Rail, high-speed and trolley stations
   - **indego**: bike share stations
 - One mart, `district_year_indicators`, counts shootings per council district and year, plus
   polling places, rail stations and kilometres of bike network per district.
@@ -37,7 +38,10 @@ Runs locally, and is deployed on Google Cloud Run (project `phl-data-commons`, r
   [Philadelphia Gun Violence Dashboard](https://github.com/nickhand/philly-gun-violence-dashboard)
   frontend loads. [`examples/gun-violence-dashboard/`](examples/gun-violence-dashboard/) is a
   static page that draws them and does no counting of its own.
-- `backlog.yaml` lists 47 more Open Data Philly listings not loaded yet. No code reads it.
+- `backlog.yaml` lists 46 more Open Data Philly listings not loaded yet, each checked against its
+  live endpoint: 34 are ready for the existing loaders (one line each, see
+  [Promote a backlog listing](#promote-a-backlog-listing)), 7 large Carto tables need loading by
+  year or incrementally first, and 5 ArcGIS layers are too large to reload every night.
 
 ## How it works
 
@@ -314,32 +318,94 @@ one Dagster asset that makes its request, shapes the rows a little, and lands th
    `uv run dg check defs`. A new publisher also needs its name and URL in `PUBLISHERS` in
    `lib/publish.py`: it is named as the producer of every table built from it.
 
-**Another ArcGIS layer or Carto table from the City** is one line: add it to
-`defs/phila/arcgis_layers.yaml` or `defs/phila/carto_tables.yaml`, then steps 3 and 4.
-`arcgis.py` and `carto.py` are written as a matched pair: `diff` them to see the only parts a new
-system of the same shape needs (the endpoint, the request parameters, how pages end, where the
-rows sit in the response, the YAML keys); the Dagster code around them is the same text.
+**Another ArcGIS layer or Carto table** is one line: add it to the publisher's
+`defs/<publisher>/arcgis_layers.yaml` or `carto_tables.yaml`, then steps 3 and 4. The loading code
+is shared by every publisher: `lib/arcgis.py` and `lib/carto.py`, written as a matched pair. `diff`
+them to see the only parts a new system of the same shape needs (the endpoint, the request
+parameters, how pages end, where the rows sit in the response, the YAML keys); the Dagster code
+around them is the same text. A publisher's `defs/<publisher>/arcgis.py` is one call to that code
+over its YAML file.
 
 A table too large to reload whole each night needs loading by year or incrementally first, as
-`defs/phila/shooting_victims.py` does. `backlog.yaml` lists the Open Data Philly listings not
-loaded yet.
+`defs/phila/shooting_victims.py` does.
+
+## Promote a backlog listing
+
+`backlog.yaml` lists the Open Data Philly listings not loaded yet. Each says who would publish it
+and under what name (`publisher`, `name`), where its rows are (`source`, `url` or `table`), its
+license, what its endpoint served when last checked (`checked`, `rows`, `geometry`), and a
+`status`:
+
+| Status | Meaning |
+| --- | --- |
+| `ready` | The loader for its source reads it as it is. Promote it with the steps below. |
+| `needs_loader` | Too large to reload whole each night: needs loading by year or incrementally first. |
+| `too_large` | The ArcGIS loader can read it, but not every night: needs incremental loading, or a skip when the layer has not changed. |
+| `blocked` | Cannot be loaded as listed; `notes` says why. |
+
+To promote a `ready` listing, for example `political_divisions`:
+
+1. **Add it to its loader.** This adds one line to `defs/<publisher>/arcgis_layers.yaml` (or
+   `carto_tables.yaml`) and prints the next two commands:
+
+   ```bash
+   uv run python scripts/promote.py political_divisions
+   ```
+
+   A publisher with no list for that system yet gets one, and the one-line module beside it that
+   loads it. A new publisher also needs its name and URL in `PUBLISHERS` in `lib/publish.py`.
+2. **Load it once:**
+
+   ```bash
+   uv run dg launch --assets phila/political_divisions
+   ```
+
+3. **Write its staging model** from the rows that landed:
+
+   ```bash
+   uv run python scripts/new_collection.py phila political_divisions
+   ```
+
+   Because the listing is in `backlog.yaml`, this also fills the model's description and
+   `meta.published` from it, adds the table to the publisher's dbt source
+   (`_<publisher>__sources.yml`), and deletes the listing from `backlog.yaml`.
+4. **Describe it.** In `stg_<publisher>__<name>.yml`, replace each "Not yet documented" with what
+   the column means (the listing's `frequency_source` page and the layer's own description are the
+   places to look), say in the model description how it joins the tables already published, and
+   add `data_tests: [unique, not_null]` to its key, if it has one.
+5. **Check it:**
+
+   ```bash
+   (cd dbt && uv run dbt parse --profiles-dir .)
+   uv run dg check defs
+   uv run dg launch --assets stg_phila__political_divisions,published/political_divisions
+   ```
+
+   and add its `<topic>/<id>` to `PUBLISHED_PATHS` in `tests/test_definitions.py`.
+
+Commit what the scripts wrote apart from what you wrote by hand. When a listing's endpoint moves or
+fails, fix its entry (or set `status: blocked` with a note) and update `checked`.
+`tests/test_backlog.py` keeps the file in shape: every listing has a status, a `ready` one has a
+loader and a URL of the shape it needs, any other says why in `notes`, and none is loaded already.
 
 ## Layout
 
 ```
-backlog.yaml                        Open Data Philly listings not loaded yet (read by no code)
+backlog.yaml                        Open Data Philly listings not loaded yet, each with a status
 src/phl_data_commons/
   definitions.py                    load_from_defs_folder: everything under defs/
   defs/indego/stations.py           one plain asset: Indego's station feed
-  defs/septa/regional_rail_stations.py   one plain asset: one ArcGIS layer of SEPTA's
   defs/phila/arcgis.py, arcgis_layers.yaml   the City's ArcGIS layers: one multi-asset over a list
   defs/phila/carto.py, carto_tables.yaml     the City's Carto tables: the same, for Carto
+  defs/septa/arcgis.py, arcgis_layers.yaml   SEPTA's ArcGIS layers, the same way
   defs/phila/shooting_victims.py    yearly partitions, the shrink check and the years schedule
   defs/dbt/transform, dbt/history   the dbt project as Dagster assets (dagster-dbt's component)
   defs/published.py                 published/<id> for each model with meta.published, and the catalog
   defs/docs.py                      published/docs, the dbt docs page
   defs/schedules.py                 the refresh job and nightly_refresh
   components/staged_dbt.py          the dbt component, copying raw rows and snapshots to disk first
+  lib/arcgis.py, lib/carto.py       the ArcGIS and Carto loaders every publisher's list goes through
+  lib/backlog.py                    backlog.yaml, and what promoting a listing writes
   lib/land.py                       the dlt pipeline for a table, and GeoJSON features as rows
   lib/publish.py                    snapshots, PMTiles, STAC, thumbnails, styles, README.md and AGENTS.md
   lib/store.py                      the public folder or bucket the publish step writes to
@@ -351,6 +417,7 @@ dbt/
   models/history/                   row-level history from snapshots, such as polling_places_history
   models/overview.md                the first page of the docs site
   tests/                            the description checks
+scripts/promote.py                  adds a backlog listing to its publisher's loader list
 scripts/new_collection.py           writes a staging model from a table's landed rows
 scripts/rewrite_snapshots_geoparquet_1_1.py   one-time, by hand: older snapshots to GeoParquet 1.1
 examples/gun-violence-dashboard/    a static page drawn only from published marts
