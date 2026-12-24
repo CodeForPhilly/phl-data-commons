@@ -1,0 +1,10 @@
+# Layers SEPTA hosts in its own ArcGIS Online organization (9U43PSoL47wawX5S).
+#
+#   name        our name for it: the asset septa/<name>, rows under raw/septa/<name>/
+#   service     the FeatureServer's name in the services URL
+#   layer       the layer id within the service (0 when left out)
+#   where       an ArcGIS query filter (all rows when left out)
+#   outFields   the fields to request (all when left out)
+services: https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services
+layers:
+  - {name: regional_rail_stations, service: SEPTA_-_Regional_Rail_Stations}
