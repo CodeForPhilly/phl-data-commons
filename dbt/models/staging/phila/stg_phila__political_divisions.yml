@@ -1,0 +1,24 @@
+version: 2
+models:
+- name: stg_phila__political_divisions
+  description: 'Political Ward Divisions, published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/political-ward-divisions/'
+  meta:
+    published:
+      id: political_divisions
+      topic: boundaries
+      title: Political Ward Divisions
+      source_page: https://opendataphilly.org/datasets/political-ward-divisions/
+      update_frequency: unstated
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: short_div_num
+    description: 'Not yet documented: the source field short_div_num (varchar).'
+  - name: division_num
+    description: 'Not yet documented: the source field division_num (varchar).'
+  - name: shape_area
+    description: 'Not yet documented: the source field shape_area (double).'
+  - name: shape_length
+    description: 'Not yet documented: the source field shape_length (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

@@ -1,0 +1,25 @@
+version: 2
+models:
+- name: stg_septa__highspeed_stations
+  description: 'SEPTA High-Speed Stations, published by Southeastern Pennsylvania Transportation Authority
+    (SEPTA). Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
+  meta:
+    published:
+      id: septa_highspeed_stations
+      topic: transportation
+      title: SEPTA High-Speed Stations
+      source_page: https://opendataphilly.org/datasets/septa-routes-stops-locations/
+      update_frequency: not stated
+  columns:
+  - name: fid
+    description: 'Not yet documented: the source field fid (bigint).'
+  - name: route
+    description: 'Not yet documented: the source field route (varchar).'
+  - name: station
+    description: 'Not yet documented: the source field station (varchar).'
+  - name: latitude
+    description: 'Not yet documented: the source field latitude (double).'
+  - name: longitude
+    description: 'Not yet documented: the source field longitude (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

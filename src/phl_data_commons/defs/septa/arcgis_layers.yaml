@@ -8,3 +8,5 @@
 services: https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services
 layers:
   - {name: regional_rail_stations, service: SEPTA_-_Regional_Rail_Stations}
+  - {name: highspeed_stations, service: SEPTA_-_Highspeed_Stations}
+  - {name: trolley_stations, service: Trolley_Stations_June01}

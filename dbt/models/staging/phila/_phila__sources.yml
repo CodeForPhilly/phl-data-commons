@@ -76,6 +76,13 @@ sources:
         asset_key:
         - phila
         - police_districts
+  - name: political_divisions
+    description: 'Political Ward Divisions: rows as landed. Source page: https://opendataphilly.org/datasets/political-ward-divisions/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - political_divisions
   - name: political_wards
     description: 'Political Wards: rows as landed. Source page: https://opendataphilly.org/datasets/political-wards/'
     meta:
@@ -118,6 +125,13 @@ sources:
         asset_key:
         - phila
         - ppd_complaints_history
+  - name: real_estate_tax_balances_zip_code
+    description: 'Real Estate Tax Balances by ZIP Code: rows as landed. Source page: https://opendataphilly.org/datasets/real-estate-tax-balances/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - real_estate_tax_balances_zip_code
   - name: school_catchments_elementary
     description: 'Elementary School Catchments: rows as landed. Source page: https://www.arcgis.com/home/item.html?id=891775c24b7b40229d1152b7d02c0fd7'
     meta:

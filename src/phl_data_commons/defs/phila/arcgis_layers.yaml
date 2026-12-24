@@ -18,3 +18,5 @@ layers:
   - {name: school_catchments_elementary, service: SchoolDist_Catchments_ES}
   - {name: zip_codes, service: Zipcodes_Poly}
   - {name: zoning_descriptions, service: zoning_descriptions}
+  - {name: political_divisions, service: Political_Divisions}
+  - {name: real_estate_tax_balances_zip_code, service: real_estate_tax_balances_zip_code}

@@ -477,21 +477,6 @@ listings:
   notes: 'Too large to reload whole each night (583,771 rows): needs loading by year or incremental loading first.
     The listing also offers the whole table as one file (https://opendata-downloads.citygeo.phila.city/opa_properties_public.csv),
     which a download loader could read in one request.'
-- id: political_divisions
-  title: Political Ward Divisions
-  topic: boundaries
-  publisher: phila
-  name: political_divisions
-  source: arcgis
-  url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Political_Divisions/FeatureServer/0
-  kind: layer
-  update_frequency: unstated
-  frequency_source: https://opendataphilly.org/datasets/political-ward-divisions/
-  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
-  status: ready
-  checked: '2026-12-24'
-  rows: 1703
-  geometry: polygon
 - id: ppr_tree_inventory
   title: Tree Inventory (latest year)
   topic: environment
@@ -542,21 +527,6 @@ listings:
   rows: 11
   geometry: none
   notes: '11 rows: the 10 districts and one ''Other/Unidentified''.'
-- id: real_estate_tax_balances_zip_code
-  title: Real Estate Tax Balances by ZIP Code
-  topic: property
-  publisher: phila
-  name: real_estate_tax_balances_zip_code
-  source: arcgis
-  url: https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/real_estate_tax_balances_zip_code/FeatureServer/0
-  kind: table
-  update_frequency: unstated
-  frequency_source: https://opendataphilly.org/datasets/real-estate-tax-balances/
-  license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
-  status: ready
-  checked: '2026-12-24'
-  rows: 48
-  geometry: none
 - id: real_estate_transfers
   title: Real Estate Transfers
   topic: economy
@@ -592,24 +562,6 @@ listings:
   checked: '2026-12-24'
   rows: 3
   geometry: line
-  notes: 'License: SEPTA''s license agreement, the same terms as the published septa_regional_rail_stations. The
-    listing links it as wwww.septa.org (four w''s); the page at www.septa.org renders only with JavaScript, so its
-    text was not read when checking.'
-- id: septa_highspeed_stations
-  title: SEPTA High-Speed Stations
-  topic: transportation
-  publisher: septa
-  name: highspeed_stations
-  source: arcgis
-  url: https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/SEPTA_-_Highspeed_Stations/FeatureServer/0
-  kind: layer
-  update_frequency: not stated
-  frequency_source: https://opendataphilly.org/datasets/septa-routes-stops-locations/
-  license: https://www.septa.org/license-agreement/
-  status: ready
-  checked: '2026-12-24'
-  rows: 74
-  geometry: point
   notes: 'License: SEPTA''s license agreement, the same terms as the published septa_regional_rail_stations. The
     listing links it as wwww.septa.org (four w''s); the page at www.septa.org renders only with JavaScript, so its
     text was not read when checking.'
@@ -738,24 +690,6 @@ listings:
   checked: '2026-12-24'
   rows: 8
   geometry: line
-  notes: 'License: SEPTA''s license agreement, the same terms as the published septa_regional_rail_stations. The
-    listing links it as wwww.septa.org (four w''s); the page at www.septa.org renders only with JavaScript, so its
-    text was not read when checking.'
-- id: septa_trolley_stations
-  title: SEPTA Trolley Stations
-  topic: transportation
-  publisher: septa
-  name: trolley_stations
-  source: arcgis
-  url: https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/Trolley_Stations_June01/FeatureServer/0
-  kind: layer
-  update_frequency: not stated
-  frequency_source: https://opendataphilly.org/datasets/septa-routes-stops-locations/
-  license: https://www.septa.org/license-agreement/
-  status: ready
-  checked: '2026-12-24'
-  rows: 60
-  geometry: point
   notes: 'License: SEPTA''s license agreement, the same terms as the published septa_regional_rail_stations. The
     listing links it as wwww.septa.org (four w''s); the page at www.septa.org renders only with JavaScript, so its
     text was not read when checking.'
