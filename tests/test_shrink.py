@@ -6,11 +6,15 @@ import json
 import dagster as dg
 import pytest
 
-from phl_data_commons.defs.phila import shooting_victims as sv
+from phl_data_commons.defs.phila.carto import phila_carto
 from phl_data_commons.lib import config, publish
 from phl_data_commons.lib.store import LocalStore
 
 from .test_publish import DAY1, DAY2, build, item
+
+STAGING = "stg_phila__shooting_victims"
+[NEVER_SHRINK] = [c for c in phila_carto.asset_checks
+                  if dg.AssetCheckKey(dg.AssetKey(STAGING), "partitions_never_shrink") in c.check_keys]
 
 
 def yearly(tmp_path, monkeypatch, years: dict[str, list]):
@@ -99,10 +103,10 @@ def test_the_blocking_check_stops_the_publish_step_in_the_same_run(data_root, mo
     publish.publish(shootings, yearly(data_root, monkeypatch, {"2024": [A, B]}), store, now=DAY1)
     con = publish.connect()
 
-    @dg.asset(key=sv.STAGING)
+    @dg.asset(key=STAGING)
     def staging():  # stands in for the dbt model: rebuilds the year with one row fewer
-        publish.shutil.rmtree(config.build_root() / sv.STAGING, ignore_errors=True)
-        build(con, config.build_root() / sv.STAGING / "year=2024" / "data_0.parquet", [A])
+        publish.shutil.rmtree(config.build_root() / STAGING, ignore_errors=True)
+        build(con, config.build_root() / STAGING / "year=2024" / "data_0.parquet", [A])
 
     published = []
 
@@ -110,7 +114,7 @@ def test_the_blocking_check_stops_the_publish_step_in_the_same_run(data_root, mo
     def publish_shootings():
         published.append(True)
 
-    result = dg.materialize([staging, publish_shootings, sv.partitions_never_shrink], raise_on_error=False, instance=instance)
+    result = dg.materialize([staging, publish_shootings, NEVER_SHRINK], raise_on_error=False, instance=instance)
     evals = result.get_asset_check_evaluations()
     assert [e.check_name for e in evals] == ["partitions_never_shrink"] and not evals[0].passed
     assert published == []
@@ -127,8 +131,8 @@ def test_the_blocking_check_also_stops_the_marts_built_from_the_shrunk_table(dat
     monkeypatch.setenv("PDC_PUBLIC_URL", str(data_root / "public"))
     store, con = LocalStore(data_root / "public"), publish.connect()
     common = {"source_page": None, "update_frequency": None, "geometry": True, "snapshots": None, "columns": {},
-              "description": "d", "staging": [sv.STAGING]}
-    table = {**common, "id": "shooting_victims", "topic": "public_safety", "title": "T", "model": sv.STAGING,
+              "description": "d", "staging": [STAGING]}
+    table = {**common, "id": "shooting_victims", "topic": "public_safety", "title": "T", "model": STAGING,
              "by_year": True}
     mart = {**common, "id": "a_mart", "topic": "indicators", "title": "M", "model": "a_mart", "by_year": False}
     publish.publish(publish.Item(id="shooting_victims", title="T", topic="public_safety", description="d",
@@ -140,16 +144,16 @@ def test_the_blocking_check_also_stops_the_marts_built_from_the_shrunk_table(dat
     before = published_state(data_root / "public")
 
     # One step builds both, as dbt build does: the mart is built before the check can run.
-    @dg.multi_asset(specs=[dg.AssetSpec(sv.STAGING), dg.AssetSpec("a_mart", deps=[sv.STAGING])])
+    @dg.multi_asset(specs=[dg.AssetSpec(STAGING), dg.AssetSpec("a_mart", deps=[STAGING])])
     def dbt_build():  # 2025 not loaded yet: the staging build has 2024 only, and the mart follows it
-        publish.shutil.rmtree(config.build_root() / sv.STAGING, ignore_errors=True)
-        build(con, config.build_root() / sv.STAGING / "year=2024" / "data_0.parquet", [A, B])
+        publish.shutil.rmtree(config.build_root() / STAGING, ignore_errors=True)
+        build(con, config.build_root() / STAGING / "year=2024" / "data_0.parquet", [A, B])
         build(con, config.build_root() / "a_mart.parquet", [A, B])
-        yield dg.MaterializeResult(asset_key=sv.STAGING)
+        yield dg.MaterializeResult(asset_key=STAGING)
         yield dg.MaterializeResult(asset_key="a_mart")
 
-    assets = [dbt_build, published_asset(dg.AssetKey(sv.STAGING), table, {}),
-              published_asset(dg.AssetKey("a_mart"), mart, {}), sv.partitions_never_shrink]
+    assets = [dbt_build, published_asset(dg.AssetKey(STAGING), table, {}),
+              published_asset(dg.AssetKey("a_mart"), mart, {}), NEVER_SHRINK]
     result = dg.materialize(assets, raise_on_error=False, instance=instance)
     [check] = [e for e in result.get_asset_check_evaluations() if e.check_name == "partitions_never_shrink"]
     assert not check.passed

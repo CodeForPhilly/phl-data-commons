@@ -1,11 +1,12 @@
 # Tables the City publishes on its Carto SQL API (the phl account).
 #
-#   table     the table's name in Carto
-#   name      our name for it, when it differs: the asset phila/<name>, rows under raw/phila/<name>/
-#   columns   the SELECT list (all columns when left out)
-#   where     a SQL filter (all rows when left out)
-#
-# Large tables need loading by year first (see shooting_victims.py); those wait in backlog.yaml.
+#   table       the table's name in Carto
+#   name        our name for it, when it differs: the asset phila/<name>, rows under raw/phila/<name>/
+#   columns     the SELECT list (all columns when left out)
+#   where       a SQL filter (all rows when left out)
+#   by_year     a date column: load the table one year at a time, not whole (see lib/carto.py)
+#   first_year  with by_year: the first year loaded; it also takes every earlier date
+#   changed     with by_year: a column that says when a row last changed (left out: the count alone)
 sql_api: https://phl.carto.com/api/v2/sql
 tables:
   - {table: polling_places}
@@ -16,3 +17,4 @@ tables:
   - {table: ppd_complaint_disciplines}
   - {table: ppd_complaints}
   - {table: ppd_complaints_history}
+  - {table: shootings, name: shooting_victims, by_year: date_, first_year: 2015}

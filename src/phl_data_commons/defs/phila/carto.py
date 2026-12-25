@@ -1,4 +1,5 @@
-"""The City's Carto tables, listed in carto_tables.yaml: one asset per table, phila/<name>.
+"""The City's Carto tables, listed in carto_tables.yaml: one asset per table, phila/<name>, and for
+each table loaded by year (shooting victims) its nightly years schedule and shrink check.
 The loading code is lib/carto.py, shared by every publisher that serves tables on Carto."""
 
 from pathlib import Path

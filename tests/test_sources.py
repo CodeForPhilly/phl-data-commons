@@ -6,8 +6,12 @@ import dagster as dg
 import duckdb
 import responses
 
-from phl_data_commons.defs.phila import arcgis, carto, shooting_victims
+from phl_data_commons.defs.phila import arcgis, carto
 from tests.conftest import FIXTURES, fixture
+
+
+def loader(defs: dg.Definitions, key: list[str]) -> dg.AssetsDefinition:
+    return next(a for a in defs.assets if dg.AssetKey(key) in a.keys)
 
 
 def test_arcgis_layer_pages_until_the_flag_is_gone(arcgis_layer, data_root, instance):
@@ -24,14 +28,16 @@ def test_arcgis_layer_pages_until_the_flag_is_gone(arcgis_layer, data_root, inst
 
 
 def test_carto_table_lands_typed_columns(carto_sql, data_root, instance):
-    result = dg.materialize([carto.phila_carto], selection=[dg.AssetKey(["phila", "polling_places"])], instance=instance)
+    whole = loader(carto.phila_carto, ["phila", "polling_places"])
+    result = dg.materialize([whole], selection=[dg.AssetKey(["phila", "polling_places"])], instance=instance)
     assert result.success
     rows = duckdb.sql(f"select * from '{data_root}/raw/phila/polling_places/rows/*.parquet'")
     assert "the_geom_webmercator" not in rows.columns and "geometry" in rows.columns
 
 
 def test_a_year_of_shooting_victims_lands_in_its_own_table(carto_sql, data_root, instance):
-    result = dg.materialize([shooting_victims.shooting_victims], partition_key="2024", instance=instance)
+    years = loader(carto.phila_carto, ["phila", "shooting_victims"])
+    result = dg.materialize([years], partition_key="2024", instance=instance)
     assert result.success
     [mat] = result.get_asset_materialization_events()
     assert mat.materialization.metadata["rows"].value == 7
