@@ -12,6 +12,11 @@ The YAML uses ArcGIS's own words:
         where       an ArcGIS query filter (all rows when left out)
         outFields   the fields to request (all when left out)
 
+A layer is refetched only when it changed. ArcGIS says when a layer last changed (its data or its
+fields) in the layer's editingInfo.lastEditDate; each load records it, and the next load that finds
+the same value, with the rows still in the raw root, records the asset again without requesting a
+row. A layer that does not say is refetched on every load.
+
 lib/carto.py is the same file for Carto: diff the two to see what a new system of this shape needs.
 """
 
@@ -21,7 +26,9 @@ import dagster as dg
 import yaml
 from dlt.sources.helpers import requests  # requests with retries; raises on an HTTP error
 
+from phl_data_commons.lib.config import raw_url
 from phl_data_commons.lib.land import NAMES, feature_row, landed, pipeline
+from phl_data_commons.lib.store import open_store
 
 TYPES = {"esriFieldTypeDouble": "double", "esriFieldTypeSingle": "double", "esriFieldTypeOID": "bigint",
          "esriFieldTypeInteger": "bigint", "esriFieldTypeSmallInteger": "bigint",
@@ -45,9 +52,28 @@ def get(url: str, **params) -> dict:
     return body
 
 
-def rows_and_columns(config: dict, t: dict):
+def last_edit(layer: dict) -> int | None:
+    """When the layer last changed, its data or its fields (epoch ms); None when it does not say."""
+    return (layer.get("editingInfo") or {}).get("lastEditDate")
+
+
+def unchanged(context: dg.AssetExecutionContext, publisher: str, key: dg.AssetKey, edited: int | None) -> dict | None:
+    """The last load's metadata, when it found the layer as it is now and its rows are still in the raw root."""
+    if edited is None:
+        return None
+    record = context.instance.get_latest_materialization_event(key)
+    meta = record.asset_materialization.metadata if record and record.asset_materialization else {}
+    if "last_edit" not in meta or meta["last_edit"].value != edited:
+        return None
+    if not open_store(raw_url()).list(f"{publisher}/{key.path[-1]}/rows/", ".parquet"):
+        return None
+    return {k: v.value for k, v in meta.items()}
+
+
+def rows_and_columns(config: dict, t: dict, layer: dict):
+    """The layer's rows, a page at a time, and its columns typed from layer, its f=json description
+    (the field list types each column, so an empty one still lands)."""
     layer_url = url(config, t)
-    layer = get(layer_url, f="json")  # the layer's field list types each column, so an empty one still lands
     columns = {NAMES.normalize_identifier(f["name"]): {"data_type": TYPES.get(f["type"], "text")} for f in layer["fields"]}
     columns |= {"geometry": {"data_type": "text"}} if layer.get("geometryType") else {}
     size = min(1000, layer["maxRecordCount"])
@@ -75,9 +101,19 @@ def layers(publisher: str, path: Path) -> dg.AssetsDefinition:
         for name, t in tables.items()])
     def load(context: dg.AssetExecutionContext):
         for key in context.selected_asset_keys:
-            rows, columns = rows_and_columns(config, tables[key.path[-1]])
+            t = tables[key.path[-1]]
+            layer = get(url(config, t), f="json")
+            edited = last_edit(layer)
+            version = dg.DataVersion(str(edited)) if edited else None
+            if before := unchanged(context, publisher, key, edited):
+                context.log.info(f"{key.to_user_string()}: unchanged since {edited} (editingInfo.lastEditDate); not refetched")
+                yield dg.MaterializeResult(asset_key=key, data_version=version, metadata={
+                    "rows": before.get("rows", 0), "last_edit": edited, "refetched": False})
+                continue
+            rows, columns = rows_and_columns(config, t, layer)
             p = pipeline(publisher, key.path[-1])
             p.run(rows, table_name="rows", columns=columns, write_disposition="replace", loader_file_format="parquet")
-            yield dg.MaterializeResult(asset_key=key, metadata={"rows": landed(p)})
+            meta = {"rows": landed(p), "refetched": True} | ({"last_edit": edited} if edited else {})
+            yield dg.MaterializeResult(asset_key=key, data_version=version, metadata=meta)
 
     return load

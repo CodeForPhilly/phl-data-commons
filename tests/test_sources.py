@@ -58,3 +58,44 @@ def test_another_publishers_arcgis_list_lands_under_its_own_name(data_root, inst
     assert mat.materialization.asset_key == dg.AssetKey(["septa", "regional_rail_stations"])
     assert mat.materialization.metadata["rows"].value == 2
     assert (data_root / "raw" / "septa" / "regional_rail_stations" / "rows").is_dir()
+
+
+def test_an_arcgis_layer_is_refetched_only_when_its_last_edit_date_changes(data_root, instance):
+    """The loader records editingInfo.lastEditDate; a later load that finds the same value requests no rows."""
+    layer = "https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/SEPTA_-_Regional_Rail_Stations/FeatureServer/0"
+    key = dg.AssetKey(["septa", "regional_rail_stations"])
+
+    def load(edited: int):
+        from phl_data_commons.defs.septa import arcgis as septa
+
+        meta = {**fixture("arcgis_layer.json"), "editingInfo": {"lastEditDate": edited}}
+        with responses.RequestsMock(assert_all_requests_are_fired=False) as rsps:
+            rsps.add(responses.GET, re.compile(re.escape(layer) + r"\?"), json=meta)
+            query = rsps.add(responses.GET, re.compile(re.escape(layer) + r"/query"),
+                             body=(FIXTURES / "arcgis_page_8.geojson").read_text())
+            result = dg.materialize([septa.septa_arcgis], selection=[key], instance=instance)
+        assert result.success
+        [mat] = result.get_asset_materialization_events()
+        return query.call_count, {k: v.value for k, v in mat.materialization.metadata.items()}
+
+    assert load(1797040635586) == (1, {"rows": 2, "refetched": True, "last_edit": 1797040635586})
+    assert load(1797040635586) == (0, {"rows": 2, "refetched": False, "last_edit": 1797040635586})
+    assert load(1797999999999) == (1, {"rows": 2, "refetched": True, "last_edit": 1797999999999})
+
+
+def test_an_arcgis_layer_is_refetched_when_its_rows_are_gone(data_root, instance):
+    """The same lastEditDate does not skip a load when the raw rows were removed since."""
+    import shutil
+
+    layer = "https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/SEPTA_-_Regional_Rail_Stations/FeatureServer/0"
+    key = dg.AssetKey(["septa", "regional_rail_stations"])
+    from phl_data_commons.defs.septa import arcgis as septa
+
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as rsps:
+        rsps.add(responses.GET, re.compile(re.escape(layer) + r"\?"), json=fixture("arcgis_layer.json"))
+        query = rsps.add(responses.GET, re.compile(re.escape(layer) + r"/query"),
+                         body=(FIXTURES / "arcgis_page_8.geojson").read_text())
+        assert dg.materialize([septa.septa_arcgis], selection=[key], instance=instance).success
+        shutil.rmtree(data_root / "raw" / "septa" / "regional_rail_stations" / "rows")
+        assert dg.materialize([septa.septa_arcgis], selection=[key], instance=instance).success
+        assert query.call_count == 2
