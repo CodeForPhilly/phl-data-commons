@@ -60,6 +60,9 @@ def loader_line(entry: dict) -> tuple[str, str]:
         return m["services"], f"  - {{{item}}}\n"
     if entry["source"] == "carto":
         item = f"table: {entry['table']}" + (f", name: {entry['name']}" if entry["name"] != entry["table"] else "")
+        if entry.get("mode") == "yearly":  # loaded by year: lib/carto.py's by_year, first_year and changed
+            item += f", by_year: {entry['date_col']}, first_year: {entry['first_year']}"
+            item += f", changed: {entry['edit_col']}" if entry.get("edit_col") else ""
         return "https://phl.carto.com/api/v2/sql", f"  - {{{item}}}\n"
     raise ValueError(f"{entry['id']}: no loader reads source {entry['source']!r} yet")
 

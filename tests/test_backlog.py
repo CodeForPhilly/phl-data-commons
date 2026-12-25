@@ -167,3 +167,19 @@ def test_a_new_publishers_dbt_source_reads_raw_rows_like_every_other(tmp_path, d
     [septa] = yaml.safe_load((DBT_DIR / "models/staging/septa/_septa__sources.yml").read_text())["sources"]
     assert source["meta"] == {"external_location": septa["meta"]["external_location"].replace("/septa/", "/newpub/")}
     assert source["name"] == "newpub" and [t["name"] for t in source["tables"]] == ["lots"]
+
+
+def test_a_listing_loaded_by_year_gets_a_by_year_line():
+    entry = {"id": "x", "source": "carto", "table": "permits", "name": "li_permits", "mode": "yearly",
+             "date_col": "permitissuedate", "first_year": 2007, "edit_col": "mostrecentinsp"}
+    assert backlog.loader_line(entry)[1] == (
+        "  - {table: permits, name: li_permits, by_year: permitissuedate, first_year: 2007, changed: mostrecentinsp}\n")
+
+
+def test_a_table_loaded_by_year_gets_a_year_column_and_one_file_per_year():
+    assert new_collection.year_column("phila", "shooting_victims") == "date_"
+    assert new_collection.year_column("phila", "polling_places") is None
+    [model] = new_collection.model_yaml("phila", "shooting_victims", [("datex", "VARCHAR")], by_year="date_")["models"]
+    assert model["config"] == {"options": {"partition_by": "year", "overwrite": True}}
+    assert model["columns"][-1]["name"] == "year"
+    assert model["columns"][-1]["meta"] == {"expr": 'left(cast("datex" as varchar), 4)'}  # as stg_phila__shooting_victims

@@ -16,6 +16,9 @@ publisher's dbt source, dbt/models/staging/<publisher>/_<publisher>__sources.yml
 for a new publisher), and deletes the listing from backlog.yaml. Otherwise it prints the source
 entry to add by hand.
 
+A table its publisher's carto_tables.yaml loads by year (by_year) also gets the column `year`, the
+year of its date column, and is configured to build one file per year, as shooting victims is.
+
 Every column gets a description starting with "Not yet documented", which the dbt test
 assert_no_stub_descriptions reports as a warning until a person replaces it with what the column
 means. To publish the table, add meta.published to the model (id, topic, title, source_page,
@@ -30,8 +33,9 @@ import sys
 import duckdb
 import yaml
 
-from phl_data_commons.lib import backlog
-from phl_data_commons.lib.config import DBT_DIR, data_root
+from phl_data_commons.lib import backlog, carto
+from phl_data_commons.lib.config import DBT_DIR, REPO_ROOT, data_root
+from phl_data_commons.lib.land import NAMES
 from phl_data_commons.lib.publish import PUBLISHERS
 
 STUB = "Not yet documented"
@@ -45,7 +49,14 @@ def landed_columns(publisher: str, table: str) -> list[tuple[str, str]]:
     return [(name, str(typ)) for name, typ in zip(rel.columns, rel.types, strict=True) if not name.startswith("_dlt")]
 
 
-def model_yaml(publisher: str, table: str, columns: list[tuple[str, str]], listing: dict | None = None) -> dict:
+def year_column(publisher: str, table: str) -> str | None:
+    """The date column a table is loaded by year by (by_year in its publisher's carto_tables.yaml), if any."""
+    path = REPO_ROOT / "src" / "phl_data_commons" / "defs" / publisher / "carto_tables.yaml"
+    return carto.read(path)[1].get(table, {}).get("by_year") if path.exists() else None
+
+
+def model_yaml(publisher: str, table: str, columns: list[tuple[str, str]], listing: dict | None = None,
+               by_year: str | None = None) -> dict:
     cols = []
     for name, typ in columns:
         if name == "geometry":
@@ -60,6 +71,11 @@ def model_yaml(publisher: str, table: str, columns: list[tuple[str, str]], listi
         model["meta"] = {"published": {
             "id": listing["id"], "topic": listing["topic"], "title": listing["title"],
             "source_page": listing["frequency_source"], "update_frequency": listing["update_frequency"]}}
+    if by_year:  # one published file per year, as stg_phila__shooting_victims
+        model["config"] = {"options": {"partition_by": "year", "overwrite": True}}
+        cols.append({"name": "year", "description": f"Year of {by_year}, as text; null when the row has no date. The published "
+                     "file is split into one Hive partition per value.",
+                     "meta": {"expr": f'left(cast("{NAMES.normalize_identifier(by_year)}" as varchar), 4)'}})
     return {"version": 2, "models": [{**model, "columns": cols}]}
 
 
@@ -102,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
     listing = backlog.find_asset(args.publisher, args.table, backlog.BACKLOG)
     folder.mkdir(parents=True, exist_ok=True)
     sql.write_text(f"{{{{ stage('{args.publisher}', '{args.table}') }}}}\n")
-    doc = model_yaml(args.publisher, args.table, columns, listing)
+    doc = model_yaml(args.publisher, args.table, columns, listing, year_column(args.publisher, args.table))
     sql.with_suffix(".yml").write_text(yaml.safe_dump(doc, sort_keys=False, width=100, allow_unicode=True))
     print(f"wrote {sql.relative_to(DBT_DIR)} and its .yml ({len(columns)} columns)")
     if listing:
