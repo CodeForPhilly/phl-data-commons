@@ -22,9 +22,28 @@ PUBLISHED_PATHS = sorted([
     "transportation/indego_stations", "economy/li_demolitions", "public_safety/li_imm_dang", "public_safety/li_unsafe",
     "public_safety/ppd_complainant_demographics", "public_safety/ppd_complaint_disciplines",
     "public_safety/ppd_complaints", "public_safety/ppd_complaints_history",
-    # promoted from backlog.yaml
+    # promoted from the Open Data Philly listings ported from ODP-Portolan
     "boundaries/political_divisions", "property/real_estate_tax_balances_zip_code",
     "transportation/septa_highspeed_stations", "transportation/septa_trolley_stations",
+    "arts_culture_history/landmark_alias", "arts_culture_history/landmark_points",
+    "arts_culture_history/landmark_poly", "boundaries/census_block_groups_1990",
+    "boundaries/census_block_groups_2000", "boundaries/census_block_groups_2010",
+    "boundaries/census_block_groups_2020", "boundaries/census_blocks_2000", "boundaries/census_blocks_2010",
+    "boundaries/census_blocks_2020", "boundaries/census_tracts_1990", "boundaries/census_tracts_2000",
+    "boundaries/census_tracts_2010", "boundaries/census_tracts_2020", "boundaries/council_districts_1990",
+    "boundaries/council_districts_2000", "boundaries/council_districts_2016", "economy/li_business_licenses",
+    "economy/real_estate_transfers", "environment/historic_streams_arc", "environment/historic_streams_poly",
+    "environment/ppr_tree_inventory", "environment/service_requests_311",
+    "health_human_services/lhhp_lead_certifications", "land_use_zoning/land_use", "land_use_zoning/li_permits",
+    "land_use_zoning/zoning_basedistricts", "land_use_zoning/zoning_overlays", "property/dor_parcel",
+    "property/li_building_footprints", "property/opa_properties_public",
+    "property/real_estate_tax_balances_census_tract", "property/real_estate_tax_balances_council_district",
+    "property/vacant_indicators_bldg", "property/vacant_indicators_land", "public_safety/crime_incidents",
+    "public_safety/li_violations", "transportation/septa_highspeed_lines",
+    "transportation/septa_regional_rail_lines", "transportation/septa_regional_rail_station_summary",
+    "transportation/septa_ridership_by_mode", "transportation/septa_ridership_by_route",
+    "transportation/septa_transit_routes", "transportation/septa_transit_stops",
+    "transportation/septa_trolley_lines", "transportation/street_centerline",
 ])
 
 
@@ -70,11 +89,14 @@ def test_shooting_victims_publishes_by_year_behind_a_blocking_check():
 
 def test_schedules_and_jobs_keep_their_names():
     repo = defs.get_repository_def()
-    assert {s.name for s in repo.schedule_defs} == {"nightly_refresh", "nightly_shooting_victims_years"}
+    by_year = ["shooting_victims", "crime_incidents", "li_permits", "li_violations", "real_estate_transfers",
+               "service_requests_311"]
+    assert {s.name for s in repo.schedule_defs} == {"nightly_refresh"} | {f"nightly_{t}_years" for t in by_year}
     for s in repo.schedule_defs:
         assert s.default_status == dg.DefaultScheduleStatus.RUNNING
     refresh = repo.get_job("refresh").asset_layer.selected_asset_keys
-    assert dg.AssetKey(["phila", "shooting_victims"]) not in refresh
+    assert not {dg.AssetKey(["phila", t]) for t in by_year} & refresh
+    assert dg.AssetKey(["phila", "opa_properties_public"]) in refresh  # loaded whole, nightly
     assert {dg.AssetKey(["indego", "stations"]), dg.AssetKey(["published", "docs"])} <= refresh
 
 
@@ -88,3 +110,13 @@ def test_the_docs_page_comes_after_every_dbt_model():
                 todo.append(parent)
     models = {k for k in GRAPH.get_all_asset_keys() if "dbt" in (GRAPH.get(k).kinds or set())} - {docs}
     assert models <= ancestors
+
+
+def test_every_table_loaded_by_year_publishes_by_year_behind_a_blocking_check():
+    for table in ["shooting_victims", "crime_incidents", "li_permits", "li_violations", "real_estate_transfers",
+                  "service_requests_311"]:
+        assert GRAPH.get(dg.AssetKey(["phila", table])).partitions_def is not None
+        [p] = [p for p in published().values() if p["id"] == table]
+        assert p["by_year"] and p["model"] == f"stg_phila__{table}"
+        spec = GRAPH.get_check_spec(dg.AssetCheckKey(dg.AssetKey(f"stg_phila__{table}"), "partitions_never_shrink"))
+        assert spec.blocking

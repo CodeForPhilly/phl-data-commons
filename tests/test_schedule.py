@@ -57,14 +57,14 @@ def test_any_carto_table_can_load_by_year_from_one_line(tmp_path):
     """A by_year line gives the table its year partitions, its load job and its nightly schedule."""
     path = tmp_path / "carto_tables.yaml"
     path.write_text("sql_api: https://phl.carto.com/api/v2/sql\ntables:\n  - {table: polling_places}\n"
-                    "  - {table: permits, name: li_permits, by_year: permitissuedate, first_year: 2007}\n")
+                    "  - {table: permits, name: test_permits, by_year: permitissuedate, first_year: 2007}\n")
     defs = carto.tables("phila", path)
     assets = {k: a for a in defs.assets for k in a.keys}
-    years = assets[dg.AssetKey(["phila", "li_permits"])]
+    years = assets[dg.AssetKey(["phila", "test_permits"])]
     keys = years.partitions_def.get_partition_keys()
     assert keys[0] == "2007" and keys[-2] == str(NOW.year) and keys[-1] == NO_DATE
     assert assets[dg.AssetKey(["phila", "polling_places"])].partitions_def is None
-    assert [(s.name, s.job_name) for s in defs.schedules] == [("nightly_li_permits_years", "load_li_permits_years")]
+    assert [(s.name, s.job_name) for s in defs.schedules] == [("nightly_test_permits_years", "load_test_permits_years")]
     assert not defs.asset_checks  # no staging model for it yet, so no shrink check either
 
 
