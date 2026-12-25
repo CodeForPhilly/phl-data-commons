@@ -1,0 +1,172 @@
+version: 2
+models:
+- name: stg_phila__opa_properties_public
+  description: 'OPA Properties, published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/philadelphia-properties-and-assessment-history/'
+  meta:
+    published:
+      id: opa_properties_public
+      topic: property
+      title: OPA Properties
+      source_page: https://opendataphilly.org/datasets/philadelphia-properties-and-assessment-history/
+      update_frequency: daily
+  columns:
+  - name: cartodb_id
+    description: 'Not yet documented: the source field cartodb_id (double).'
+  - name: assessment_date
+    description: 'Not yet documented: the source field assessment_date (varchar).'
+  - name: basements
+    description: 'Not yet documented: the source field basements (varchar).'
+  - name: beginning_point
+    description: 'Not yet documented: the source field beginning_point (varchar).'
+  - name: book_and_page
+    description: 'Not yet documented: the source field book_and_page (varchar).'
+  - name: building_code
+    description: 'Not yet documented: the source field building_code (varchar).'
+  - name: building_code_description
+    description: 'Not yet documented: the source field building_code_description (varchar).'
+  - name: category_code
+    description: 'Not yet documented: the source field category_code (varchar).'
+  - name: category_code_description
+    description: 'Not yet documented: the source field category_code_description (varchar).'
+  - name: census_tract
+    description: 'Not yet documented: the source field census_tract (varchar).'
+  - name: central_air
+    description: 'Not yet documented: the source field central_air (varchar).'
+  - name: cross_reference
+    description: 'Not yet documented: the source field cross_reference (varchar).'
+  - name: date_exterior_condition
+    description: 'Not yet documented: the source field date_exterior_condition (varchar).'
+  - name: depth
+    description: 'Not yet documented: the source field depth (double).'
+  - name: exempt_building
+    description: 'Not yet documented: the source field exempt_building (double).'
+  - name: exempt_land
+    description: 'Not yet documented: the source field exempt_land (double).'
+  - name: exterior_condition
+    description: 'Not yet documented: the source field exterior_condition (varchar).'
+  - name: fireplaces
+    description: 'Not yet documented: the source field fireplaces (double).'
+  - name: frontage
+    description: 'Not yet documented: the source field frontage (double).'
+  - name: fuel
+    description: 'Not yet documented: the source field fuel (varchar).'
+  - name: garage_spaces
+    description: 'Not yet documented: the source field garage_spaces (double).'
+  - name: garage_type
+    description: 'Not yet documented: the source field garage_type (varchar).'
+  - name: general_construction
+    description: 'Not yet documented: the source field general_construction (varchar).'
+  - name: geographic_ward
+    description: 'Not yet documented: the source field geographic_ward (varchar).'
+  - name: homestead_exemption
+    description: 'Not yet documented: the source field homestead_exemption (double).'
+  - name: house_extension
+    description: 'Not yet documented: the source field house_extension (varchar).'
+  - name: house_number
+    description: 'Not yet documented: the source field house_number (varchar).'
+  - name: interior_condition
+    description: 'Not yet documented: the source field interior_condition (varchar).'
+  - name: location
+    description: 'Not yet documented: the source field location (varchar).'
+  - name: mailing_address_1
+    description: 'Not yet documented: the source field mailing_address_1 (varchar).'
+  - name: mailing_address_2
+    description: 'Not yet documented: the source field mailing_address_2 (varchar).'
+  - name: mailing_care_of
+    description: 'Not yet documented: the source field mailing_care_of (varchar).'
+  - name: mailing_city_state
+    description: 'Not yet documented: the source field mailing_city_state (varchar).'
+  - name: mailing_street
+    description: 'Not yet documented: the source field mailing_street (varchar).'
+  - name: mailing_zip
+    description: 'Not yet documented: the source field mailing_zip (varchar).'
+  - name: market_value
+    description: 'Not yet documented: the source field market_value (double).'
+  - name: market_value_date
+    description: 'Not yet documented: the source field market_value_date (varchar).'
+  - name: number_of_bathrooms
+    description: 'Not yet documented: the source field number_of_bathrooms (double).'
+  - name: number_of_bedrooms
+    description: 'Not yet documented: the source field number_of_bedrooms (double).'
+  - name: number_of_rooms
+    description: 'Not yet documented: the source field number_of_rooms (double).'
+  - name: number_stories
+    description: 'Not yet documented: the source field number_stories (double).'
+  - name: off_street_open
+    description: 'Not yet documented: the source field off_street_open (double).'
+  - name: other_building
+    description: 'Not yet documented: the source field other_building (varchar).'
+  - name: owner_1
+    description: 'Not yet documented: the source field owner_1 (varchar).'
+  - name: owner_2
+    description: 'Not yet documented: the source field owner_2 (varchar).'
+  - name: parcel_number
+    description: 'Not yet documented: the source field parcel_number (varchar).'
+  - name: parcel_shape
+    description: 'Not yet documented: the source field parcel_shape (varchar).'
+  - name: quality_grade
+    description: 'Not yet documented: the source field quality_grade (varchar).'
+  - name: recording_date
+    description: 'Not yet documented: the source field recording_date (varchar).'
+  - name: registry_number
+    description: 'Not yet documented: the source field registry_number (varchar).'
+  - name: sale_date
+    description: 'Not yet documented: the source field sale_date (varchar).'
+  - name: sale_price
+    description: 'Not yet documented: the source field sale_price (double).'
+  - name: separate_utilities
+    description: 'Not yet documented: the source field separate_utilities (varchar).'
+  - name: sewer
+    description: 'Not yet documented: the source field sewer (varchar).'
+  - name: site_type
+    description: 'Not yet documented: the source field site_type (varchar).'
+  - name: state_code
+    description: 'Not yet documented: the source field state_code (varchar).'
+  - name: street_code
+    description: 'Not yet documented: the source field street_code (varchar).'
+  - name: street_designation
+    description: 'Not yet documented: the source field street_designation (varchar).'
+  - name: street_direction
+    description: 'Not yet documented: the source field street_direction (varchar).'
+  - name: street_name
+    description: 'Not yet documented: the source field street_name (varchar).'
+  - name: suffix
+    description: 'Not yet documented: the source field suffix (varchar).'
+  - name: taxable_building
+    description: 'Not yet documented: the source field taxable_building (double).'
+  - name: taxable_land
+    description: 'Not yet documented: the source field taxable_land (double).'
+  - name: topography
+    description: 'Not yet documented: the source field topography (varchar).'
+  - name: total_area
+    description: 'Not yet documented: the source field total_area (double).'
+  - name: total_livable_area
+    description: 'Not yet documented: the source field total_livable_area (double).'
+  - name: type_heater
+    description: 'Not yet documented: the source field type_heater (varchar).'
+  - name: unfinished
+    description: 'Not yet documented: the source field unfinished (varchar).'
+  - name: unit
+    description: 'Not yet documented: the source field unit (varchar).'
+  - name: utility
+    description: 'Not yet documented: the source field utility (varchar).'
+  - name: view_type
+    description: 'Not yet documented: the source field view_type (varchar).'
+  - name: year_built
+    description: 'Not yet documented: the source field year_built (varchar).'
+  - name: year_built_estimate
+    description: 'Not yet documented: the source field year_built_estimate (varchar).'
+  - name: zip_code
+    description: 'Not yet documented: the source field zip_code (varchar).'
+  - name: zoning
+    description: 'Not yet documented: the source field zoning (varchar).'
+  - name: pin
+    description: 'Not yet documented: the source field pin (double).'
+  - name: building_code_new
+    description: 'Not yet documented: the source field building_code_new (varchar).'
+  - name: building_code_description_new
+    description: 'Not yet documented: the source field building_code_description_new (varchar).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

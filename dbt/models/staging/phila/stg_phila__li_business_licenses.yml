@@ -1,0 +1,106 @@
+version: 2
+models:
+- name: stg_phila__li_business_licenses
+  description: 'L&I Business Licenses, published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/licenses-and-inspections-business-licenses/'
+  meta:
+    published:
+      id: li_business_licenses
+      topic: economy
+      title: L&I Business Licenses
+      source_page: https://opendataphilly.org/datasets/licenses-and-inspections-business-licenses/
+      update_frequency: daily
+  columns:
+  - name: cartodb_id
+    description: 'Not yet documented: the source field cartodb_id (double).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (double).'
+  - name: posse_jobid
+    description: 'Not yet documented: the source field posse_jobid (varchar).'
+  - name: addressobjectid
+    description: 'Not yet documented: the source field addressobjectid (double).'
+  - name: council_district
+    description: 'Not yet documented: the source field council_district (varchar).'
+  - name: address
+    description: 'Not yet documented: the source field address (varchar).'
+  - name: unit_type
+    description: 'Not yet documented: the source field unit_type (varchar).'
+  - name: unit_num
+    description: 'Not yet documented: the source field unit_num (varchar).'
+  - name: zip
+    description: 'Not yet documented: the source field zip (varchar).'
+  - name: censustract
+    description: 'Not yet documented: the source field censustract (varchar).'
+  - name: parcel_id_num
+    description: 'Not yet documented: the source field parcel_id_num (varchar).'
+  - name: opa_account_num
+    description: 'Not yet documented: the source field opa_account_num (varchar).'
+  - name: opa_owner
+    description: 'Not yet documented: the source field opa_owner (varchar).'
+  - name: owneroccupied
+    description: 'Not yet documented: the source field owneroccupied (varchar).'
+  - name: addressed_license
+    description: 'Not yet documented: the source field addressed_license (varchar).'
+  - name: licensenum
+    description: 'Not yet documented: the source field licensenum (varchar).'
+  - name: revenuecode
+    description: 'Not yet documented: the source field revenuecode (varchar).'
+  - name: licensetype
+    description: 'Not yet documented: the source field licensetype (varchar).'
+  - name: rentalcategory
+    description: 'Not yet documented: the source field rentalcategory (varchar).'
+  - name: initialissuedate
+    description: 'Not yet documented: the source field initialissuedate (varchar).'
+  - name: mostrecentissuedate
+    description: 'Not yet documented: the source field mostrecentissuedate (varchar).'
+  - name: expirationdate
+    description: 'Not yet documented: the source field expirationdate (varchar).'
+  - name: inactivedate
+    description: 'Not yet documented: the source field inactivedate (varchar).'
+  - name: licensestatus
+    description: 'Not yet documented: the source field licensestatus (varchar).'
+  - name: numberofunits
+    description: 'Not yet documented: the source field numberofunits (double).'
+  - name: legalfirstname
+    description: 'Not yet documented: the source field legalfirstname (varchar).'
+  - name: legallastname
+    description: 'Not yet documented: the source field legallastname (varchar).'
+  - name: legalname
+    description: 'Not yet documented: the source field legalname (varchar).'
+  - name: legalentitytype
+    description: 'Not yet documented: the source field legalentitytype (varchar).'
+  - name: business_name
+    description: 'Not yet documented: the source field business_name (varchar).'
+  - name: business_mailing_address
+    description: 'Not yet documented: the source field business_mailing_address (varchar).'
+  - name: ownercontact1name
+    description: 'Not yet documented: the source field ownercontact1name (varchar).'
+  - name: ownercontact1mailingaddress
+    description: 'Not yet documented: the source field ownercontact1mailingaddress (varchar).'
+  - name: ownercontact1city
+    description: 'Not yet documented: the source field ownercontact1city (varchar).'
+  - name: ownercontact1state
+    description: 'Not yet documented: the source field ownercontact1state (varchar).'
+  - name: ownercontact1zippostalcode
+    description: 'Not yet documented: the source field ownercontact1zippostalcode (varchar).'
+  - name: ownercontact2name
+    description: 'Not yet documented: the source field ownercontact2name (varchar).'
+  - name: ownercontact2mailingaddress
+    description: 'Not yet documented: the source field ownercontact2mailingaddress (varchar).'
+  - name: ownercontact2city
+    description: 'Not yet documented: the source field ownercontact2city (varchar).'
+  - name: ownercontact2state
+    description: 'Not yet documented: the source field ownercontact2state (varchar).'
+  - name: ownercontact2zippostalcode
+    description: 'Not yet documented: the source field ownercontact2zippostalcode (varchar).'
+  - name: geocode_x
+    description: 'Not yet documented: the source field geocode_x (double).'
+  - name: geocode_y
+    description: 'Not yet documented: the source field geocode_y (double).'
+  - name: ownerismanagingagentinphilly
+    description: 'Not yet documented: the source field ownerismanagingagentinphilly (varchar).'
+  - name: cal_number
+    description: 'Not yet documented: the source field cal_number (varchar).'
+  - name: effectivedate
+    description: 'Not yet documented: the source field effectivedate (varchar).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

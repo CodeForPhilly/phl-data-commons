@@ -1,0 +1,42 @@
+version: 2
+models:
+- name: stg_phila__real_estate_tax_balances_zip_code
+  description: >-
+    Real estate tax owed on Philadelphia properties, summed by ZIP Code, as the City publishes it:
+    one row per ZIP Code, plus one row, Other/Unidentified, for properties the City could not place
+    in one. It counts properties with an overdue balance (unpaid tax of the current year, not yet
+    delinquent) or a delinquent one (unpaid tax of an earlier year), including those in a payment
+    agreement. A summary at the time of the load, with no date of its own. No geometry: join
+    zip_code to zip_codes.code to map it. Source page:
+    https://opendataphilly.org/datasets/real-estate-tax-balances/
+  meta:
+    published:
+      id: real_estate_tax_balances_zip_code
+      topic: property
+      title: Real Estate Tax Balances by ZIP Code
+      source_page: https://opendataphilly.org/datasets/real-estate-tax-balances/
+      update_frequency: unstated
+  columns:
+  - name: objectid
+    description: Row id the City's ArcGIS layer assigns; not stable across republishing.
+  - name: zip_code
+    description: The five-digit ZIP Code, as text, or Other/Unidentified for properties placed in none.
+    data_tests: [unique, not_null]
+  - name: num_props
+    description: Number of properties in the ZIP Code with a balance owed.
+  - name: min_period
+    description: The earliest tax year still owed on any of those properties.
+  - name: max_period
+    description: The latest tax year owed on any of those properties.
+  - name: principal
+    description: Unpaid tax owed, in dollars, without interest, penalties or other charges.
+  - name: interest
+    description: Interest owed on the unpaid tax, in dollars.
+  - name: penalty
+    description: Penalties owed on the unpaid tax, in dollars.
+  - name: other
+    description: Other charges owed, in dollars.
+  - name: balance
+    description: Everything owed, in dollars; principal, interest, penalty and other add up to it.
+  - name: avg_balance
+    description: balance divided by num_props, in dollars, as the City computes it.

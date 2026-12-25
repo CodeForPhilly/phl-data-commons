@@ -1,0 +1,35 @@
+version: 2
+models:
+- name: stg_phila__real_estate_tax_balances_census_tract
+  description: 'Real Estate Tax Balances by Census Tract, published by City of Philadelphia. Source page:
+    https://opendataphilly.org/datasets/real-estate-tax-balances/'
+  meta:
+    published:
+      id: real_estate_tax_balances_census_tract
+      topic: property
+      title: Real Estate Tax Balances by Census Tract
+      source_page: https://opendataphilly.org/datasets/real-estate-tax-balances/
+      update_frequency: unstated
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: census_tract
+    description: 'Not yet documented: the source field census_tract (varchar).'
+  - name: num_props
+    description: 'Not yet documented: the source field num_props (bigint).'
+  - name: min_period
+    description: 'Not yet documented: the source field min_period (bigint).'
+  - name: max_period
+    description: 'Not yet documented: the source field max_period (bigint).'
+  - name: principal
+    description: 'Not yet documented: the source field principal (double).'
+  - name: interest
+    description: 'Not yet documented: the source field interest (double).'
+  - name: penalty
+    description: 'Not yet documented: the source field penalty (double).'
+  - name: other
+    description: 'Not yet documented: the source field other (double).'
+  - name: balance
+    description: 'Not yet documented: the source field balance (double).'
+  - name: avg_balance
+    description: 'Not yet documented: the source field avg_balance (double).'

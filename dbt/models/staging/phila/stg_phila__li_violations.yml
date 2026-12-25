@@ -1,0 +1,91 @@
+version: 2
+models:
+- name: stg_phila__li_violations
+  description: 'L&I Code Violations, published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/licenses-and-inspections-code-violations/'
+  meta:
+    published:
+      id: li_violations
+      topic: public_safety
+      title: L&I Code Violations
+      source_page: https://opendataphilly.org/datasets/licenses-and-inspections-code-violations/
+      update_frequency: daily
+  config:
+    options:
+      partition_by: year
+      overwrite: true
+  columns:
+  - name: cartodb_id
+    description: 'Not yet documented: the source field cartodb_id (double).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (double).'
+  - name: posse_jobid
+    description: 'Not yet documented: the source field posse_jobid (varchar).'
+  - name: addressobjectid
+    description: 'Not yet documented: the source field addressobjectid (varchar).'
+  - name: parcel_id_num
+    description: 'Not yet documented: the source field parcel_id_num (varchar).'
+  - name: casenumber
+    description: 'Not yet documented: the source field casenumber (varchar).'
+  - name: casecreateddate
+    description: 'Not yet documented: the source field casecreateddate (varchar).'
+  - name: casecompleteddate
+    description: 'Not yet documented: the source field casecompleteddate (varchar).'
+  - name: council_district
+    description: 'Not yet documented: the source field council_district (varchar).'
+  - name: casetype
+    description: 'Not yet documented: the source field casetype (varchar).'
+  - name: casestatus
+    description: 'Not yet documented: the source field casestatus (varchar).'
+  - name: caseresponsibility
+    description: 'Not yet documented: the source field caseresponsibility (varchar).'
+  - name: caseprioritydesc
+    description: 'Not yet documented: the source field caseprioritydesc (varchar).'
+  - name: violationnumber
+    description: 'Not yet documented: the source field violationnumber (varchar).'
+  - name: violationdate
+    description: 'Not yet documented: the source field violationdate (varchar).'
+  - name: violationcode
+    description: 'Not yet documented: the source field violationcode (varchar).'
+  - name: violationcodetitle
+    description: 'Not yet documented: the source field violationcodetitle (varchar).'
+  - name: violationstatus
+    description: 'Not yet documented: the source field violationstatus (varchar).'
+  - name: violationresolutiondate
+    description: 'Not yet documented: the source field violationresolutiondate (varchar).'
+  - name: violationresolutioncode
+    description: 'Not yet documented: the source field violationresolutioncode (varchar).'
+  - name: mostrecentinvestigation
+    description: 'Not yet documented: the source field mostrecentinvestigation (varchar).'
+  - name: publicnov
+    description: 'Not yet documented: the source field publicnov (varchar).'
+  - name: opa_account_num
+    description: 'Not yet documented: the source field opa_account_num (varchar).'
+  - name: address
+    description: 'Not yet documented: the source field address (varchar).'
+  - name: unit_type
+    description: 'Not yet documented: the source field unit_type (varchar).'
+  - name: unit_num
+    description: 'Not yet documented: the source field unit_num (varchar).'
+  - name: zip
+    description: 'Not yet documented: the source field zip (varchar).'
+  - name: censustract
+    description: 'Not yet documented: the source field censustract (varchar).'
+  - name: opa_owner
+    description: 'Not yet documented: the source field opa_owner (varchar).'
+  - name: systemofrecord
+    description: 'Not yet documented: the source field systemofrecord (varchar).'
+  - name: geocode_x
+    description: 'Not yet documented: the source field geocode_x (double).'
+  - name: geocode_y
+    description: 'Not yet documented: the source field geocode_y (double).'
+  - name: underappeal
+    description: 'Not yet documented: the source field underappeal (varchar).'
+  - name: simplifiedviolationstatus
+    description: 'Not yet documented: the source field simplifiedviolationstatus (varchar).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).
+  - name: year
+    description: Year of violationdate, as text; null when the row has no date. The published file is
+      split into one Hive partition per value.
+    meta:
+      expr: left(cast("violationdate" as varchar), 4)

@@ -1,0 +1,26 @@
+version: 2
+models:
+- name: stg_phila__ppr_tree_inventory
+  description: 'Tree Inventory (latest year), published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/philadelphia-tree-inventory/'
+  meta:
+    published:
+      id: ppr_tree_inventory
+      topic: environment
+      title: Tree Inventory (latest year)
+      source_page: https://opendataphilly.org/datasets/philadelphia-tree-inventory/
+      update_frequency: yearly
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: tree_name
+    description: 'Not yet documented: the source field tree_name (varchar).'
+  - name: tree_dbh
+    description: 'Not yet documented: the source field tree_dbh (double).'
+  - name: year
+    description: 'Not yet documented: the source field year (varchar).'
+  - name: loc_y
+    description: 'Not yet documented: the source field loc_y (double).'
+  - name: loc_x
+    description: 'Not yet documented: the source field loc_x (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

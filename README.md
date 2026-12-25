@@ -21,13 +21,20 @@ Runs locally, and is deployed on Google Cloud Run (project `phl-data-commons`, r
 `data.phl.io`, starting at <https://storage.googleapis.com/data.phl.io/catalog.json>
 (see [Where the files are](#where-the-files-are)).
 
-- 23 tables from three publishers load and publish end to end:
-  - **phila**, the City of Philadelphia: 11 ArcGIS layers (council districts, political wards,
-    the bike network, zoning descriptions, city limits, ZIP codes, police districts,
-    neighborhoods, elementary school catchments, state House and Senate districts), 8 Carto tables
-    (polling places, L&I demolitions, imminently dangerous and unsafe buildings, and the four
-    Complaints Against Police tables), and shooting victims (Carto, one partition per year)
-  - **septa**: Regional Rail stations
+- 72 tables from three publishers load and publish end to end:
+  - **phila**, the City of Philadelphia: 44 ArcGIS layers (boundaries old and new: council
+    districts of 1990, 2000, 2016 and 2024, political wards and divisions, census block groups,
+    blocks and tracts of each vintage from 1990 to 2020, city limits, ZIP codes, police districts,
+    neighborhoods, school catchments, state House and Senate districts; property parcels, building
+    footprints, land use, zoning base districts, overlays and descriptions, vacant property
+    indicators, lead paint certifications, real estate tax balances by ZIP Code, tract and council
+    district; the bike network, street centerlines, historic streams, city landmarks and the tree
+    inventory), 10 Carto tables loaded whole (polling places, L&I demolitions, imminently
+    dangerous and unsafe buildings, business licenses, OPA properties, and the four Complaints
+    Against Police tables) and 6 Carto tables loaded one year at a time (shooting victims, crime
+    incidents, L&I permits and code violations, real estate transfers, 311 requests)
+  - **septa**: stations of every mode, lines and routes, stops, the Regional Rail station summary,
+    and average daily ridership by mode and by route
   - **indego**: bike share stations
 - One mart, `district_year_indicators`, counts shootings per council district and year, plus
   polling places, rail stations and kilometres of bike network per district.
@@ -37,7 +44,16 @@ Runs locally, and is deployed on Google Cloud Run (project `phl-data-commons`, r
   [Philadelphia Gun Violence Dashboard](https://github.com/nickhand/philly-gun-violence-dashboard)
   frontend loads. [`examples/gun-violence-dashboard/`](examples/gun-violence-dashboard/) is a
   static page that draws them and does no counting of its own.
-- `backlog.yaml` lists 47 more Open Data Philly listings not loaded yet. No code reads it.
+- Every Open Data Philly listing this project set out to port is loaded; none is left waiting.
+  The 46 tables added last publish their columns as they landed: most are described only by the
+  generated "Not yet documented" stub, which `assert_no_stub_descriptions` reports as a warning,
+  until someone writes what each column means.
+
+**SEPTA's terms were not machine-read.** SEPTA's license agreement, the terms every SEPTA table
+links, is a page that renders only with JavaScript, and the Open Data Philly catalog links it with
+a typo (`wwww.septa.org`). Its text was not read when the tables were checked. Every SEPTA table
+shares the catalog listing, and so the terms, of the first one published,
+`septa_regional_rail_stations`.
 
 ## How it works
 
@@ -103,16 +119,20 @@ text ("Not yet documented") show up as a warning from `assert_no_stub_descriptio
 writes what they mean.
 
 **Checks.** Every dbt test is a Dagster asset check. Each publish checks for rows without a
-geometry. The shooting victims staging model has a blocking check that no year shrinks (see
-[Current and historical queries](#current-and-historical-queries)). Published tables whose source
+geometry. The staging model of every table loaded by year has a blocking check that no year
+shrinks (see [Current and historical queries](#current-and-historical-queries)). Published tables whose source
 states a cadence (daily, weekly and so on) get a Dagster freshness policy.
 
-**Schedules.** Two, both RUNNING by default in the code:
+**Schedules.** All RUNNING by default in the code:
 
-- `nightly_shooting_victims_years` (3:30 am) asks the source for its row count per year and
-  reloads any year never loaded or whose count changed, plus the two newest years once a week.
+- `nightly_<name>_years` (3:30 am), one for each table loaded by year (shooting victims, crime
+  incidents, L&I permits and violations, real estate transfers, 311 requests), asks the source for
+  its row count per year (and, where the table has a column saying when a row changed, its newest
+  value) and reloads any year never loaded or whose numbers moved, plus the two newest years once
+  a week.
 - `nightly_refresh` (4:00 am) runs the `refresh` job: every other source, dbt, publishing, the
-  catalog and the docs page. Publishing writes nothing for a file whose rows did not change.
+  catalog and the docs page. An ArcGIS layer is refetched only when its `editingInfo.lastEditDate`
+  changed since the last load. Publishing writes nothing for a file whose rows did not change.
 
 ## Where the files are
 
@@ -182,7 +202,8 @@ where snapshot_date = (select max(snapshot_date) from read_parquet(
       where snapshot_date <= date '2027-01-15');
 ```
 
-**Tables published by year** (shooting victims) are logs partitioned by
+**Tables published by year** (shooting victims, crime incidents, L&I permits and violations, real
+estate transfers, 311 requests) are logs partitioned by
 year. A log is its own history, so they keep no dated snapshots, only one file per year:
 
 ```sql
@@ -196,13 +217,13 @@ A year's file is only ever replaced by one with at least as many rows: closed pa
 response from the source (no rows, or far fewer) cannot wipe out a published year, in two ways:
 
 1. **The pipeline refuses it.** The blocking asset check `partitions_never_shrink` on the
-   staging model `stg_phila__shooting_victims` compares each year dbt built with the row count `collection.json`
-   records for that year. If any year has fewer rows, or is missing, the check fails and the
+   staging model of each such table (`stg_phila__shooting_victims` and the rest) compares each
+   year dbt built with the row count `collection.json` records for that year. If any year has fewer rows, or is missing, the check fails and the
    publish step in that run does not start. The publish step makes the same comparison itself
    before it writes anything, so a run that leaves out the check cannot shrink a year either.
    The check and the publish step allow no loss at all (the `tolerance` argument of
    `publish.shrinkage`, 0). When the publisher really did delete rows, pass a tolerance for one
-   run (`src/phl_data_commons/defs/phila/shooting_victims.py`), or fix the source.
+   run (the check is written in `src/phl_data_commons/lib/carto.py`), or fix the source.
 2. **The bucket keeps what was replaced.** Object versioning is on in `data.phl.io`: an
    overwritten or deleted file stays as a noncurrent version for 90 days
    (`noncurrent_version_days` in `tf/`), and can be listed with
@@ -257,8 +278,8 @@ uv sync
 uv run dg dev         # the Dagster UI at http://localhost:3000
 ```
 
-In the UI, materialize everything except `phila/shooting_victims`, then materialize that asset's
-year partitions as a backfill. From the command line instead:
+In the UI, materialize everything except the tables loaded by year, then materialize each of
+those assets' year partitions as a backfill. From the command line instead:
 
 ```bash
 export DAGSTER_HOME=$PWD/data/dagster_home && mkdir -p $DAGSTER_HOME && touch $DAGSTER_HOME/dagster.yaml
@@ -268,8 +289,10 @@ done
 uv run dg launch --job refresh
 ```
 
-The loop fetches every year of shooting victims, one run per year. The last command loads the
-other tables, builds dbt and publishes. Requests go out one page at a time (1,000 rows per page).
+The loop fetches every year of shooting victims, one run per year; the other tables loaded by year
+have jobs of the same shape (`load_<name>_years`, from their `first_year`), and the largest take
+hours in full (311 requests are six million rows). The last command loads the other tables, builds
+dbt and publishes. Requests go out one page at a time (1,000 rows per page).
 
 Everything is written under `data/`, which git ignores. To put it elsewhere, set `PDC_DATA_ROOT`.
 
@@ -305,41 +328,55 @@ one Dagster asset that makes its request, shapes the rows a little, and lands th
    ```
 
    That writes `dbt/models/staging/<publisher>/stg_<publisher>__<table>.sql` (one line,
-   `{{ stage('<publisher>', '<table>') }}`) and its YAML, and prints the entry to add to
-   `_<publisher>__sources.yml`. Replace each "Not yet documented" description with what the
-   column means, and use `meta.expr` or `data_type` where a column needs converting.
+   `{{ stage('<publisher>', '<table>') }}`) and its YAML, and adds the table to the publisher's
+   dbt source, `_<publisher>__sources.yml` (writing the file for a new publisher). Replace each
+   "Not yet documented" description with what the column means, say in the model description how
+   it joins the tables already published, and use `meta.expr` or `data_type` where a column needs
+   converting.
 4. To publish it, add `meta.published` to the model: `id` (the file and folder name; use the
    Open Data Philly listing's id when there is one), `topic`, `title`, `source_page`,
    `update_frequency`. Then `(cd dbt && uv run dbt parse --profiles-dir .)` and
    `uv run dg check defs`. A new publisher also needs its name and URL in `PUBLISHERS` in
-   `lib/publish.py`: it is named as the producer of every table built from it.
+   `lib/publish.py`: it is named as the producer of every table built from it. Add its
+   `<topic>/<id>` to `PUBLISHED_PATHS` in `tests/test_definitions.py`.
 
-**Another ArcGIS layer or Carto table from the City** is one line: add it to
-`defs/phila/arcgis_layers.yaml` or `defs/phila/carto_tables.yaml`, then steps 3 and 4.
-`arcgis.py` and `carto.py` are written as a matched pair: `diff` them to see the only parts a new
-system of the same shape needs (the endpoint, the request parameters, how pages end, where the
-rows sit in the response, the YAML keys); the Dagster code around them is the same text.
+**Another ArcGIS layer or Carto table** is one line: add it to the publisher's
+`defs/<publisher>/arcgis_layers.yaml` or `carto_tables.yaml`, then steps 3 and 4. The loading code
+is shared by every publisher: `lib/arcgis.py` and `lib/carto.py`, written as a matched pair. `diff`
+them to see the only parts a new system of the same shape needs (the endpoint, the request
+parameters, how pages end, where the rows sit in the response, the YAML keys); the Dagster code
+around them is the same text. A publisher's `defs/<publisher>/arcgis.py` is one call to that code
+over its YAML file.
 
-A table too large to reload whole each night needs loading by year or incrementally first, as
-`defs/phila/shooting_victims.py` does. `backlog.yaml` lists the Open Data Philly listings not
-loaded yet.
+**A large ArcGIS layer** needs nothing more: the loader records each layer's
+`editingInfo.lastEditDate` and refetches the layer only when it changed (a layer that does not
+report one is refetched every time).
+
+**A large Carto table that is a log** (rows added as events happen, each with a date that does not
+change) is loaded by year: give its line `by_year: <date column>` and `first_year: <year>` (that
+partition also takes every earlier date), and `changed: <column>` when a column says when a row
+was last edited. It gets its own partitions, job, nightly schedule and shrink check, as described
+at the top of `lib/carto.py`, and `scripts/new_collection.py` gives its staging model the `year`
+column it is published by; its published id must be its name. A large table that holds the current
+state of each record (OPA properties, business licenses) is not a log: no date keeps a row in one
+year, so it is loaded whole.
 
 ## Layout
 
 ```
-backlog.yaml                        Open Data Philly listings not loaded yet (read by no code)
 src/phl_data_commons/
   definitions.py                    load_from_defs_folder: everything under defs/
   defs/indego/stations.py           one plain asset: Indego's station feed
-  defs/septa/regional_rail_stations.py   one plain asset: one ArcGIS layer of SEPTA's
   defs/phila/arcgis.py, arcgis_layers.yaml   the City's ArcGIS layers: one multi-asset over a list
-  defs/phila/carto.py, carto_tables.yaml     the City's Carto tables: the same, for Carto
-  defs/phila/shooting_victims.py    yearly partitions, the shrink check and the years schedule
+  defs/phila/carto.py, carto_tables.yaml     the City's Carto tables: the same, for Carto, some loaded by year
+  defs/septa/arcgis.py, arcgis_layers.yaml   SEPTA's ArcGIS layers, the same way
   defs/dbt/transform, dbt/history   the dbt project as Dagster assets (dagster-dbt's component)
   defs/published.py                 published/<id> for each model with meta.published, and the catalog
   defs/docs.py                      published/docs, the dbt docs page
   defs/schedules.py                 the refresh job and nightly_refresh
   components/staged_dbt.py          the dbt component, copying raw rows and snapshots to disk first
+  lib/arcgis.py, lib/carto.py       the ArcGIS and Carto loaders every publisher's list goes through;
+                                    carto.py also has loading by year, its schedules and shrink check
   lib/land.py                       the dlt pipeline for a table, and GeoJSON features as rows
   lib/publish.py                    snapshots, PMTiles, STAC, thumbnails, styles, README.md and AGENTS.md
   lib/store.py                      the public folder or bucket the publish step writes to
@@ -375,7 +412,7 @@ module (v0.6.1), following its complete example and an earlier deployment of the
 - Runs land raw rows in `gs://data.phl.io/raw/` and publish to the bucket root; the bucket is
   `public_bucket` in `tf/`, and from it the service and Jobs get `PDC_RAW_URL` and
   `PDC_PUBLIC_URL`. dlt keeps its load records and schema beside the raw rows, and the dbt step
-  rebuilds every table (every year of shooting victims) from them, so a new bucket needs the old
+  rebuilds every table (every year of each table loaded by year) from them, so a new bucket needs the old
   one's `raw/` copied in too (`gcloud storage rsync -r`). Rows land under
   `raw/<publisher>/<table>/`. DuckDB
   cannot read Cloud Storage with Google credentials (only with HMAC keys, which this project does
@@ -415,7 +452,7 @@ module (v0.6.1), following its complete example and an earlier deployment of the
 
 ## Credits
 
-The Open Data Philly listings in `backlog.yaml`, and the first tables loaded here, are ported from `tools/sources.json` in
+The Open Data Philly listings loaded here are ported from `tools/sources.json` in
 [rcheetham/ODP-Portolan](https://github.com/rcheetham/ODP-Portolan), licensed under the
 [Apache License 2.0](https://github.com/rcheetham/ODP-Portolan/blob/main/LICENSE). The
 published layout, version scheme and change detection follow that project's design. The data

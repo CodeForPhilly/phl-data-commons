@@ -1,0 +1,51 @@
+version: 2
+models:
+- name: stg_phila__crime_incidents
+  description: 'Crime Incidents, published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/crime-incidents/'
+  meta:
+    published:
+      id: crime_incidents
+      topic: public_safety
+      title: Crime Incidents
+      source_page: https://opendataphilly.org/datasets/crime-incidents/
+      update_frequency: daily
+  config:
+    options:
+      partition_by: year
+      overwrite: true
+  columns:
+  - name: cartodb_id
+    description: 'Not yet documented: the source field cartodb_id (double).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (double).'
+  - name: dc_dist
+    description: 'Not yet documented: the source field dc_dist (varchar).'
+  - name: psa
+    description: 'Not yet documented: the source field psa (varchar).'
+  - name: dispatch_date_time
+    description: 'Not yet documented: the source field dispatch_date_time (varchar).'
+  - name: dispatch_date
+    description: 'Not yet documented: the source field dispatch_date (varchar).'
+  - name: dispatch_time
+    description: 'Not yet documented: the source field dispatch_time (varchar).'
+  - name: hour
+    description: 'Not yet documented: the source field hour (double).'
+  - name: dc_key
+    description: 'Not yet documented: the source field dc_key (double).'
+  - name: location_block
+    description: 'Not yet documented: the source field location_block (varchar).'
+  - name: ucr_general
+    description: 'Not yet documented: the source field ucr_general (varchar).'
+  - name: text_general_code
+    description: 'Not yet documented: the source field text_general_code (varchar).'
+  - name: point_x
+    description: 'Not yet documented: the source field point_x (double).'
+  - name: point_y
+    description: 'Not yet documented: the source field point_y (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).
+  - name: year
+    description: Year of dispatch_date_time, as text; null when the row has no date. The published file
+      is split into one Hive partition per value.
+    meta:
+      expr: left(cast("dispatch_date_time" as varchar), 4)

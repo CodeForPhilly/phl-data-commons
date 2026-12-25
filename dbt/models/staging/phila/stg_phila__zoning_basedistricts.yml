@@ -1,0 +1,42 @@
+version: 2
+models:
+- name: stg_phila__zoning_basedistricts
+  description: 'Zoning Base Districts, published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/zoning-base-districts/'
+  meta:
+    published:
+      id: zoning_basedistricts
+      topic: land_use_zoning
+      title: Zoning Base Districts
+      source_page: https://opendataphilly.org/datasets/zoning-base-districts/
+      update_frequency: unstated
+  columns:
+  - name: code
+    description: 'Not yet documented: the source field code (varchar).'
+  - name: citycor
+    description: 'Not yet documented: the source field citycor (bigint).'
+  - name: long_code
+    description: 'Not yet documented: the source field long_code (varchar).'
+  - name: zoninggroup
+    description: 'Not yet documented: the source field zoninggroup (varchar).'
+  - name: pending
+    description: 'Not yet documented: the source field pending (varchar).'
+  - name: pendingbill
+    description: 'Not yet documented: the source field pendingbill (varchar).'
+  - name: pendingbillurl
+    description: 'Not yet documented: the source field pendingbillurl (varchar).'
+  - name: sunset_date
+    description: 'Not yet documented: the source field sunset_date (bigint).'
+  - name: sunsetbillnum
+    description: 'Not yet documented: the source field sunsetbillnum (varchar).'
+  - name: sunsetbilllink
+    description: 'Not yet documented: the source field sunsetbilllink (varchar).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: globalid
+    description: 'Not yet documented: the source field globalid (varchar).'
+  - name: shape_area
+    description: 'Not yet documented: the source field shape_area (double).'
+  - name: shape_length
+    description: 'Not yet documented: the source field shape_length (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

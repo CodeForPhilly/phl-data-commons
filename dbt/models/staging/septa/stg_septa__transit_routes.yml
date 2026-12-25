@@ -1,0 +1,49 @@
+version: 2
+models:
+- name: stg_septa__transit_routes
+  description: 'SEPTA Transit Routes, published by Southeastern Pennsylvania Transportation Authority
+    (SEPTA). Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
+  meta:
+    published:
+      id: septa_transit_routes
+      topic: transportation
+      title: SEPTA Transit Routes
+      source_page: https://opendataphilly.org/datasets/septa-routes-stops-locations/
+      update_frequency: not stated
+  columns:
+  - name: fid
+    description: 'Not yet documented: the source field fid (bigint).'
+  - name: line_abbr
+    description: 'Not yet documented: the source field line_abbr (varchar).'
+  - name: line_name
+    description: 'Not yet documented: the source field line_name (varchar).'
+  - name: tp_field00
+    description: 'Not yet documented: the source field tp_field00 (bigint).'
+  - name: div1
+    description: 'Not yet documented: the source field div1 (varchar).'
+  - name: div2
+    description: 'Not yet documented: the source field div2 (varchar).'
+  - name: div3
+    description: 'Not yet documented: the source field div3 (varchar).'
+  - name: div4
+    description: 'Not yet documented: the source field div4 (varchar).'
+  - name: tt_zero_dir
+    description: 'Not yet documented: the source field tt_zero_dir (varchar).'
+  - name: tt_one_dir
+    description: 'Not yet documented: the source field tt_one_dir (varchar).'
+  - name: tp_field01
+    description: 'Not yet documented: the source field tp_field01 (bigint).'
+  - name: revenue_no
+    description: 'Not yet documented: the source field revenue_no (varchar).'
+  - name: dir_num0
+    description: 'Not yet documented: the source field dir_num0 (bigint).'
+  - name: dir_num1
+    description: 'Not yet documented: the source field dir_num1 (bigint).'
+  - name: tp_field020
+    description: 'Not yet documented: the source field tp_field020 (varchar).'
+  - name: tp_field021
+    description: 'Not yet documented: the source field tp_field021 (varchar).'
+  - name: shape_length
+    description: 'Not yet documented: the source field shape_length (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

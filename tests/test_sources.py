@@ -1,9 +1,17 @@
 """The loaders, against recorded responses (tests/fixtures): no request leaves the machine."""
 
+import re
+
 import dagster as dg
 import duckdb
+import responses
 
-from phl_data_commons.defs.phila import arcgis, carto, shooting_victims
+from phl_data_commons.defs.phila import arcgis, carto
+from tests.conftest import FIXTURES, fixture
+
+
+def loader(defs: dg.Definitions, key: list[str]) -> dg.AssetsDefinition:
+    return next(a for a in defs.assets if dg.AssetKey(key) in a.keys)
 
 
 def test_arcgis_layer_pages_until_the_flag_is_gone(arcgis_layer, data_root, instance):
@@ -20,14 +28,16 @@ def test_arcgis_layer_pages_until_the_flag_is_gone(arcgis_layer, data_root, inst
 
 
 def test_carto_table_lands_typed_columns(carto_sql, data_root, instance):
-    result = dg.materialize([carto.phila_carto], selection=[dg.AssetKey(["phila", "polling_places"])], instance=instance)
+    whole = loader(carto.phila_carto, ["phila", "polling_places"])
+    result = dg.materialize([whole], selection=[dg.AssetKey(["phila", "polling_places"])], instance=instance)
     assert result.success
     rows = duckdb.sql(f"select * from '{data_root}/raw/phila/polling_places/rows/*.parquet'")
     assert "the_geom_webmercator" not in rows.columns and "geometry" in rows.columns
 
 
 def test_a_year_of_shooting_victims_lands_in_its_own_table(carto_sql, data_root, instance):
-    result = dg.materialize([shooting_victims.shooting_victims], partition_key="2024", instance=instance)
+    years = loader(carto.phila_carto, ["phila", "shooting_victims"])
+    result = dg.materialize([years], partition_key="2024", instance=instance)
     assert result.success
     [mat] = result.get_asset_materialization_events()
     assert mat.materialization.metadata["rows"].value == 7
@@ -36,3 +46,62 @@ def test_a_year_of_shooting_victims_lands_in_its_own_table(carto_sql, data_root,
     assert "datex" in cols and "the_geom_webmercator" not in cols and "geometry" in cols
     sql = [c.request.url for c in carto_sql.calls if "OFFSET" in c.request.url]
     assert len(sql) == 1 and "date_+%3E%3D+%272024-01-01%27" in sql[0]
+
+
+def test_another_publishers_arcgis_list_lands_under_its_own_name(data_root, instance):
+    """SEPTA's layers go through the same loader as the City's, from defs/septa/arcgis_layers.yaml."""
+    from phl_data_commons.defs.septa import arcgis as septa
+
+    layer = "https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/SEPTA_-_Regional_Rail_Stations/FeatureServer/0"
+    meta = {**fixture("arcgis_layer.json"), "maxRecordCount": 2000}
+    with responses.RequestsMock() as rsps:
+        rsps.add(responses.GET, re.compile(re.escape(layer) + r"\?"), json=meta)
+        rsps.add(responses.GET, re.compile(re.escape(layer) + r"/query"), body=(FIXTURES / "arcgis_page_8.geojson").read_text())
+        result = dg.materialize([septa.septa_arcgis], selection=[dg.AssetKey(["septa", "regional_rail_stations"])],
+                                instance=instance)
+    assert result.success
+    [mat] = result.get_asset_materialization_events()
+    assert mat.materialization.asset_key == dg.AssetKey(["septa", "regional_rail_stations"])
+    assert mat.materialization.metadata["rows"].value == 2
+    assert (data_root / "raw" / "septa" / "regional_rail_stations" / "rows").is_dir()
+
+
+def test_an_arcgis_layer_is_refetched_only_when_its_last_edit_date_changes(data_root, instance):
+    """The loader records editingInfo.lastEditDate; a later load that finds the same value requests no rows."""
+    layer = "https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/SEPTA_-_Regional_Rail_Stations/FeatureServer/0"
+    key = dg.AssetKey(["septa", "regional_rail_stations"])
+
+    def load(edited: int):
+        from phl_data_commons.defs.septa import arcgis as septa
+
+        meta = {**fixture("arcgis_layer.json"), "editingInfo": {"lastEditDate": edited}}
+        with responses.RequestsMock(assert_all_requests_are_fired=False) as rsps:
+            rsps.add(responses.GET, re.compile(re.escape(layer) + r"\?"), json=meta)
+            query = rsps.add(responses.GET, re.compile(re.escape(layer) + r"/query"),
+                             body=(FIXTURES / "arcgis_page_8.geojson").read_text())
+            result = dg.materialize([septa.septa_arcgis], selection=[key], instance=instance)
+        assert result.success
+        [mat] = result.get_asset_materialization_events()
+        return query.call_count, {k: v.value for k, v in mat.materialization.metadata.items()}
+
+    assert load(1797040635586) == (1, {"rows": 2, "refetched": True, "last_edit": 1797040635586})
+    assert load(1797040635586) == (0, {"rows": 2, "refetched": False, "last_edit": 1797040635586})
+    assert load(1797999999999) == (1, {"rows": 2, "refetched": True, "last_edit": 1797999999999})
+
+
+def test_an_arcgis_layer_is_refetched_when_its_rows_are_gone(data_root, instance):
+    """The same lastEditDate does not skip a load when the raw rows were removed since."""
+    import shutil
+
+    layer = "https://services2.arcgis.com/9U43PSoL47wawX5S/arcgis/rest/services/SEPTA_-_Regional_Rail_Stations/FeatureServer/0"
+    key = dg.AssetKey(["septa", "regional_rail_stations"])
+    from phl_data_commons.defs.septa import arcgis as septa
+
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as rsps:
+        rsps.add(responses.GET, re.compile(re.escape(layer) + r"\?"), json=fixture("arcgis_layer.json"))
+        query = rsps.add(responses.GET, re.compile(re.escape(layer) + r"/query"),
+                         body=(FIXTURES / "arcgis_page_8.geojson").read_text())
+        assert dg.materialize([septa.septa_arcgis], selection=[key], instance=instance).success
+        shutil.rmtree(data_root / "raw" / "septa" / "regional_rail_stations" / "rows")
+        assert dg.materialize([septa.septa_arcgis], selection=[key], instance=instance).success
+        assert query.call_count == 2

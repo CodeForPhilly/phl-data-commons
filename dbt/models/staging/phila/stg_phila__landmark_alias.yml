@@ -1,0 +1,26 @@
+version: 2
+models:
+- name: stg_phila__landmark_alias
+  description: 'City Landmarks (aliases), published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/city-landmarks/'
+  meta:
+    published:
+      id: landmark_alias
+      topic: arts_culture_history
+      title: City Landmarks (aliases)
+      source_page: https://opendataphilly.org/datasets/city-landmarks/
+      update_frequency: unstated
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: alias
+    description: 'Not yet documented: the source field alias (varchar).'
+  - name: alias_type
+    description: 'Not yet documented: the source field alias_type (varchar).'
+  - name: source
+    description: 'Not yet documented: the source field source (varchar).'
+  - name: publicx
+    description: 'Not yet documented: the source field publicx (varchar).'
+  - name: foreign_key
+    description: 'Not yet documented: the source field foreign_key (varchar).'
+  - name: globalid
+    description: 'Not yet documented: the source field globalid (varchar).'

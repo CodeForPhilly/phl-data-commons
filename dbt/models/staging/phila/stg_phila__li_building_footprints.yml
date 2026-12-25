@@ -1,0 +1,42 @@
+version: 2
+models:
+- name: stg_phila__li_building_footprints
+  description: 'Building Footprints, published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/building-footprints/'
+  meta:
+    published:
+      id: li_building_footprints
+      topic: property
+      title: Building Footprints
+      source_page: https://opendataphilly.org/datasets/building-footprints/
+      update_frequency: weekly
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: bin
+    description: 'Not yet documented: the source field bin (varchar).'
+  - name: fcode
+    description: 'Not yet documented: the source field fcode (bigint).'
+  - name: address
+    description: 'Not yet documented: the source field address (varchar).'
+  - name: building_name
+    description: 'Not yet documented: the source field building_name (varchar).'
+  - name: base_elevation
+    description: 'Not yet documented: the source field base_elevation (double).'
+  - name: approx_hgt
+    description: 'Not yet documented: the source field approx_hgt (bigint).'
+  - name: max_hgt
+    description: 'Not yet documented: the source field max_hgt (double).'
+  - name: parcel_id_num
+    description: 'Not yet documented: the source field parcel_id_num (varchar).'
+  - name: parcel_id_source
+    description: 'Not yet documented: the source field parcel_id_source (varchar).'
+  - name: dor_alternate_addr
+    description: 'Not yet documented: the source field dor_alternate_addr (varchar).'
+  - name: square_ft
+    description: 'Not yet documented: the source field square_ft (bigint).'
+  - name: shape_area
+    description: 'Not yet documented: the source field shape_area (double).'
+  - name: shape_length
+    description: 'Not yet documented: the source field shape_length (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

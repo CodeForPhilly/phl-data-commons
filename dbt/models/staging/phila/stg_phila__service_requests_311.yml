@@ -1,0 +1,64 @@
+version: 2
+models:
+- name: stg_phila__service_requests_311
+  description: '311 Service and Information Requests, published by City of Philadelphia. Source page:
+    https://opendataphilly.org/datasets/311-service-and-information-requests/'
+  meta:
+    published:
+      id: service_requests_311
+      topic: environment
+      title: 311 Service and Information Requests
+      source_page: https://opendataphilly.org/datasets/311-service-and-information-requests/
+      update_frequency: daily
+  config:
+    options:
+      partition_by: year
+      overwrite: true
+  columns:
+  - name: cartodb_id
+    description: 'Not yet documented: the source field cartodb_id (double).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (double).'
+  - name: service_request_id
+    description: 'Not yet documented: the source field service_request_id (double).'
+  - name: status
+    description: 'Not yet documented: the source field status (varchar).'
+  - name: status_notes
+    description: 'Not yet documented: the source field status_notes (varchar).'
+  - name: service_name
+    description: 'Not yet documented: the source field service_name (varchar).'
+  - name: service_code
+    description: 'Not yet documented: the source field service_code (varchar).'
+  - name: agency_responsible
+    description: 'Not yet documented: the source field agency_responsible (varchar).'
+  - name: service_notice
+    description: 'Not yet documented: the source field service_notice (varchar).'
+  - name: requested_datetime
+    description: 'Not yet documented: the source field requested_datetime (varchar).'
+  - name: updated_datetime
+    description: 'Not yet documented: the source field updated_datetime (varchar).'
+  - name: expected_datetime
+    description: 'Not yet documented: the source field expected_datetime (varchar).'
+  - name: address
+    description: 'Not yet documented: the source field address (varchar).'
+  - name: zipcode
+    description: 'Not yet documented: the source field zipcode (varchar).'
+  - name: media_url
+    description: 'Not yet documented: the source field media_url (varchar).'
+  - name: lat
+    description: 'Not yet documented: the source field lat (double).'
+  - name: lon
+    description: 'Not yet documented: the source field lon (double).'
+  - name: subject
+    description: 'Not yet documented: the source field subject (varchar).'
+  - name: closed_datetime
+    description: 'Not yet documented: the source field closed_datetime (varchar).'
+  - name: service_type
+    description: 'Not yet documented: the source field service_type (varchar).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).
+  - name: year
+    description: Year of requested_datetime, as text; null when the row has no date. The published file
+      is split into one Hive partition per value.
+    meta:
+      expr: left(cast("requested_datetime" as varchar), 4)

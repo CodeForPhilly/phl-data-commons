@@ -1,0 +1,54 @@
+version: 2
+models:
+- name: stg_phila__landmark_points
+  description: 'City Landmarks (points), published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/city-landmarks/'
+  meta:
+    published:
+      id: landmark_points
+      topic: arts_culture_history
+      title: City Landmarks (points)
+      source_page: https://opendataphilly.org/datasets/city-landmarks/
+      update_frequency: unstated
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: name
+    description: 'Not yet documented: the source field name (varchar).'
+  - name: type
+    description: 'Not yet documented: the source field type (bigint).'
+  - name: subtype
+    description: 'Not yet documented: the source field subtype (varchar).'
+  - name: address
+    description: 'Not yet documented: the source field address (varchar).'
+  - name: bin
+    description: 'Not yet documented: the source field bin (varchar).'
+  - name: parent_name
+    description: 'Not yet documented: the source field parent_name (varchar).'
+  - name: parent_subtype
+    description: 'Not yet documented: the source field parent_subtype (varchar).'
+  - name: source
+    description: 'Not yet documented: the source field source (varchar).'
+  - name: publicx
+    description: 'Not yet documented: the source field publicx (varchar).'
+  - name: archive_date
+    description: 'Not yet documented: the source field archive_date (bigint).'
+  - name: archive_reason
+    description: 'Not yet documented: the source field archive_reason (varchar).'
+  - name: editor_comment
+    description: 'Not yet documented: the source field editor_comment (varchar).'
+  - name: creator
+    description: 'Not yet documented: the source field creator (varchar).'
+  - name: date_created
+    description: 'Not yet documented: the source field date_created (bigint).'
+  - name: updater
+    description: 'Not yet documented: the source field updater (varchar).'
+  - name: date_updated
+    description: 'Not yet documented: the source field date_updated (bigint).'
+  - name: globalid
+    description: 'Not yet documented: the source field globalid (varchar).'
+  - name: oldid
+    description: 'Not yet documented: the source field oldid (bigint).'
+  - name: label
+    description: 'Not yet documented: the source field label (varchar).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

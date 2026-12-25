@@ -1,0 +1,84 @@
+version: 2
+models:
+- name: stg_phila__lhhp_lead_certifications
+  description: 'Lead Paint Certifications, published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/lead-paint-certs/'
+  meta:
+    published:
+      id: lhhp_lead_certifications
+      topic: health_human_services
+      title: Lead Paint Certifications
+      source_page: https://opendataphilly.org/datasets/lead-paint-certs/
+      update_frequency: unstated
+  columns:
+  - name: opa_account
+    description: 'Not yet documented: the source field opa_account (varchar).'
+  - name: retired_opa_flag
+    description: 'Not yet documented: the source field retired_opa_flag (bigint).'
+  - name: address
+    description: 'Not yet documented: the source field address (varchar).'
+  - name: zip_code
+    description: 'Not yet documented: the source field zip_code (varchar).'
+  - name: lhhp_property_type
+    description: 'Not yet documented: the source field lhhp_property_type (varchar).'
+  - name: lhhp_certification_status
+    description: 'Not yet documented: the source field lhhp_certification_status (varchar).'
+  - name: lhhp_status_type
+    description: 'Not yet documented: the source field lhhp_status_type (varchar).'
+  - name: lhhp_cert_date
+    description: 'Not yet documented: the source field lhhp_cert_date (bigint).'
+  - name: lhhp_cert_expiration_date
+    description: 'Not yet documented: the source field lhhp_cert_expiration_date (bigint).'
+  - name: lhhp_certified_units
+    description: 'Not yet documented: the source field lhhp_certified_units (bigint).'
+  - name: lhhp_status_details
+    description: 'Not yet documented: the source field lhhp_status_details (varchar).'
+  - name: status_details_type
+    description: 'Not yet documented: the source field status_details_type (varchar).'
+  - name: li_license_status
+    description: 'Not yet documented: the source field li_license_status (varchar).'
+  - name: li_license_status_desc
+    description: 'Not yet documented: the source field li_license_status_desc (varchar).'
+  - name: opa_year_built
+    description: 'Not yet documented: the source field opa_year_built (varchar).'
+  - name: opa_owner_1
+    description: 'Not yet documented: the source field opa_owner_1 (varchar).'
+  - name: opa_owner_2
+    description: 'Not yet documented: the source field opa_owner_2 (varchar).'
+  - name: opa_building_code_description
+    description: 'Not yet documented: the source field opa_building_code_description (varchar).'
+  - name: opa_building_category
+    description: 'Not yet documented: the source field opa_building_category (varchar).'
+  - name: opa_land_use_category
+    description: 'Not yet documented: the source field opa_land_use_category (varchar).'
+  - name: li_rl_status
+    description: 'Not yet documented: the source field li_rl_status (varchar).'
+  - name: li_rl_license
+    description: 'Not yet documented: the source field li_rl_license (varchar).'
+  - name: li_rl_category
+    description: 'Not yet documented: the source field li_rl_category (varchar).'
+  - name: li_rl_units
+    description: 'Not yet documented: the source field li_rl_units (double).'
+  - name: li_rl_owner_occupied
+    description: 'Not yet documented: the source field li_rl_owner_occupied (varchar).'
+  - name: li_rl_init_issue_date
+    description: 'Not yet documented: the source field li_rl_init_issue_date (varchar).'
+  - name: li_rl_mrec_issue_date
+    description: 'Not yet documented: the source field li_rl_mrec_issue_date (varchar).'
+  - name: li_rl_expiration_date
+    description: 'Not yet documented: the source field li_rl_expiration_date (varchar).'
+  - name: active_rental_license_count
+    description: 'Not yet documented: the source field active_rental_license_count (bigint).'
+  - name: active_rental_licensee_count
+    description: 'Not yet documented: the source field active_rental_licensee_count (bigint).'
+  - name: li_cc_status
+    description: 'Not yet documented: the source field li_cc_status (varchar).'
+  - name: li_cc_license
+    description: 'Not yet documented: the source field li_cc_license (varchar).'
+  - name: li_cc_init_issue_date
+    description: 'Not yet documented: the source field li_cc_init_issue_date (varchar).'
+  - name: li_cc_mrec_issue_date
+    description: 'Not yet documented: the source field li_cc_mrec_issue_date (varchar).'
+  - name: li_cc_expiration_date
+    description: 'Not yet documented: the source field li_cc_expiration_date (varchar).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'

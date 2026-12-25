@@ -1,0 +1,20 @@
+version: 2
+models:
+- name: stg_phila__council_districts_2016
+  description: 'City Council Districts (2016), published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/city-council-districts/'
+  meta:
+    published:
+      id: council_districts_2016
+      topic: boundaries
+      title: City Council Districts (2016)
+      source_page: https://opendataphilly.org/datasets/city-council-districts/
+      update_frequency: as needed
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: id
+    description: 'Not yet documented: the source field id (bigint).'
+  - name: district
+    description: 'Not yet documented: the source field district (varchar).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

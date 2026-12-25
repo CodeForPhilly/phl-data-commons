@@ -1,0 +1,25 @@
+version: 2
+models:
+- name: stg_septa__ridership_by_mode
+  description: 'SEPTA Average Daily Ridership by Mode, published by Southeastern Pennsylvania Transportation
+    Authority (SEPTA). Source page: https://opendataphilly.org/datasets/septa-ridership-statistics/'
+  meta:
+    published:
+      id: septa_ridership_by_mode
+      topic: transportation
+      title: SEPTA Average Daily Ridership by Mode
+      source_page: https://opendataphilly.org/datasets/septa-ridership-statistics/
+      update_frequency: every six months
+  columns:
+  - name: calendar_year
+    description: 'Not yet documented: the source field calendar_year (varchar).'
+  - name: calendar_month
+    description: 'Not yet documented: the source field calendar_month (bigint).'
+  - name: mode
+    description: 'Not yet documented: the source field mode (varchar).'
+  - name: average_daily_ridership
+    description: 'Not yet documented: the source field average_daily_ridership (bigint).'
+  - name: source
+    description: 'Not yet documented: the source field source (varchar).'
+  - name: object_id
+    description: 'Not yet documented: the source field object_id (bigint).'

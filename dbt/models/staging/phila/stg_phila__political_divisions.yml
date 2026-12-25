@@ -1,0 +1,37 @@
+version: 2
+models:
+- name: stg_phila__political_divisions
+  description: >-
+    Political ward divisions of Philadelphia, one polygon per division, as the City publishes them.
+    A division is the subunit of a ward that votes at one polling place: division_num is the same
+    four-digit code as precinct in polling_places (ward 13, division 01 is 1301), so the two join
+    on it. Source page: https://opendataphilly.org/datasets/political-ward-divisions/
+  meta:
+    published:
+      id: political_divisions
+      topic: boundaries
+      title: Political Ward Divisions
+      source_page: https://opendataphilly.org/datasets/political-ward-divisions/
+      update_frequency: unstated
+  columns:
+  - name: objectid
+    description: Row id the City's ArcGIS layer assigns; not stable across republishing.
+  - name: short_div_num
+    description: >-
+      The division's number within its ward, two digits (01 is the first division). The source
+      has one row where this repeats the ward instead (division 1301 carries 13); the last two
+      digits of division_num are the reliable value.
+  - name: division_num
+    description: >-
+      The division's four-digit code: two digits of ward, then two of division (1301 is ward 13,
+      division 01). The City's identifier for an election division, and the precinct column of
+      polling_places.
+    data_tests: [unique, not_null]
+  - name: shape_area
+    description: Area that ArcGIS Online computes for the polygon, in square metres of Web Mercator (inflated
+      at this latitude; do not use as a true area).
+  - name: shape_length
+    description: Perimeter that ArcGIS Online computes for the polygon, in metres of Web Mercator (inflated
+      at this latitude).
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

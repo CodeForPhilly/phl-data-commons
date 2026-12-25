@@ -1,0 +1,76 @@
+version: 2
+models:
+- name: stg_phila__street_centerline
+  description: 'Street Centerlines, published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/street-centerlines/'
+  meta:
+    published:
+      id: street_centerline
+      topic: transportation
+      title: Street Centerlines
+      source_page: https://opendataphilly.org/datasets/street-centerlines/
+      update_frequency: unstated
+  columns:
+  - name: fnodex
+    description: 'Not yet documented: the source field fnodex (bigint).'
+  - name: tnodex
+    description: 'Not yet documented: the source field tnodex (bigint).'
+  - name: lpolyx
+    description: 'Not yet documented: the source field lpolyx (bigint).'
+  - name: rpolyx
+    description: 'Not yet documented: the source field rpolyx (bigint).'
+  - name: length
+    description: 'Not yet documented: the source field length (double).'
+  - name: stcl2x
+    description: 'Not yet documented: the source field stcl2x (bigint).'
+  - name: stcl2_id
+    description: 'Not yet documented: the source field stcl2_id (bigint).'
+  - name: pre_dir
+    description: 'Not yet documented: the source field pre_dir (varchar).'
+  - name: st_name
+    description: 'Not yet documented: the source field st_name (varchar).'
+  - name: st_type
+    description: 'Not yet documented: the source field st_type (varchar).'
+  - name: suf_dir
+    description: 'Not yet documented: the source field suf_dir (varchar).'
+  - name: zip_left
+    description: 'Not yet documented: the source field zip_left (bigint).'
+  - name: zip_right
+    description: 'Not yet documented: the source field zip_right (bigint).'
+  - name: l_f_add
+    description: 'Not yet documented: the source field l_f_add (bigint).'
+  - name: l_t_add
+    description: 'Not yet documented: the source field l_t_add (bigint).'
+  - name: r_f_add
+    description: 'Not yet documented: the source field r_f_add (bigint).'
+  - name: r_t_add
+    description: 'Not yet documented: the source field r_t_add (bigint).'
+  - name: st_code
+    description: 'Not yet documented: the source field st_code (bigint).'
+  - name: l_hundred
+    description: 'Not yet documented: the source field l_hundred (bigint).'
+  - name: r_hundred
+    description: 'Not yet documented: the source field r_hundred (bigint).'
+  - name: seg_id
+    description: 'Not yet documented: the source field seg_id (bigint).'
+  - name: oneway
+    description: 'Not yet documented: the source field oneway (varchar).'
+  - name: class
+    description: 'Not yet documented: the source field class (bigint).'
+  - name: responsibl
+    description: 'Not yet documented: the source field responsibl (varchar).'
+  - name: updatex
+    description: 'Not yet documented: the source field updatex (bigint).'
+  - name: newsegdate
+    description: 'Not yet documented: the source field newsegdate (bigint).'
+  - name: multi_rep
+    description: 'Not yet documented: the source field multi_rep (bigint).'
+  - name: streetlabe
+    description: 'Not yet documented: the source field streetlabe (varchar).'
+  - name: stname
+    description: 'Not yet documented: the source field stname (varchar).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: shape_length
+    description: 'Not yet documented: the source field shape_length (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).
