@@ -1,0 +1,33 @@
+version: 2
+models:
+- name: stg_septa__transit_stops
+  description: 'SEPTA Transit Stops, published by Southeastern Pennsylvania Transportation Authority (SEPTA).
+    Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
+  meta:
+    published:
+      id: septa_transit_stops
+      topic: transportation
+      title: SEPTA Transit Stops
+      source_page: https://opendataphilly.org/datasets/septa-routes-stops-locations/
+      update_frequency: not stated
+  columns:
+  - name: fid
+    description: 'Not yet documented: the source field fid (bigint).'
+  - name: line
+    description: 'Not yet documented: the source field line (varchar).'
+  - name: direction
+    description: 'Not yet documented: the source field direction (varchar).'
+  - name: sequence
+    description: 'Not yet documented: the source field sequence (bigint).'
+  - name: stop_id
+    description: 'Not yet documented: the source field stop_id (bigint).'
+  - name: stop_abbr
+    description: 'Not yet documented: the source field stop_abbr (varchar).'
+  - name: stop_name
+    description: 'Not yet documented: the source field stop_name (varchar).'
+  - name: longitude
+    description: 'Not yet documented: the source field longitude (double).'
+  - name: latitude
+    description: 'Not yet documented: the source field latitude (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

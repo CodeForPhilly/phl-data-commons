@@ -13,6 +13,83 @@ sources:
         asset_key:
         - phila
         - bike_network
+  - name: census_block_groups_1990
+    description: 'Census Block Groups (1990): rows as landed. Source page: https://opendataphilly.org/datasets/census-block-groups/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - census_block_groups_1990
+  - name: census_block_groups_2000
+    description: 'Census Block Groups (2000): rows as landed. Source page: https://opendataphilly.org/datasets/census-block-groups/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - census_block_groups_2000
+  - name: census_block_groups_2010
+    description: 'Census Block Groups (2010): rows as landed. Source page: https://opendataphilly.org/datasets/census-block-groups/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - census_block_groups_2010
+  - name: census_block_groups_2020
+    description: 'Census Block Groups (2020): rows as landed. Source page: https://opendataphilly.org/datasets/census-block-groups/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - census_block_groups_2020
+  - name: census_blocks_2000
+    description: 'Census Blocks (2000): rows as landed. Source page: https://opendataphilly.org/datasets/census-blocks/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - census_blocks_2000
+  - name: census_blocks_2010
+    description: 'Census Blocks (2010): rows as landed. Source page: https://opendataphilly.org/datasets/census-blocks/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - census_blocks_2010
+  - name: census_blocks_2020
+    description: 'Census Blocks (2020): rows as landed. Source page: https://opendataphilly.org/datasets/census-blocks/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - census_blocks_2020
+  - name: census_tracts_1990
+    description: 'Census Tracts (1990): rows as landed. Source page: https://opendataphilly.org/datasets/census-tracts/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - census_tracts_1990
+  - name: census_tracts_2000
+    description: 'Census Tracts (2000): rows as landed. Source page: https://opendataphilly.org/datasets/census-tracts/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - census_tracts_2000
+  - name: census_tracts_2010
+    description: 'Census Tracts (2010): rows as landed. Source page: https://opendataphilly.org/datasets/census-tracts/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - census_tracts_2010
+  - name: census_tracts_2020
+    description: 'Census Tracts (2020): rows as landed. Source page: https://opendataphilly.org/datasets/census-tracts/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - census_tracts_2020
   - name: city_limits
     description: 'City Limits: rows as landed. Source page: https://opendataphilly.org/datasets/city-limits/'
     meta:
@@ -20,6 +97,27 @@ sources:
         asset_key:
         - phila
         - city_limits
+  - name: council_districts_1990
+    description: 'City Council Districts (1990): rows as landed. Source page: https://opendataphilly.org/datasets/city-council-districts/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - council_districts_1990
+  - name: council_districts_2000
+    description: 'City Council Districts (2000): rows as landed. Source page: https://opendataphilly.org/datasets/city-council-districts/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - council_districts_2000
+  - name: council_districts_2016
+    description: 'City Council Districts (2016): rows as landed. Source page: https://opendataphilly.org/datasets/city-council-districts/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - council_districts_2016
   - name: council_districts_2024
     description: 'City Council Districts (2024): rows as landed. Source page: https://opendataphilly.org/datasets/city-council-districts/'
     meta:
@@ -27,6 +125,41 @@ sources:
         asset_key:
         - phila
         - council_districts_2024
+  - name: historic_streams_arc
+    description: 'Historic Streams (lines): rows as landed. Source page: https://opendataphilly.org/datasets/historic-streams/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - historic_streams_arc
+  - name: historic_streams_poly
+    description: 'Historic Streams (areas): rows as landed. Source page: https://opendataphilly.org/datasets/historic-streams/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - historic_streams_poly
+  - name: landmark_alias
+    description: 'City Landmarks (aliases): rows as landed. Source page: https://opendataphilly.org/datasets/city-landmarks/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - landmark_alias
+  - name: landmark_points
+    description: 'City Landmarks (points): rows as landed. Source page: https://opendataphilly.org/datasets/city-landmarks/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - landmark_points
+  - name: landmark_poly
+    description: 'City Landmarks (areas): rows as landed. Source page: https://opendataphilly.org/datasets/city-landmarks/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - landmark_poly
   - name: li_demolitions
     description: 'Building Demolitions: rows as landed. Source page: https://opendataphilly.org/datasets/building-demolitions/'
     meta:
@@ -125,6 +258,20 @@ sources:
         asset_key:
         - phila
         - ppd_complaints_history
+  - name: real_estate_tax_balances_census_tract
+    description: 'Real Estate Tax Balances by Census Tract: rows as landed. Source page: https://opendataphilly.org/datasets/real-estate-tax-balances/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - real_estate_tax_balances_census_tract
+  - name: real_estate_tax_balances_council_district
+    description: 'Real Estate Tax Balances by Council District: rows as landed. Source page: https://opendataphilly.org/datasets/real-estate-tax-balances/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - real_estate_tax_balances_council_district
   - name: real_estate_tax_balances_zip_code
     description: 'Real Estate Tax Balances by ZIP Code: rows as landed. Source page: https://opendataphilly.org/datasets/real-estate-tax-balances/'
     meta:
@@ -146,6 +293,27 @@ sources:
         asset_key:
         - phila
         - shooting_victims
+  - name: street_centerline
+    description: 'Street Centerlines: rows as landed. Source page: https://opendataphilly.org/datasets/street-centerlines/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - street_centerline
+  - name: vacant_indicators_bldg
+    description: 'Vacant Property Indicators — Buildings: rows as landed. Source page: https://opendataphilly.org/datasets/vacant-property-indicators/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - vacant_indicators_bldg
+  - name: vacant_indicators_land
+    description: 'Vacant Property Indicators — Land: rows as landed. Source page: https://opendataphilly.org/datasets/vacant-property-indicators/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - vacant_indicators_land
   - name: zip_codes
     description: 'ZIP Codes: rows as landed. Source page: https://opendataphilly.org/datasets/zip-codes/'
     meta:
@@ -153,6 +321,13 @@ sources:
         asset_key:
         - phila
         - zip_codes
+  - name: zoning_basedistricts
+    description: 'Zoning Base Districts: rows as landed. Source page: https://opendataphilly.org/datasets/zoning-base-districts/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - zoning_basedistricts
   - name: zoning_descriptions
     description: 'Zoning Descriptions: rows as landed. Source page: https://opendataphilly.org/datasets/zoning-descriptions/'
     meta:
@@ -160,3 +335,10 @@ sources:
         asset_key:
         - phila
         - zoning_descriptions
+  - name: zoning_overlays
+    description: 'Zoning Overlays: rows as landed. Source page: https://opendataphilly.org/datasets/zoning-overlays/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - zoning_overlays

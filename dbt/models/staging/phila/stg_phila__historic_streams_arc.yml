@@ -1,0 +1,24 @@
+version: 2
+models:
+- name: stg_phila__historic_streams_arc
+  description: 'Historic Streams (lines), published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/historic-streams/'
+  meta:
+    published:
+      id: historic_streams_arc
+      topic: environment
+      title: Historic Streams (lines)
+      source_page: https://opendataphilly.org/datasets/historic-streams/
+      update_frequency: unstated
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: name
+    description: 'Not yet documented: the source field name (varchar).'
+  - name: miles
+    description: 'Not yet documented: the source field miles (double).'
+  - name: source
+    description: 'Not yet documented: the source field source (varchar).'
+  - name: shape_length
+    description: 'Not yet documented: the source field shape_length (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

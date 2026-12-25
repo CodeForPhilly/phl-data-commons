@@ -1,0 +1,25 @@
+version: 2
+models:
+- name: stg_septa__trolley_lines
+  description: 'SEPTA Trolley Lines, published by Southeastern Pennsylvania Transportation Authority (SEPTA).
+    Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
+  meta:
+    published:
+      id: septa_trolley_lines
+      topic: transportation
+      title: SEPTA Trolley Lines
+      source_page: https://opendataphilly.org/datasets/septa-routes-stops-locations/
+      update_frequency: not stated
+  columns:
+  - name: fid
+    description: 'Not yet documented: the source field fid (bigint).'
+  - name: route
+    description: 'Not yet documented: the source field route (varchar).'
+  - name: route_name
+    description: 'Not yet documented: the source field route_name (varchar).'
+  - name: district_1
+    description: 'Not yet documented: the source field district_1 (varchar).'
+  - name: revenue
+    description: 'Not yet documented: the source field revenue (varchar).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

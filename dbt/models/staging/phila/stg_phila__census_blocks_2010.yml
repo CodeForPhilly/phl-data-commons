@@ -1,0 +1,50 @@
+version: 2
+models:
+- name: stg_phila__census_blocks_2010
+  description: 'Census Blocks (2010), published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/census-blocks/'
+  meta:
+    published:
+      id: census_blocks_2010
+      topic: boundaries
+      title: Census Blocks (2010)
+      source_page: https://opendataphilly.org/datasets/census-blocks/
+      update_frequency: when the Census changes boundaries
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: statefp10
+    description: 'Not yet documented: the source field statefp10 (varchar).'
+  - name: countyfp10
+    description: 'Not yet documented: the source field countyfp10 (varchar).'
+  - name: tractce10
+    description: 'Not yet documented: the source field tractce10 (varchar).'
+  - name: blockce10
+    description: 'Not yet documented: the source field blockce10 (varchar).'
+  - name: geoid10
+    description: 'Not yet documented: the source field geoid10 (varchar).'
+  - name: name10
+    description: 'Not yet documented: the source field name10 (varchar).'
+  - name: mtfcc10
+    description: 'Not yet documented: the source field mtfcc10 (varchar).'
+  - name: ur10
+    description: 'Not yet documented: the source field ur10 (varchar).'
+  - name: uace10
+    description: 'Not yet documented: the source field uace10 (varchar).'
+  - name: funcstat10
+    description: 'Not yet documented: the source field funcstat10 (varchar).'
+  - name: aland10
+    description: 'Not yet documented: the source field aland10 (double).'
+  - name: awater10
+    description: 'Not yet documented: the source field awater10 (double).'
+  - name: intptlat10
+    description: 'Not yet documented: the source field intptlat10 (varchar).'
+  - name: intptlon10
+    description: 'Not yet documented: the source field intptlon10 (varchar).'
+  - name: shape_leng
+    description: 'Not yet documented: the source field shape_leng (double).'
+  - name: shape_area
+    description: 'Not yet documented: the source field shape_area (double).'
+  - name: shape_length
+    description: 'Not yet documented: the source field shape_length (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

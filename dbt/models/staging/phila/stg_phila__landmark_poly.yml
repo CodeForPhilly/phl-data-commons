@@ -1,0 +1,50 @@
+version: 2
+models:
+- name: stg_phila__landmark_poly
+  description: 'City Landmarks (areas), published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/city-landmarks/'
+  meta:
+    published:
+      id: landmark_poly
+      topic: arts_culture_history
+      title: City Landmarks (areas)
+      source_page: https://opendataphilly.org/datasets/city-landmarks/
+      update_frequency: unstated
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: name
+    description: 'Not yet documented: the source field name (varchar).'
+  - name: type
+    description: 'Not yet documented: the source field type (bigint).'
+  - name: subtype
+    description: 'Not yet documented: the source field subtype (varchar).'
+  - name: address
+    description: 'Not yet documented: the source field address (varchar).'
+  - name: bin
+    description: 'Not yet documented: the source field bin (varchar).'
+  - name: acreage
+    description: 'Not yet documented: the source field acreage (double).'
+  - name: parent_name
+    description: 'Not yet documented: the source field parent_name (varchar).'
+  - name: parent_subtype
+    description: 'Not yet documented: the source field parent_subtype (varchar).'
+  - name: parent_acreage
+    description: 'Not yet documented: the source field parent_acreage (double).'
+  - name: source
+    description: 'Not yet documented: the source field source (varchar).'
+  - name: publicx
+    description: 'Not yet documented: the source field publicx (varchar).'
+  - name: archive_date
+    description: 'Not yet documented: the source field archive_date (bigint).'
+  - name: archive_reason
+    description: 'Not yet documented: the source field archive_reason (varchar).'
+  - name: globalid
+    description: 'Not yet documented: the source field globalid (varchar).'
+  - name: label
+    description: 'Not yet documented: the source field label (varchar).'
+  - name: shape_area
+    description: 'Not yet documented: the source field shape_area (double).'
+  - name: shape_length
+    description: 'Not yet documented: the source field shape_length (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

@@ -6,6 +6,13 @@ sources:
     external_location: read_parquet('{{ env_var('PDC_RAW_PATH', env_var('PDC_DATA_ROOT', '../data') ~
       '/raw') }}/septa/{name}/rows*/*.parquet', union_by_name = true)
   tables:
+  - name: highspeed_lines
+    description: 'SEPTA High-Speed Lines: rows as landed. Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
+    meta:
+      dagster:
+        asset_key:
+        - septa
+        - highspeed_lines
   - name: highspeed_stations
     description: 'SEPTA High-Speed Stations: rows as landed. Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
     meta:
@@ -13,6 +20,20 @@ sources:
         asset_key:
         - septa
         - highspeed_stations
+  - name: regional_rail_lines
+    description: 'SEPTA Regional Rail Lines: rows as landed. Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
+    meta:
+      dagster:
+        asset_key:
+        - septa
+        - regional_rail_lines
+  - name: regional_rail_station_summary
+    description: 'SEPTA Regional Rail Station Summary: rows as landed. Source page: https://opendataphilly.org/datasets/septa-ridership-statistics/'
+    meta:
+      dagster:
+        asset_key:
+        - septa
+        - regional_rail_station_summary
   - name: regional_rail_stations
     description: 'SEPTA Regional Rail Stations: rows as landed. Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
     meta:
@@ -20,6 +41,41 @@ sources:
         asset_key:
         - septa
         - regional_rail_stations
+  - name: ridership_by_mode
+    description: 'SEPTA Average Daily Ridership by Mode: rows as landed. Source page: https://opendataphilly.org/datasets/septa-ridership-statistics/'
+    meta:
+      dagster:
+        asset_key:
+        - septa
+        - ridership_by_mode
+  - name: ridership_by_route
+    description: 'SEPTA Average Daily Ridership by Route: rows as landed. Source page: https://opendataphilly.org/datasets/septa-ridership-statistics/'
+    meta:
+      dagster:
+        asset_key:
+        - septa
+        - ridership_by_route
+  - name: transit_routes
+    description: 'SEPTA Transit Routes: rows as landed. Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
+    meta:
+      dagster:
+        asset_key:
+        - septa
+        - transit_routes
+  - name: transit_stops
+    description: 'SEPTA Transit Stops: rows as landed. Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
+    meta:
+      dagster:
+        asset_key:
+        - septa
+        - transit_stops
+  - name: trolley_lines
+    description: 'SEPTA Trolley Lines: rows as landed. Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
+    meta:
+      dagster:
+        asset_key:
+        - septa
+        - trolley_lines
   - name: trolley_stations
     description: 'SEPTA Trolley Stations: rows as landed. Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
     meta:

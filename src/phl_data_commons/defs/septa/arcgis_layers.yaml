@@ -10,3 +10,11 @@ layers:
   - {name: regional_rail_stations, service: SEPTA_-_Regional_Rail_Stations}
   - {name: highspeed_stations, service: SEPTA_-_Highspeed_Stations}
   - {name: trolley_stations, service: Trolley_Stations_June01}
+  - {name: highspeed_lines, service: SEPTA_-_Highspeed_Lines}
+  - {name: regional_rail_lines, service: Regional_Rail_Lines}
+  - {name: regional_rail_station_summary, service: Regional_Rail_Station_Summary}
+  - {name: ridership_by_mode, service: Average_Daily_Ridership_By_Mode}
+  - {name: ridership_by_route, service: Average_Daily_Ridership_By_Route}
+  - {name: transit_routes, service: Transit_Routes_(Spring_2025)}
+  - {name: transit_stops, service: Transit_Stops_(Spring_2025)}
+  - {name: trolley_lines, service: SEPTA_-_Trolley_Routes}

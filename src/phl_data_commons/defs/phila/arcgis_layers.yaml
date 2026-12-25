@@ -20,3 +20,29 @@ layers:
   - {name: zoning_descriptions, service: zoning_descriptions}
   - {name: political_divisions, service: Political_Divisions}
   - {name: real_estate_tax_balances_zip_code, service: real_estate_tax_balances_zip_code}
+  - {name: census_block_groups_1990, service: Census_Block_Groups_1990}
+  - {name: census_block_groups_2000, service: Census_Block_Groups_2000}
+  - {name: census_block_groups_2010, service: Census_Block_Groups_2010}
+  - {name: census_block_groups_2020, service: Census_Block_Groups_2020}
+  - {name: census_blocks_2000, service: Census_Blocks_2000}
+  - {name: census_blocks_2010, service: Census_Blocks_2010}
+  - {name: census_blocks_2020, service: Census_Blocks_2020}
+  - {name: census_tracts_1990, service: Census_Tracts_1990}
+  - {name: census_tracts_2000, service: Census_Tracts_2000}
+  - {name: census_tracts_2010, service: Census_Tracts_2010}
+  - {name: census_tracts_2020, service: Census_Tracts_2020}
+  - {name: council_districts_1990, service: Council_Districts_1990}
+  - {name: council_districts_2000, service: Council_Districts_2000}
+  - {name: council_districts_2016, service: Council_Districts_2016}
+  - {name: historic_streams_arc, service: HistoricStreams_Arc}
+  - {name: historic_streams_poly, service: HistoricStreams_Poly}
+  - {name: landmark_alias, service: Landmark_Alias}
+  - {name: landmark_points, service: Landmark_Points}
+  - {name: landmark_poly, service: Landmark_Poly}
+  - {name: real_estate_tax_balances_census_tract, service: real_estate_tax_balances_census_tract}
+  - {name: real_estate_tax_balances_council_district, service: real_estate_tax_balances_council_district}
+  - {name: street_centerline, service: Street_Centerline}
+  - {name: vacant_indicators_bldg, service: Vacant_Indicators_Bldg}
+  - {name: vacant_indicators_land, service: Vacant_Indicators_Land}
+  - {name: zoning_basedistricts, service: Zoning_BaseDistricts}
+  - {name: zoning_overlays, service: Zoning_Overlays}

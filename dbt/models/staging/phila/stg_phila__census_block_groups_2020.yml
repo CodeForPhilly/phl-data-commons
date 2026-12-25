@@ -1,0 +1,44 @@
+version: 2
+models:
+- name: stg_phila__census_block_groups_2020
+  description: 'Census Block Groups (2020), published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/census-block-groups/'
+  meta:
+    published:
+      id: census_block_groups_2020
+      topic: boundaries
+      title: Census Block Groups (2020)
+      source_page: https://opendataphilly.org/datasets/census-block-groups/
+      update_frequency: when the Census changes boundaries
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: statefp
+    description: 'Not yet documented: the source field statefp (varchar).'
+  - name: countyfp
+    description: 'Not yet documented: the source field countyfp (varchar).'
+  - name: tractce
+    description: 'Not yet documented: the source field tractce (varchar).'
+  - name: blkgrpce
+    description: 'Not yet documented: the source field blkgrpce (varchar).'
+  - name: geoid
+    description: 'Not yet documented: the source field geoid (varchar).'
+  - name: namelsad
+    description: 'Not yet documented: the source field namelsad (varchar).'
+  - name: mtfcc
+    description: 'Not yet documented: the source field mtfcc (varchar).'
+  - name: funcstat
+    description: 'Not yet documented: the source field funcstat (varchar).'
+  - name: aland
+    description: 'Not yet documented: the source field aland (double).'
+  - name: awater
+    description: 'Not yet documented: the source field awater (double).'
+  - name: intptlat
+    description: 'Not yet documented: the source field intptlat (varchar).'
+  - name: intptlon
+    description: 'Not yet documented: the source field intptlon (varchar).'
+  - name: shape_area
+    description: 'Not yet documented: the source field shape_area (double).'
+  - name: shape_length
+    description: 'Not yet documented: the source field shape_length (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

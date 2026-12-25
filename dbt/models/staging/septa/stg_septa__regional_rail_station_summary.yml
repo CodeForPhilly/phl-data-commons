@@ -1,0 +1,39 @@
+version: 2
+models:
+- name: stg_septa__regional_rail_station_summary
+  description: 'SEPTA Regional Rail Station Summary, published by Southeastern Pennsylvania Transportation
+    Authority (SEPTA). Source page: https://opendataphilly.org/datasets/septa-ridership-statistics/'
+  meta:
+    published:
+      id: septa_regional_rail_station_summary
+      topic: transportation
+      title: SEPTA Regional Rail Station Summary
+      source_page: https://opendataphilly.org/datasets/septa-ridership-statistics/
+      update_frequency: every six months
+  columns:
+  - name: fid
+    description: 'Not yet documented: the source field fid (bigint).'
+  - name: source
+    description: 'Not yet documented: the source field source (varchar).'
+  - name: year
+    description: 'Not yet documented: the source field year (varchar).'
+  - name: line
+    description: 'Not yet documented: the source field line (varchar).'
+  - name: station
+    description: 'Not yet documented: the source field station (varchar).'
+  - name: service_ty
+    description: 'Not yet documented: the source field service_ty (varchar).'
+  - name: direction
+    description: 'Not yet documented: the source field direction (varchar).'
+  - name: boards
+    description: 'Not yet documented: the source field boards (bigint).'
+  - name: leaves
+    description: 'Not yet documented: the source field leaves (bigint).'
+  - name: stop_id
+    description: 'Not yet documented: the source field stop_id (bigint).'
+  - name: latitude
+    description: 'Not yet documented: the source field latitude (double).'
+  - name: longitude
+    description: 'Not yet documented: the source field longitude (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

@@ -1,0 +1,43 @@
+version: 2
+models:
+- name: stg_phila__vacant_indicators_bldg
+  description: 'Vacant Property Indicators — Buildings, published by City of Philadelphia. Source page:
+    https://opendataphilly.org/datasets/vacant-property-indicators/'
+  meta:
+    published:
+      id: vacant_indicators_bldg
+      topic: property
+      title: Vacant Property Indicators — Buildings
+      source_page: https://opendataphilly.org/datasets/vacant-property-indicators/
+      update_frequency: unstated
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: address
+    description: 'Not yet documented: the source field address (varchar).'
+  - name: owner1
+    description: 'Not yet documented: the source field owner1 (varchar).'
+  - name: owner2
+    description: 'Not yet documented: the source field owner2 (varchar).'
+  - name: bldg_desc
+    description: 'Not yet documented: the source field bldg_desc (varchar).'
+  - name: opa_id
+    description: 'Not yet documented: the source field opa_id (varchar).'
+  - name: lniaddresskey
+    description: 'Not yet documented: the source field lniaddresskey (varchar).'
+  - name: councildistrict
+    description: 'Not yet documented: the source field councildistrict (varchar).'
+  - name: zoningbasedistrict
+    description: 'Not yet documented: the source field zoningbasedistrict (varchar).'
+  - name: zipcode
+    description: 'Not yet documented: the source field zipcode (varchar).'
+  - name: build_rank
+    description: 'Not yet documented: the source field build_rank (double).'
+  - name: date_update
+    description: 'Not yet documented: the source field date_update (bigint).'
+  - name: shape_area
+    description: 'Not yet documented: the source field shape_area (double).'
+  - name: shape_length
+    description: 'Not yet documented: the source field shape_length (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

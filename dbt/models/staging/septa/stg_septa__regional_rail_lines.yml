@@ -1,0 +1,21 @@
+version: 2
+models:
+- name: stg_septa__regional_rail_lines
+  description: 'SEPTA Regional Rail Lines, published by Southeastern Pennsylvania Transportation Authority
+    (SEPTA). Source page: https://opendataphilly.org/datasets/septa-routes-stops-locations/'
+  meta:
+    published:
+      id: septa_regional_rail_lines
+      topic: transportation
+      title: SEPTA Regional Rail Lines
+      source_page: https://opendataphilly.org/datasets/septa-routes-stops-locations/
+      update_frequency: not stated
+  columns:
+  - name: fid
+    description: 'Not yet documented: the source field fid (bigint).'
+  - name: route_name
+    description: 'Not yet documented: the source field route_name (varchar).'
+  - name: miles
+    description: 'Not yet documented: the source field miles (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

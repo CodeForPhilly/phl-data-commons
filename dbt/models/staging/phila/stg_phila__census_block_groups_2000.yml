@@ -1,0 +1,34 @@
+version: 2
+models:
+- name: stg_phila__census_block_groups_2000
+  description: 'Census Block Groups (2000), published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/census-block-groups/'
+  meta:
+    published:
+      id: census_block_groups_2000
+      topic: boundaries
+      title: Census Block Groups (2000)
+      source_page: https://opendataphilly.org/datasets/census-block-groups/
+      update_frequency: when the Census changes boundaries
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: areax
+    description: 'Not yet documented: the source field areax (double).'
+  - name: perimeter
+    description: 'Not yet documented: the source field perimeter (double).'
+  - name: cgrp00x
+    description: 'Not yet documented: the source field cgrp00x (bigint).'
+  - name: cgrp00_id
+    description: 'Not yet documented: the source field cgrp00_id (bigint).'
+  - name: id
+    description: 'Not yet documented: the source field id (bigint).'
+  - name: fipsstco
+    description: 'Not yet documented: the source field fipsstco (varchar).'
+  - name: tract
+    description: 'Not yet documented: the source field tract (varchar).'
+  - name: groupx
+    description: 'Not yet documented: the source field groupx (varchar).'
+  - name: stfid
+    description: 'Not yet documented: the source field stfid (varchar).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

@@ -1,0 +1,28 @@
+version: 2
+models:
+- name: stg_phila__census_block_groups_1990
+  description: 'Census Block Groups (1990), published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/census-block-groups/'
+  meta:
+    published:
+      id: census_block_groups_1990
+      topic: boundaries
+      title: Census Block Groups (1990)
+      source_page: https://opendataphilly.org/datasets/census-block-groups/
+      update_frequency: when the Census changes boundaries
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: state
+    description: 'Not yet documented: the source field state (double).'
+  - name: county
+    description: 'Not yet documented: the source field county (double).'
+  - name: tract
+    description: 'Not yet documented: the source field tract (varchar).'
+  - name: blkgrp
+    description: 'Not yet documented: the source field blkgrp (varchar).'
+  - name: trct_bg_ke
+    description: 'Not yet documented: the source field trct_bg_ke (varchar).'
+  - name: ctbgrp
+    description: 'Not yet documented: the source field ctbgrp (varchar).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).
