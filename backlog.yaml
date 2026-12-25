@@ -252,14 +252,15 @@ listings:
   kind: layer
   mode: yearly
   date_col: dispatch_date_time
+  first_year: 2006
   update_frequency: daily
   frequency_source: https://opendataphilly.org/datasets/crime-incidents/
   license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
-  status: needs_loader
+  status: ready
   checked: '2026-12-24'
   rows: 3639052
   geometry: point
-  notes: 'Too large to reload whole each night (3,639,052 rows): needs loading by year or incremental loading first.'
+  notes: 'Loaded by year (3,639,052 rows): one partition a year from 2006, which also takes earlier dates.'
 - id: dor_parcel
   title: Property Parcels
   topic: property
@@ -271,12 +272,12 @@ listings:
   update_frequency: weekly
   frequency_source: https://opendataphilly.org/datasets/department-of-records-property-parcels/
   license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
-  status: too_large
+  status: ready
   checked: '2026-12-24'
   rows: 608222
   geometry: polygon
-  notes: 'Too large to reload whole each night (608,222 features, 609 requests of 1,000): needs incremental loading,
-    or a loader that skips a layer whose editingInfo.lastEditDate has not changed.'
+  notes: 'Large (608,222 features, 609 requests of 1,000): the ArcGIS loader refetches it only when its
+    editingInfo.lastEditDate changed.'
 - id: historic_streams_arc
   title: Historic Streams (lines)
   topic: environment
@@ -319,12 +320,12 @@ listings:
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/land-use/
   license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
-  status: too_large
+  status: ready
   checked: '2026-12-24'
   rows: 608310
   geometry: polygon
-  notes: 'Too large to reload whole each night (608,310 features, 609 requests of 1,000): needs incremental loading,
-    or a loader that skips a layer whose editingInfo.lastEditDate has not changed.'
+  notes: 'Large (608,310 features, 609 requests of 1,000): the ArcGIS loader refetches it only when its
+    editingInfo.lastEditDate changed.'
 - id: landmark_alias
   title: City Landmarks (aliases)
   topic: arts_culture_history
@@ -382,12 +383,12 @@ listings:
   update_frequency: unstated
   frequency_source: https://opendataphilly.org/datasets/lead-paint-certs/
   license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
-  status: too_large
+  status: ready
   checked: '2026-12-24'
   rows: 585767
   geometry: none
-  notes: 'Too large to reload whole each night (585,767 features, 586 requests of 1,000): needs incremental loading,
-    or a loader that skips a layer whose editingInfo.lastEditDate has not changed.'
+  notes: 'Large (585,767 features, 586 requests of 1,000): the ArcGIS loader refetches it only when its
+    editingInfo.lastEditDate changed.'
 - id: li_building_footprints
   title: Building Footprints
   topic: property
@@ -399,12 +400,12 @@ listings:
   update_frequency: weekly
   frequency_source: https://opendataphilly.org/datasets/building-footprints/
   license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
-  status: too_large
+  status: ready
   checked: '2026-12-24'
   rows: 546383
   geometry: polygon
-  notes: 'Too large to reload whole each night (546,383 features, 547 requests of 1,000): needs incremental loading,
-    or a loader that skips a layer whose editingInfo.lastEditDate has not changed.'
+  notes: 'Large (546,383 features, 547 requests of 1,000): the ArcGIS loader refetches it only when its
+    editingInfo.lastEditDate changed.'
 - id: li_business_licenses
   title: L&I Business Licenses
   topic: economy
@@ -416,11 +417,11 @@ listings:
   update_frequency: daily
   frequency_source: https://opendataphilly.org/datasets/licenses-and-inspections-business-licenses/
   license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
-  status: needs_loader
+  status: ready
   checked: '2026-12-24'
   rows: 439467
   geometry: point
-  notes: 'Too large to reload whole each night (439,467 rows): needs loading by year or incremental loading first.'
+  notes: 'Loaded whole (439,467 rows, about 439 requests of 1,000). It holds the current state of each record, which changes in place, not a log of events: no date column keeps a row in one year, so loading by year would shrink years and miss edits.'
 - id: li_permits
   title: L&I Building and Zoning Permits
   topic: land_use_zoning
@@ -431,15 +432,16 @@ listings:
   kind: layer
   mode: yearly
   date_col: permitissuedate
+  first_year: 2007
   edit_col: mostrecentinsp
   update_frequency: daily
   frequency_source: https://opendataphilly.org/datasets/licenses-and-inspections-building-and-zoning-permits/
   license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
-  status: needs_loader
+  status: ready
   checked: '2026-12-24'
   rows: 947239
   geometry: point
-  notes: 'Too large to reload whole each night (947,239 rows): needs loading by year or incremental loading first.'
+  notes: 'Loaded by year (947,239 rows): one partition a year from 2007, which also takes earlier dates.'
 - id: li_violations
   title: L&I Code Violations
   topic: public_safety
@@ -450,15 +452,16 @@ listings:
   kind: layer
   mode: yearly
   date_col: violationdate
+  first_year: 2007
   edit_col: mostrecentinvestigation
   update_frequency: daily
   frequency_source: https://opendataphilly.org/datasets/licenses-and-inspections-code-violations/
   license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
-  status: needs_loader
+  status: ready
   checked: '2026-12-24'
   rows: 2050749
   geometry: point
-  notes: 'Too large to reload whole each night (2,050,749 rows): needs loading by year or incremental loading first.'
+  notes: 'Loaded by year (2,050,749 rows): one partition a year from 2007, which also takes earlier dates.'
 - id: opa_properties_public
   title: OPA Properties
   topic: property
@@ -470,11 +473,11 @@ listings:
   update_frequency: daily
   frequency_source: https://opendataphilly.org/datasets/philadelphia-properties-and-assessment-history/
   license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
-  status: needs_loader
+  status: ready
   checked: '2026-12-24'
   rows: 583771
   geometry: point
-  notes: 'Too large to reload whole each night (583,771 rows): needs loading by year or incremental loading first.
+  notes: 'Loaded whole (583,771 rows, about 584 requests of 1,000). It holds the current state of each record, which changes in place, not a log of events: no date column keeps a row in one year, so loading by year would shrink years and miss edits.
     The listing also offers the whole table as one file (https://opendata-downloads.citygeo.phila.city/opa_properties_public.csv),
     which a download loader could read in one request.'
 - id: ppr_tree_inventory
@@ -488,12 +491,12 @@ listings:
   update_frequency: yearly
   frequency_source: https://opendataphilly.org/datasets/philadelphia-tree-inventory/
   license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
-  status: too_large
+  status: ready
   checked: '2026-12-24'
   rows: 152413
   geometry: point
-  notes: 'Too large to reload whole each night (152,413 features, 153 requests of 1,000): needs incremental loading,
-    or a loader that skips a layer whose editingInfo.lastEditDate has not changed. The service name carries the
+  notes: 'Large (152,413 features, 153 requests of 1,000): the ArcGIS loader refetches it only when its
+    editingInfo.lastEditDate changed. The service name carries the
     year (ppr_tree_inventory_2026): each year''s inventory is a new service, so the URL changes yearly.'
 - id: real_estate_tax_balances_census_tract
   title: Real Estate Tax Balances by Census Tract
@@ -537,14 +540,15 @@ listings:
   kind: layer
   mode: yearly
   date_col: recording_date
+  first_year: 2000
   update_frequency: daily
   frequency_source: https://opendataphilly.org/datasets/real-estate-transfers/
   license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
-  status: needs_loader
+  status: ready
   checked: '2026-12-24'
   rows: 5197820
   geometry: point
-  notes: 'Too large to reload whole each night (5,197,820 rows): needs loading by year or incremental loading first.
+  notes: 'Loaded by year (5,197,820 rows): one partition a year from 2000, which also takes earlier dates.
     The listing also offers the whole table as one file (https://opendata-downloads.citygeo.phila.city/rtt_summary.csv),
     which a download loader could read in one request.'
 - id: septa_highspeed_lines
@@ -703,15 +707,16 @@ listings:
   kind: layer
   mode: yearly
   date_col: requested_datetime
+  first_year: 2014
   edit_col: updated_datetime
   update_frequency: daily
   frequency_source: https://opendataphilly.org/datasets/311-service-and-information-requests/
   license: https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/
-  status: needs_loader
+  status: ready
   checked: '2026-12-24'
   rows: 6049411
   geometry: point
-  notes: 'Too large to reload whole each night (6,049,411 rows): needs loading by year or incremental loading first.'
+  notes: 'Loaded by year (6,049,411 rows): one partition a year from 2014, which also takes earlier dates.'
 - id: street_centerline
   title: Street Centerlines
   topic: transportation
