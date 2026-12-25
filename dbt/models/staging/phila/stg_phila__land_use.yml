@@ -1,0 +1,42 @@
+version: 2
+models:
+- name: stg_phila__land_use
+  description: 'Land Use, published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/land-use/'
+  meta:
+    published:
+      id: land_use
+      topic: land_use_zoning
+      title: Land Use
+      source_page: https://opendataphilly.org/datasets/land-use/
+      update_frequency: unstated
+  columns:
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: c_dig1
+    description: 'Not yet documented: the source field c_dig1 (bigint).'
+  - name: c_dig1desc
+    description: 'Not yet documented: the source field c_dig1desc (varchar).'
+  - name: c_dig2
+    description: 'Not yet documented: the source field c_dig2 (bigint).'
+  - name: c_dig2desc
+    description: 'Not yet documented: the source field c_dig2desc (varchar).'
+  - name: c_dig3
+    description: 'Not yet documented: the source field c_dig3 (bigint).'
+  - name: c_dig3desc
+    description: 'Not yet documented: the source field c_dig3desc (varchar).'
+  - name: year
+    description: 'Not yet documented: the source field year (bigint).'
+  - name: vacbldg
+    description: 'Not yet documented: the source field vacbldg (varchar).'
+  - name: address
+    description: 'Not yet documented: the source field address (varchar).'
+  - name: pin
+    description: 'Not yet documented: the source field pin (bigint).'
+  - name: type
+    description: 'Not yet documented: the source field type (varchar).'
+  - name: shape_area
+    description: 'Not yet documented: the source field shape_area (double).'
+  - name: shape_length
+    description: 'Not yet documented: the source field shape_length (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

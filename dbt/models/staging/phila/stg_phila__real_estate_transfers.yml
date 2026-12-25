@@ -1,0 +1,119 @@
+version: 2
+models:
+- name: stg_phila__real_estate_transfers
+  description: 'Real Estate Transfers, published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/real-estate-transfers/'
+  meta:
+    published:
+      id: real_estate_transfers
+      topic: economy
+      title: Real Estate Transfers
+      source_page: https://opendataphilly.org/datasets/real-estate-transfers/
+      update_frequency: daily
+  config:
+    options:
+      partition_by: year
+      overwrite: true
+  columns:
+  - name: cartodb_id
+    description: 'Not yet documented: the source field cartodb_id (double).'
+  - name: document_id
+    description: 'Not yet documented: the source field document_id (double).'
+  - name: document_type
+    description: 'Not yet documented: the source field document_type (varchar).'
+  - name: display_date
+    description: 'Not yet documented: the source field display_date (varchar).'
+  - name: street_address
+    description: 'Not yet documented: the source field street_address (varchar).'
+  - name: zip_code
+    description: 'Not yet documented: the source field zip_code (varchar).'
+  - name: ward
+    description: 'Not yet documented: the source field ward (varchar).'
+  - name: grantors
+    description: 'Not yet documented: the source field grantors (varchar).'
+  - name: grantees
+    description: 'Not yet documented: the source field grantees (varchar).'
+  - name: cash_consideration
+    description: 'Not yet documented: the source field cash_consideration (double).'
+  - name: other_consideration
+    description: 'Not yet documented: the source field other_consideration (double).'
+  - name: total_consideration
+    description: 'Not yet documented: the source field total_consideration (double).'
+  - name: assessed_value
+    description: 'Not yet documented: the source field assessed_value (double).'
+  - name: common_level_ratio
+    description: 'Not yet documented: the source field common_level_ratio (double).'
+  - name: fair_market_value
+    description: 'Not yet documented: the source field fair_market_value (double).'
+  - name: state_tax_amount
+    description: 'Not yet documented: the source field state_tax_amount (double).'
+  - name: state_tax_percent
+    description: 'Not yet documented: the source field state_tax_percent (double).'
+  - name: local_tax_amount
+    description: 'Not yet documented: the source field local_tax_amount (double).'
+  - name: local_tax_percent
+    description: 'Not yet documented: the source field local_tax_percent (double).'
+  - name: adjusted_cash_consideration
+    description: 'Not yet documented: the source field adjusted_cash_consideration (double).'
+  - name: adjusted_other_consideration
+    description: 'Not yet documented: the source field adjusted_other_consideration (double).'
+  - name: adjusted_total_consideration
+    description: 'Not yet documented: the source field adjusted_total_consideration (double).'
+  - name: adjusted_assessed_value
+    description: 'Not yet documented: the source field adjusted_assessed_value (double).'
+  - name: adjusted_fair_market_value
+    description: 'Not yet documented: the source field adjusted_fair_market_value (double).'
+  - name: adjusted_state_tax_amount
+    description: 'Not yet documented: the source field adjusted_state_tax_amount (double).'
+  - name: adjusted_local_tax_amount
+    description: 'Not yet documented: the source field adjusted_local_tax_amount (double).'
+  - name: receipt_num
+    description: 'Not yet documented: the source field receipt_num (varchar).'
+  - name: receipt_date
+    description: 'Not yet documented: the source field receipt_date (varchar).'
+  - name: recording_date
+    description: 'Not yet documented: the source field recording_date (varchar).'
+  - name: document_date
+    description: 'Not yet documented: the source field document_date (varchar).'
+  - name: condo_name
+    description: 'Not yet documented: the source field condo_name (varchar).'
+  - name: unit_num
+    description: 'Not yet documented: the source field unit_num (varchar).'
+  - name: address_low
+    description: 'Not yet documented: the source field address_low (double).'
+  - name: address_low_suffix
+    description: 'Not yet documented: the source field address_low_suffix (varchar).'
+  - name: address_low_frac
+    description: 'Not yet documented: the source field address_low_frac (varchar).'
+  - name: address_high
+    description: 'Not yet documented: the source field address_high (double).'
+  - name: street_predir
+    description: 'Not yet documented: the source field street_predir (varchar).'
+  - name: street_name
+    description: 'Not yet documented: the source field street_name (varchar).'
+  - name: street_suffix
+    description: 'Not yet documented: the source field street_suffix (varchar).'
+  - name: street_postdir
+    description: 'Not yet documented: the source field street_postdir (varchar).'
+  - name: reg_map_id
+    description: 'Not yet documented: the source field reg_map_id (varchar).'
+  - name: matched_regmap
+    description: 'Not yet documented: the source field matched_regmap (varchar).'
+  - name: opa_account_num
+    description: 'Not yet documented: the source field opa_account_num (varchar).'
+  - name: legal_remarks
+    description: 'Not yet documented: the source field legal_remarks (varchar).'
+  - name: discrepancy
+    description: 'Not yet documented: the source field discrepancy (varchar).'
+  - name: property_count
+    description: 'Not yet documented: the source field property_count (double).'
+  - name: record_id
+    description: 'Not yet documented: the source field record_id (varchar).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).
+  - name: year
+    description: Year of recording_date, as text; null when the row has no date. The published file is
+      split into one Hive partition per value.
+    meta:
+      expr: left(cast("recording_date" as varchar), 4)

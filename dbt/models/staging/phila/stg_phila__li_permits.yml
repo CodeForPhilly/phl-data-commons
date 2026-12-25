@@ -1,0 +1,115 @@
+version: 2
+models:
+- name: stg_phila__li_permits
+  description: 'L&I Building and Zoning Permits, published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/licenses-and-inspections-building-and-zoning-permits/'
+  meta:
+    published:
+      id: li_permits
+      topic: land_use_zoning
+      title: L&I Building and Zoning Permits
+      source_page: https://opendataphilly.org/datasets/licenses-and-inspections-building-and-zoning-permits/
+      update_frequency: daily
+  config:
+    options:
+      partition_by: year
+      overwrite: true
+  columns:
+  - name: cartodb_id
+    description: 'Not yet documented: the source field cartodb_id (double).'
+  - name: permitnumber
+    description: 'Not yet documented: the source field permitnumber (varchar).'
+  - name: addressobjectid
+    description: 'Not yet documented: the source field addressobjectid (varchar).'
+  - name: parcel_id_num
+    description: 'Not yet documented: the source field parcel_id_num (varchar).'
+  - name: permittype
+    description: 'Not yet documented: the source field permittype (varchar).'
+  - name: permitdescription
+    description: 'Not yet documented: the source field permitdescription (varchar).'
+  - name: commercialorresidential
+    description: 'Not yet documented: the source field commercialorresidential (varchar).'
+  - name: typeofwork
+    description: 'Not yet documented: the source field typeofwork (varchar).'
+  - name: approvedscopeofwork
+    description: 'Not yet documented: the source field approvedscopeofwork (varchar).'
+  - name: permitissuedate
+    description: 'Not yet documented: the source field permitissuedate (varchar).'
+  - name: status
+    description: 'Not yet documented: the source field status (varchar).'
+  - name: applicanttype
+    description: 'Not yet documented: the source field applicanttype (varchar).'
+  - name: contractorname
+    description: 'Not yet documented: the source field contractorname (varchar).'
+  - name: contractoraddress1
+    description: 'Not yet documented: the source field contractoraddress1 (varchar).'
+  - name: contractoraddress2
+    description: 'Not yet documented: the source field contractoraddress2 (varchar).'
+  - name: contractorcity
+    description: 'Not yet documented: the source field contractorcity (varchar).'
+  - name: contractorstate
+    description: 'Not yet documented: the source field contractorstate (varchar).'
+  - name: contractorzip
+    description: 'Not yet documented: the source field contractorzip (varchar).'
+  - name: mostrecentinsp
+    description: 'Not yet documented: the source field mostrecentinsp (varchar).'
+  - name: opa_account_num
+    description: 'Not yet documented: the source field opa_account_num (varchar).'
+  - name: address
+    description: 'Not yet documented: the source field address (varchar).'
+  - name: unit_type
+    description: 'Not yet documented: the source field unit_type (varchar).'
+  - name: unit_num
+    description: 'Not yet documented: the source field unit_num (varchar).'
+  - name: zip
+    description: 'Not yet documented: the source field zip (varchar).'
+  - name: censustract
+    description: 'Not yet documented: the source field censustract (varchar).'
+  - name: council_district
+    description: 'Not yet documented: the source field council_district (varchar).'
+  - name: opa_owner
+    description: 'Not yet documented: the source field opa_owner (varchar).'
+  - name: systemofrecord
+    description: 'Not yet documented: the source field systemofrecord (varchar).'
+  - name: geocode_x
+    description: 'Not yet documented: the source field geocode_x (double).'
+  - name: geocode_y
+    description: 'Not yet documented: the source field geocode_y (double).'
+  - name: posse_jobid
+    description: 'Not yet documented: the source field posse_jobid (varchar).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (double).'
+  - name: usecategories
+    description: 'Not yet documented: the source field usecategories (varchar).'
+  - name: occupancytype
+    description: 'Not yet documented: the source field occupancytype (varchar).'
+  - name: permitcompleteddate
+    description: 'Not yet documented: the source field permitcompleteddate (varchar).'
+  - name: numberofunits
+    description: 'Not yet documented: the source field numberofunits (double).'
+  - name: certificateofoccupancydate
+    description: 'Not yet documented: the source field certificateofoccupancydate (varchar).'
+  - name: certificateofoccupancyrequired
+    description: 'Not yet documented: the source field certificateofoccupancyrequired (varchar).'
+  - name: parentjobid
+    description: 'Not yet documented: the source field parentjobid (varchar).'
+  - name: certificateofoccupancylink
+    description: 'Not yet documented: the source field certificateofoccupancylink (varchar).'
+  - name: zoningpermitjobid
+    description: 'Not yet documented: the source field zoningpermitjobid (varchar).'
+  - name: numberofstories
+    description: 'Not yet documented: the source field numberofstories (double).'
+  - name: denialdocumentlink
+    description: 'Not yet documented: the source field denialdocumentlink (varchar).'
+  - name: areaofdisturbance
+    description: 'Not yet documented: the source field areaofdisturbance (double).'
+  - name: denialdate
+    description: 'Not yet documented: the source field denialdate (varchar).'
+  - name: typeofstructure
+    description: 'Not yet documented: the source field typeofstructure (varchar).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).
+  - name: year
+    description: Year of permitissuedate, as text; null when the row has no date. The published file is
+      split into one Hive partition per value.
+    meta:
+      expr: left(cast("permitissuedate" as varchar), 4)

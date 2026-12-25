@@ -18,3 +18,10 @@ tables:
   - {table: ppd_complaints}
   - {table: ppd_complaints_history}
   - {table: shootings, name: shooting_victims, by_year: date_, first_year: 2015}
+  - {table: incidents_part1_part2, name: crime_incidents, by_year: dispatch_date_time, first_year: 2006}
+  - {table: business_licenses, name: li_business_licenses}
+  - {table: permits, name: li_permits, by_year: permitissuedate, first_year: 2007, changed: mostrecentinsp}
+  - {table: violations, name: li_violations, by_year: violationdate, first_year: 2007, changed: mostrecentinvestigation}
+  - {table: opa_properties_public}
+  - {table: rtt_summary, name: real_estate_transfers, by_year: recording_date, first_year: 2000}
+  - {table: public_cases_fc, name: service_requests_311, by_year: requested_datetime, first_year: 2014, changed: updated_datetime}

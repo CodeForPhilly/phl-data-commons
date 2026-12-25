@@ -1,0 +1,94 @@
+version: 2
+models:
+- name: stg_phila__dor_parcel
+  description: 'Property Parcels, published by City of Philadelphia. Source page: https://opendataphilly.org/datasets/department-of-records-property-parcels/'
+  meta:
+    published:
+      id: dor_parcel
+      topic: property
+      title: Property Parcels
+      source_page: https://opendataphilly.org/datasets/department-of-records-property-parcels/
+      update_frequency: weekly
+  columns:
+  - name: recsub
+    description: 'Not yet documented: the source field recsub (varchar).'
+  - name: basereg
+    description: 'Not yet documented: the source field basereg (varchar).'
+  - name: mapreg
+    description: 'Not yet documented: the source field mapreg (varchar).'
+  - name: parcel
+    description: 'Not yet documented: the source field parcel (varchar).'
+  - name: recmap
+    description: 'Not yet documented: the source field recmap (varchar).'
+  - name: stcod
+    description: 'Not yet documented: the source field stcod (bigint).'
+  - name: house
+    description: 'Not yet documented: the source field house (bigint).'
+  - name: suf
+    description: 'Not yet documented: the source field suf (varchar).'
+  - name: unit
+    description: 'Not yet documented: the source field unit (varchar).'
+  - name: stex
+    description: 'Not yet documented: the source field stex (bigint).'
+  - name: stdir
+    description: 'Not yet documented: the source field stdir (varchar).'
+  - name: stnam
+    description: 'Not yet documented: the source field stnam (varchar).'
+  - name: stdessuf
+    description: 'Not yet documented: the source field stdessuf (varchar).'
+  - name: elev_flag
+    description: 'Not yet documented: the source field elev_flag (bigint).'
+  - name: topelev
+    description: 'Not yet documented: the source field topelev (double).'
+  - name: botelev
+    description: 'Not yet documented: the source field botelev (double).'
+  - name: condoflag
+    description: 'Not yet documented: the source field condoflag (bigint).'
+  - name: matchflag
+    description: 'Not yet documented: the source field matchflag (bigint).'
+  - name: inactdate
+    description: 'Not yet documented: the source field inactdate (bigint).'
+  - name: orig_date
+    description: 'Not yet documented: the source field orig_date (bigint).'
+  - name: status
+    description: 'Not yet documented: the source field status (bigint).'
+  - name: geoid
+    description: 'Not yet documented: the source field geoid (varchar).'
+  - name: stdes
+    description: 'Not yet documented: the source field stdes (varchar).'
+  - name: addr_source
+    description: 'Not yet documented: the source field addr_source (varchar).'
+  - name: addr_std
+    description: 'Not yet documented: the source field addr_std (varchar).'
+  - name: comments
+    description: 'Not yet documented: the source field comments (varchar).'
+  - name: pin
+    description: 'Not yet documented: the source field pin (bigint).'
+  - name: frac
+    description: 'Not yet documented: the source field frac (varchar).'
+  - name: unit_type
+    description: 'Not yet documented: the source field unit_type (varchar).'
+  - name: stex_frac
+    description: 'Not yet documented: the source field stex_frac (varchar).'
+  - name: stex_suf
+    description: 'Not yet documented: the source field stex_suf (varchar).'
+  - name: separated_rights
+    description: 'Not yet documented: the source field separated_rights (varchar).'
+  - name: muniment_type
+    description: 'Not yet documented: the source field muniment_type (varchar).'
+  - name: muniment_id
+    description: 'Not yet documented: the source field muniment_id (varchar).'
+  - name: dor_review
+    description: 'Not yet documented: the source field dor_review (varchar).'
+  - name: opa_review
+    description: 'Not yet documented: the source field opa_review (varchar).'
+  - name: pwd_review
+    description: 'Not yet documented: the source field pwd_review (varchar).'
+  - name: objectid
+    description: 'Not yet documented: the source field objectid (bigint).'
+  - name: shape_area
+    description: 'Not yet documented: the source field shape_area (double).'
+  - name: shape_length
+    description: 'Not yet documented: the source field shape_length (double).'
+  - name: geometry
+    description: The feature's shape in WGS 84 longitude and latitude (EPSG:4326).

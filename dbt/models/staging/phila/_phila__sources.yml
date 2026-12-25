@@ -125,6 +125,20 @@ sources:
         asset_key:
         - phila
         - council_districts_2024
+  - name: crime_incidents
+    description: 'Crime Incidents: rows as landed. Source page: https://opendataphilly.org/datasets/crime-incidents/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - crime_incidents
+  - name: dor_parcel
+    description: 'Property Parcels: rows as landed. Source page: https://opendataphilly.org/datasets/department-of-records-property-parcels/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - dor_parcel
   - name: historic_streams_arc
     description: 'Historic Streams (lines): rows as landed. Source page: https://opendataphilly.org/datasets/historic-streams/'
     meta:
@@ -139,6 +153,13 @@ sources:
         asset_key:
         - phila
         - historic_streams_poly
+  - name: land_use
+    description: 'Land Use: rows as landed. Source page: https://opendataphilly.org/datasets/land-use/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - land_use
   - name: landmark_alias
     description: 'City Landmarks (aliases): rows as landed. Source page: https://opendataphilly.org/datasets/city-landmarks/'
     meta:
@@ -160,6 +181,27 @@ sources:
         asset_key:
         - phila
         - landmark_poly
+  - name: lhhp_lead_certifications
+    description: 'Lead Paint Certifications: rows as landed. Source page: https://opendataphilly.org/datasets/lead-paint-certs/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - lhhp_lead_certifications
+  - name: li_building_footprints
+    description: 'Building Footprints: rows as landed. Source page: https://opendataphilly.org/datasets/building-footprints/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - li_building_footprints
+  - name: li_business_licenses
+    description: 'L&I Business Licenses: rows as landed. Source page: https://opendataphilly.org/datasets/licenses-and-inspections-business-licenses/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - li_business_licenses
   - name: li_demolitions
     description: 'Building Demolitions: rows as landed. Source page: https://opendataphilly.org/datasets/building-demolitions/'
     meta:
@@ -174,6 +216,13 @@ sources:
         asset_key:
         - phila
         - li_imm_dang
+  - name: li_permits
+    description: 'L&I Building and Zoning Permits: rows as landed. Source page: https://opendataphilly.org/datasets/licenses-and-inspections-building-and-zoning-permits/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - li_permits
   - name: li_unsafe
     description: 'L&I Unsafe Buildings: rows as landed. Source page: https://opendataphilly.org/datasets/licenses-and-inspections-code-violations/'
     meta:
@@ -181,6 +230,13 @@ sources:
         asset_key:
         - phila
         - li_unsafe
+  - name: li_violations
+    description: 'L&I Code Violations: rows as landed. Source page: https://opendataphilly.org/datasets/licenses-and-inspections-code-violations/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - li_violations
   - name: neighborhoods
     description: 'Neighborhoods (Gun Violence Dashboard): rows as landed. Source page: https://www.arcgis.com/home/item.html?id=9307cc985b9a41678fe49b0375194e1f'
     meta:
@@ -188,6 +244,13 @@ sources:
         asset_key:
         - phila
         - neighborhoods
+  - name: opa_properties_public
+    description: 'OPA Properties: rows as landed. Source page: https://opendataphilly.org/datasets/philadelphia-properties-and-assessment-history/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - opa_properties_public
   - name: pa_house_districts_2022
     description: 'Pennsylvania House Districts (2022): rows as landed. Source page: https://www.arcgis.com/home/item.html?id=d5685bb756cd40b7881510975425a0b7'
     meta:
@@ -258,6 +321,13 @@ sources:
         asset_key:
         - phila
         - ppd_complaints_history
+  - name: ppr_tree_inventory
+    description: 'Tree Inventory (latest year): rows as landed. Source page: https://opendataphilly.org/datasets/philadelphia-tree-inventory/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - ppr_tree_inventory
   - name: real_estate_tax_balances_census_tract
     description: 'Real Estate Tax Balances by Census Tract: rows as landed. Source page: https://opendataphilly.org/datasets/real-estate-tax-balances/'
     meta:
@@ -279,6 +349,13 @@ sources:
         asset_key:
         - phila
         - real_estate_tax_balances_zip_code
+  - name: real_estate_transfers
+    description: 'Real Estate Transfers: rows as landed. Source page: https://opendataphilly.org/datasets/real-estate-transfers/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - real_estate_transfers
   - name: school_catchments_elementary
     description: 'Elementary School Catchments: rows as landed. Source page: https://www.arcgis.com/home/item.html?id=891775c24b7b40229d1152b7d02c0fd7'
     meta:
@@ -286,6 +363,13 @@ sources:
         asset_key:
         - phila
         - school_catchments_elementary
+  - name: service_requests_311
+    description: '311 Service and Information Requests: rows as landed. Source page: https://opendataphilly.org/datasets/311-service-and-information-requests/'
+    meta:
+      dagster:
+        asset_key:
+        - phila
+        - service_requests_311
   - name: shooting_victims
     description: 'Shooting Victims: rows as landed. Source page: https://opendataphilly.org/datasets/shooting-victims/'
     meta:

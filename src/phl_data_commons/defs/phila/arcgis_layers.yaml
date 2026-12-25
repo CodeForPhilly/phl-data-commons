@@ -46,3 +46,8 @@ layers:
   - {name: vacant_indicators_land, service: Vacant_Indicators_Land}
   - {name: zoning_basedistricts, service: Zoning_BaseDistricts}
   - {name: zoning_overlays, service: Zoning_Overlays}
+  - {name: dor_parcel, service: DOR_Parcel}
+  - {name: land_use, service: Land_Use}
+  - {name: lhhp_lead_certifications, service: lhhp_lead_certifications}
+  - {name: li_building_footprints, service: LI_BUILDING_FOOTPRINTS}
+  - {name: ppr_tree_inventory, service: ppr_tree_inventory_2026}
