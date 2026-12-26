@@ -5,7 +5,8 @@ import { compressors } from "https://cdn.jsdelivr.net/npm/hyparquet-compressors@
 
 // Where the tables are published: the only setting. For a local run the page also accepts
 // ?base=<url>, for example ?base=/data/public/.
-const DATA_BASE_URL = "https://storage.googleapis.com/phl-data-commons/";
+// The HTTPS address of the Lake (data.phl.io): a page served over HTTPS can only read HTTPS.
+const DATA_BASE_URL = "https://storage.googleapis.com/data.phl.io/";
 
 const base = new URL(new URLSearchParams(location.search).get("base") || DATA_BASE_URL, location.href);
 const tableUrl = (id) => new URL(`public_safety/${id}/${id}.parquet`, base).href;
