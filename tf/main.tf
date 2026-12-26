@@ -31,6 +31,16 @@ module "dagster" {
   deployment_mode = "on-demand"
   ondemand_daemon = "sidecar"
 
+  # The code server's share of the instance. The module's default, 0.5 vCPU, loads the definitions
+  # in 14 to 23 seconds, and the startup probe gave up at about 22 seconds on four deploys in three
+  # days (the probe itself is fixed in the module). One vCPU halves the import time; the webserver
+  # and daemon keep the module's defaults.
+  consolidated_resources = {
+    webserver   = { cpu = "250m", memory = "512Mi" }
+    code_server = { cpu = "1", memory = "1Gi" }
+    daemon      = { cpu = "250m", memory = "512Mi" }
+  }
+
   state_bucket = {
     create = true
     prefix = "dagster"
