@@ -21,7 +21,7 @@ In scope:
 
 - The four spec files listed under Implements, each stating what must be true (rules), not how
   the code does it.
-- A one-line link from each rule a decision record shaped to that record.
+- Carrying over the README's one-line "Not X, because Y" notes beside the rules they explain.
 - `specs/principles.md`, only for project-wide stances the README already states decisively
   (candidates: "each source is one small file of ordinary Dagster code that anyone who has done
   the Dagster tutorial can read and fix"; "the system a table comes from is never part of a
@@ -62,17 +62,7 @@ Out of scope:
 1. Write each spec from the README section that covers it, checked against the merged pull
    requests and the code. State rules declaratively; leave file paths and function names out
    unless they are the contract (published paths are).
-2. Link each governed rule to its decision record in one line. Decisions:
-   [0001 state in a bucket](../specs/decisions/0001-dagster-state-in-a-bucket.md),
-   [0002 Cloud Scheduler](../specs/decisions/0002-schedules-fired-by-cloud-scheduler.md),
-   [0003 one service](../specs/decisions/0003-one-service-scaled-to-zero.md),
-   [0004 raw rows on disk](../specs/decisions/0004-duckdb-reads-raw-rows-from-local-disk.md),
-   [0005 domain mapping](../specs/decisions/0005-ui-hostname-is-a-domain-mapping-behind-iap.md),
-   [0006 yearly logs](../specs/decisions/0006-yearly-logs-keep-no-snapshots-and-never-shrink.md),
-   [0007 plain assets](../specs/decisions/0007-plain-assets-per-source.md),
-   [0008 by year or whole](../specs/decisions/0008-large-tables-load-by-year-or-whole.md).
-   Records 0001 to 0008 have `governs: []` because no spec existed when they were written, and
-   accepted records are frozen; the link runs from each spec to the record.
+2. Carry each "Not X, because Y" line in the README into the spec, beside its rule.
 3. Trim the README to what a reader needs to use the data and run the project, pointing to the
    specs for the rules. Keep the README's queries and how-to sections.
 4. Set up the spec drift auditor and run it once against the new specs.
@@ -81,7 +71,7 @@ Out of scope:
 
 - [ ] The four spec files exist and each rule in them matches the README, the pull requests and
       the code as of the commit the plan closes on.
-- [ ] Every rule that one of records 0001 to 0008 shaped links to that record in one line.
+- [ ] Every "Not X, because Y" line in the README sits beside its rule in a spec.
 - [ ] `.agents/skills/specops/scripts/specops decisions` reports no warnings.
 - [ ] The README points to `specs/` for the rules and no longer holds a second copy of them.
 - [ ] The spec drift auditor has run once, and each finding is fixed or filed as an issue.
@@ -91,8 +81,6 @@ Out of scope:
 
 - **README and code may disagree.** The README was written alongside the code but not checked
   against it by a tool. Each disagreement is a finding to file, not to settle silently.
-- **Reasons not recorded.** Several decision records say "reason not recorded". If a maintainer
-  can supply a reason, it goes in a new record that supersedes the old one, not as an edit.
 
 ## Notes
 

@@ -17,12 +17,11 @@ spec exists for an area, the README is the reference for it.
 ```
 specs/
 ├── README.md          this file
-└── decisions/         decision records: the options weighed for one choice, and why one won
-    └── NNNN-<slug>.md
+└── decisions/         decision records, when there are any: NNNN-<slug>.md
 ```
 
 The extraction plan adds the spec files themselves (architecture, the published layout,
-loading, deployment) next to `decisions/`.
+loading, deployment).
 
 ## Decision records
 
@@ -32,9 +31,9 @@ accepted, a record is frozen. A changed mind is a new record that supersedes the
 format and rules are in the skill's
 [decisions protocol](../.agents/skills/specops/references/decisions-protocol.md).
 
-Records 0001 to 0008 were written after the fact from the README and the pull requests. They
-contain only the reasoning those sources state, and say "reason not recorded" where they state
-none.
+A record is for substantial discussion or exploration that would land nowhere else. A choice
+with one rejected option and a short reason gets a line beside its rule instead: "Not X,
+because Y." There are no records yet; the README carries those lines until the specs exist.
 
 List and check the records:
 
