@@ -80,7 +80,7 @@ def test_the_entries_link_what_is_live_and_skip_the_rest(tmp_path):
 
 def test_the_dbt_yaml_maps_every_published_table_to_a_page_or_none():
     models = catalog_resources.published_models()
-    assert len(models) == 76
+    assert len(models) == 78
     assert {m["model"] for m in models if m["id"] == "bike_network"} == {"stg_phila__bike_network"}
 
 
