@@ -400,8 +400,9 @@ partition also takes every earlier date), and `changed: <column>` when a column 
 was last edited. It gets its own partitions, job, nightly schedule and shrink check, as described
 at the top of `lib/carto.py`, and `scripts/new_collection.py` gives its staging model the `year`
 column it is published by; its published id must be its name. A large table that holds the current
-state of each record (OPA properties, business licenses) is not a log: no date keeps a row in one
-year, so it is loaded whole.
+state of each record (OPA properties, business licenses) is not a log, and is loaded whole. Not by
+year, because its records change in place and no date keeps a row in one year, so splitting by year
+would miss edits.
 
 ## Layout
 
