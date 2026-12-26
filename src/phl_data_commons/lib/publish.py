@@ -85,9 +85,17 @@ PUBLISHERS = {
     "septa": {"name": "Southeastern Pennsylvania Transportation Authority (SEPTA)", "url": "https://www.septa.org/"},
     "indego": {"name": "Indego", "url": "https://www.rideindego.com/"},
 }
-# Who keeps this copy: the last provider of every collection.
+# Who keeps this copy: the last provider of every collection. The url stays the repository's until
+# it moves to the opendataphilly organization.
+AFFILIATION = "an OpenDataPhilly project (https://opendataphilly.org/), built by Code for Philly volunteers"
 HOST = {"name": "Philly Data Commons", "roles": ["processor", "host"],
+        "description": f"Philly Data Commons, {AFFILIATION}.",
         "url": "https://github.com/CodeForPhilly/phl-data-commons"}
+# What the root README.md and AGENTS.md say about raw/: public, but not a published table.
+RAW_NOTE = ("`raw/` holds the rows as each source returned them, before cleaning, so anyone can check a published "
+            "table against what the source sent. It is public but unsupported: its paths, file names, columns and "
+            "format may change, and tables may disappear from it, without notice. Build on the published tables "
+            "instead.")
 PUBLIC_HTTPS = "https://storage.googleapis.com/data.phl.io"  # where the files are read, for README examples
 
 
@@ -452,7 +460,7 @@ def _readme(item: Item, doc: dict, https: str) -> str:
                 "and publishes this copy."), ""]
     if item.update_frequency:
         out += [f"Update frequency: {item.update_frequency}.", ""]
-    out += [f"Hosted by Philly Data Commons: {HOST['url']}", "",
+    out += [f"Hosted by Philly Data Commons, {AFFILIATION}: {HOST['url']}", "",
             "## License", "",
             (f"The data is shared under the terms {'its producer sets' if len(names) == 1 else 'its producers set'} "
             f"on {'the source page' if len(pages) == 1 else 'each source page'} above. No SPDX identifier fits, so the "
@@ -666,7 +674,8 @@ def write_catalog(store, title: str = "Philly Data Commons") -> str:
     cat = {
         "type": "Catalog", "stac_version": STAC_VERSION, "stac_extensions": [PORTOLAN], "id": "phl-data-commons",
         "title": title,
-        "description": "Philadelphia civic datasets as GeoParquet and PMTiles, versioned, with column descriptions.",
+        "description": ("Philadelphia civic datasets as GeoParquet and PMTiles, versioned, with column descriptions. "
+                        "Philly Data Commons is an OpenDataPhilly project."),
         **({"updated": updated} if updated else {}),
         "links": [{"rel": "root", "href": "./catalog.json", "type": "application/json", "title": title},
                   {"rel": "describedby", "href": "./README.md", "type": MARKDOWN, "title": "README"},
@@ -684,7 +693,7 @@ def write_catalog(store, title: str = "Philly Data Commons") -> str:
               "## Provenance", "",
               (f"Copies of data produced by {', '.join(producers)}, and tables built from those copies. Each "
               "collection's README.md names its producer and links its source page."), "",
-              f"Hosted by Philly Data Commons: {HOST['url']}", "",
+              f"Hosted by Philly Data Commons, {AFFILIATION}: {HOST['url']}", "",
               "## License", "",
               ("The data belongs to its producers and is shared under their terms, linked from each collection "
               "(`license: other`, with a `license` link to the source page)."), "",
@@ -694,7 +703,8 @@ def write_catalog(store, title: str = "Philly Data Commons") -> str:
     readme += ["## Read the data", "",
                (f"Every file is public at {https}/ and answers HTTP range requests. The dbt docs page, "
                f"{https}/docs/index.html, describes every table, its columns, its SQL and its lineage."), "",
-               "```sql", f"select * from '{https}/<topic>/<id>/<id>.parquet';", "```", ""]
+               "```sql", f"select * from '{https}/<topic>/<id>/<id>.parquet';", "```", "",
+               "## Raw rows", "", RAW_NOTE, ""]
     agents = [f"# {title}: notes for agents", "",
               ("- Start at `catalog.json` (STAC 1.1, Portolan profile v0.3.0). Each `child` link is a collection's "
               "`collection.json`; each collection folder has its own README.md and AGENTS.md."),
@@ -705,6 +715,7 @@ def write_catalog(store, title: str = "Philly Data Commons") -> str:
               ("- `snapshots/snapshot_date=<YYYY-MM-DD>/` folders keep each extract whose rows changed; a table "
               "published by year has `year=<YYYY>/` folders instead."),
               "- Column descriptions: `table:columns` in each collection.json. SQL and lineage: `docs/index.html`.",
+              f"- {RAW_NOTE} Never cite or depend on a `raw/` path.",
               ""]
     _put_text(store, "README.md", "\n".join(readme))
     _put_text(store, "AGENTS.md", "\n".join(agents))

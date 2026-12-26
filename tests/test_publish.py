@@ -119,7 +119,10 @@ def test_catalog_links_every_collection(tmp_path, monkeypatch):
     assert cat["stac_extensions"] == [publish.PORTOLAN] and cat["updated"] == "2026-12-01T04:00:00Z"
     readme = (tmp_path / "public" / "README.md").read_text()
     assert readme.startswith("# Philly Data Commons") and "[Stops](./transportation/stops/README.md)" in readme
-    assert (tmp_path / "public" / "AGENTS.md").exists()
+    assert "an OpenDataPhilly project" in readme and "OpenDataPhilly project" in cat["description"]
+    assert "## Raw rows" in readme and "unsupported" in readme and "without notice" in readme
+    agents = (tmp_path / "public" / "AGENTS.md").read_text()
+    assert "`raw/`" in agents and "unsupported" in agents
 
 
 def test_spatial_files_are_geoparquet_1_1_with_a_bbox_covering(tmp_path, monkeypatch):
@@ -173,6 +176,8 @@ def test_collection_has_the_portolan_metadata_and_files(tmp_path, monkeypatch):
     assert publish.PORTOLAN in doc["stac_extensions"]
     assert [p["name"] for p in doc["providers"]] == [publish.PUBLISHERS["septa"]["name"], "Philly Data Commons"]
     assert doc["providers"][-1]["roles"][-1] == "host"
+    assert doc["providers"][-1]["description"].startswith("Philly Data Commons, an OpenDataPhilly project")
+    assert doc["providers"][-1]["url"] == "https://github.com/CodeForPhilly/phl-data-commons"  # until the repo moves
     rels = {link["rel"]: link["href"] for link in doc["links"]}
     assert rels["via"] == rels["license"] == "https://example.org/stops"
     assert rels["root"] == rels["parent"] == "../../catalog.json"
@@ -181,6 +186,7 @@ def test_collection_has_the_portolan_metadata_and_files(tmp_path, monkeypatch):
     assert all(a.get("description") for a in doc["assets"].values())
     readme = (folder / "README.md").read_text()
     assert readme.startswith("# Stops\n") and "## License" in readme and "## Provenance" in readme
+    assert "Hosted by Philly Data Commons, an OpenDataPhilly project" in readme
     assert "| `name` | string | Stop name. |" in readme
     # a second run with the same rows writes nothing: same collection, same README, same thumbnail
     before = {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
