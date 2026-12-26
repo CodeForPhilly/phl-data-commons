@@ -8,3 +8,9 @@ phl_data_commons:
       external_root: "{{ env_var('PDC_DATA_ROOT', '../data') }}/build"
       extensions: [spatial]
       threads: 1
+      settings:
+        # Explicit, because DuckDB's default (80% of the container's memory) leaves nothing for the
+        # files the run keeps in /tmp, which on Cloud Run is the same memory. One thread: the
+        # memory a model's query holds grows with threads, and the nightly run is not in a hurry.
+        memory_limit: "{{ env_var('PDC_DUCKDB_MEMORY_LIMIT', '1GB') }}"
+        threads: 1
