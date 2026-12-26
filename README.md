@@ -246,7 +246,7 @@ where snapshot_date = (select max(snapshot_date) from read_parquet(
 
 **Tables published by year** (shooting victims, crime incidents, L&I permits and violations, real
 estate transfers, 311 requests) are logs partitioned by
-year. A log is its own history, so they keep no dated snapshots, only one file per year:
+year, with one file per year. Not dated snapshots, because a log is its own history:
 
 ```sql
 select year, count(*) from read_parquet('gs://data.phl.io/public_safety/shooting_victims/*/*.parquet',
