@@ -1,27 +1,47 @@
 # Philly Data Commons
 
-Shared data pipelines for Philadelphia civic data, run by [Code for Philly](https://codeforphilly.org/).
+Philadelphia's public data, ready to query. Philly Data Commons is an
+[OpenDataPhilly](https://opendataphilly.org/) project, built by [Code for Philly](https://codeforphilly.org/)
+volunteers (see [Who runs this](#who-runs-this)).
 
-The goal is one place where civic projects can run, watch and share their data jobs:
+The goal is one place where civic projects can run, watch and share their data jobs. It has three
+parts:
 
-- a [Dagster](https://dagster.io/) deployment that projects can publish their own pipelines to
-- cloud-native copies of public data (GeoParquet, PMTiles) in object storage, versioned, with
-  [STAC](https://stacspec.org/) metadata
-- [dbt](https://www.getdbt.com/) models that clean those tables and join them into tables a
-  resident, reporter or organizer can use without GIS software
+- **Pipelines**: the engine. A [Dagster](https://dagster.io/) deployment that loads every source
+  each night, and that civic projects can publish their own pipelines to. Its operations screen
+  is `dagster.phl.io` (sign-in required).
+- **The Lake**: the published data, ready to query. One copy of each dataset as GeoParquet and
+  PMTiles, with a [STAC](https://stacspec.org/) catalog and dated history snapshots, at
+  `data.phl.io` (see [The Lake: where the files are](#the-lake-where-the-files-are)).
+- **Models**: [dbt](https://www.getdbt.com/) tables that clean the Lake's data and join it into
+  tables a resident, reporter or organizer can use without GIS software.
+
+Query the Lake from the [DuckDB](https://duckdb.org/) shell, with no account and no key:
+
+```sql
+select district_num, year, value
+from 'https://storage.googleapis.com/data.phl.io/indicators/district_year_indicators/district_year_indicators.parquet'
+where measure = 'shooting_victims' order by district_num, year;
+```
 
 Each source is one small file of ordinary Dagster code that anyone who has done the Dagster
 tutorial can read and fix. The work is done by [dlt](https://dlthub.com/) (landing rows), dbt
-(cleaning, joining and documenting) and Dagster (lineage, checks, schedules).
+(cleaning, joining and documenting) and Dagster (lineage, checks, schedules). To add a dataset,
+run the checks or report a problem, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Status
 
 Runs locally, and is deployed on Google Cloud Run (project `phl-data-commons`, region
-`us-east4`): Dagster scales to zero, and everything published lands in the public bucket
-`data.phl.io`, starting at <https://storage.googleapis.com/data.phl.io/catalog.json>
-(see [Where the files are](#where-the-files-are)).
+`us-east4`): Dagster scales to zero, and everything published lands in the Lake, the public
+bucket `data.phl.io`, starting at <https://storage.googleapis.com/data.phl.io/catalog.json>
+(see [The Lake: where the files are](#the-lake-where-the-files-are)).
 
-- 72 tables from three publishers load and publish end to end:
+The code defines 76 published collections. On 2026-12-26 the live catalog lists 26 of them: the
+rest are waiting on their first full nightly run since they were added. The launch plan,
+[`plans/opendataphilly-launch.md`](plans/opendataphilly-launch.md), says why and what gets them
+live.
+
+- 72 tables from three publishers load and publish end to end (in a local run):
   - **phila**, the City of Philadelphia: 44 ArcGIS layers (boundaries old and new: council
     districts of 1990, 2000, 2016 and 2024, political wards and divisions, census block groups,
     blocks and tracts of each vintage from 1990 to 2020, city limits, ZIP codes, police districts,
@@ -44,20 +64,21 @@ Runs locally, and is deployed on Google Cloud Run (project `phl-data-commons`, r
   [Philadelphia Gun Violence Dashboard](https://github.com/nickhand/philly-gun-violence-dashboard)
   frontend loads. [`examples/gun-violence-dashboard/`](examples/gun-violence-dashboard/) is a
   static page that draws them and does no counting of its own.
-- Every Open Data Philly listing this project set out to port is loaded; none is left waiting.
+- Every OpenDataPhilly listing this project set out to port is loaded; none is left waiting.
   The 46 tables added last publish their columns as they landed: most are described only by the
   generated "Not yet documented" stub, which `assert_no_stub_descriptions` reports as a warning,
   until someone writes what each column means.
 
 **SEPTA's terms were not machine-read.** SEPTA's license agreement, the terms every SEPTA table
-links, is a page that renders only with JavaScript, and the Open Data Philly catalog links it with
+links, is a page that renders only with JavaScript, and the OpenDataPhilly catalog links it with
 a typo (`wwww.septa.org`). Its text was not read when the tables were checked. Every SEPTA table
 shares the catalog listing, and so the terms, of the first one published,
 `septa_regional_rail_stations`.
 
 ## How it works
 
-Every table goes through three assets:
+Every table goes through three assets: Pipelines land its rows, Models clean them, and the
+publish step puts the result in the Lake.
 
 | Asset | Made by | Output |
 | --- | --- | --- |
@@ -68,9 +89,9 @@ Every table goes through three assets:
 Names start with the publisher (`phila` for the City, `septa`, `indego`), then the table; the
 system a table comes from (ArcGIS, Carto, a JSON feed) is never part of a name. dbt has one
 source per publisher (`source('phila', 'shooting_victims')`) and one staging model per table.
-Published collection ids and paths keep the names of the Open Data Philly listings.
+Published collection ids and paths keep the names of the OpenDataPhilly listings.
 
-`<public>` is `data/public/` locally and the bucket `gs://data.phl.io` when deployed.
+`<public>` is the Lake: `data/public/` locally and the bucket `gs://data.phl.io` when deployed.
 
 The layout follows the catalog this project ports (see [Credits](#credits)), with history kept
 as dated snapshots:
@@ -134,21 +155,26 @@ states a cadence (daily, weekly and so on) get a Dagster freshness policy.
   catalog and the docs page. An ArcGIS layer is refetched only when its `editingInfo.lastEditDate`
   changed since the last load. Publishing writes nothing for a file whose rows did not change.
 
-## Where the files are
+## The Lake: where the files are
 
-Everything published is in the public bucket `data.phl.io`, at two addresses for the same
-objects:
+Everything published is in the Lake, the public bucket `data.phl.io`, at two addresses for the
+same objects:
 
 | Address | Use |
 | --- | --- |
 | `https://storage.googleapis.com/data.phl.io/` | HTTPS: browsers, DuckDB-WASM, PMTiles viewers, anything on a secure page |
-| `http://data.phl.io/` | The bucket's own hostname (a CNAME to `c.storage.googleapis.com`). Plain HTTP only: serving it over HTTPS would need a load balancer, which this project does not run |
+| `http://data.phl.io/` | The bucket's own hostname (a CNAME to `c.storage.googleapis.com`). Plain HTTP only for now: serving it over HTTPS needs a load balancer or a proxy in front of the bucket, which the launch plan ([`plans/opendataphilly-launch.md`](plans/opendataphilly-launch.md), step 5) weighs. Until then, use the HTTPS address above |
 
 Both answer range requests from any origin (CORS allows `GET` and `HEAD` with `Range` and the
 conditional-request headers `If-Match`, `If-None-Match`, `If-Modified-Since`, `If-Unmodified-Since`), so a
 reader fetches only the bytes it needs. DuckDB can also list the bucket anonymously as
 `gs://data.phl.io/`. Every link inside the catalog is relative, so `catalog.json` works from
 either address.
+
+**Raw rows are public but unsupported.** The `raw/` folder holds the rows as each source returned
+them, before any cleaning, so anyone can check a published table against what the source sent.
+Nothing about `raw/` is a promise: its paths, file names, columns and format may change, and
+tables may disappear from it, without notice. Build on the published tables instead.
 
 Every published file is served with `Cache-Control: no-cache`, because any of them can be
 replaced at the same URL (a dated snapshot too, when the data changes twice in one day), and with
@@ -157,7 +183,23 @@ some from the new one after a publish. The publish step
 also corrects the header on files published before this, as a metadata update that rewrites no
 data.
 
-## Browse the tables
+### Links from the OpenDataPhilly catalog
+
+Each table's `source_page` in the dbt YAML is usually its OpenDataPhilly catalog page. The catalog
+is a JKAN site (one Markdown file per dataset, whose front matter lists its `resources`), so the
+Lake's links can be added to each page as ordinary resources:
+
+```bash
+uv run python scripts/catalog_resources.py                              # data/catalog-resources/<slug>.yaml
+uv run python scripts/catalog_resources.py --jkan <catalog repo checkout>   # also _datasets/<slug>.md, edited
+```
+
+It reads the live `catalog.json`, so only tables that are live get links: the current GeoParquet
+(or, for a table published by year, its file list), the PMTiles and the STAC `collection.json`. It
+replaces its own earlier entries (any whose URL contains `data.phl.io`) and leaves the rest of each
+page as it was. The output is git-ignored; submit the edited pages to the catalog's repository.
+
+## Models: browse the tables
 
 The dbt docs site is published as one page:
 <https://storage.googleapis.com/data.phl.io/docs/index.html> (also
@@ -246,7 +288,7 @@ queries cover most needs:
 
 ```sql
 create view h as select * from
-  'https://storage.googleapis.com/phl-data-commons/elections_politics/polling_places_history/polling_places_history.parquet';
+  'https://storage.googleapis.com/data.phl.io/elections_politics/polling_places_history/polling_places_history.parquet';
 
 -- current
 select * from h where valid_to is null;
@@ -266,7 +308,7 @@ write `dbt/models/history/<id>_history.sql` as one line, `{{ history('<id>', '<k
 `polling_places_history.yml` for its YAML (with `meta.published` and `snapshots: false`), and add
 the collection to the `snapshots` source in `dbt/models/history/_snapshots__sources.yml`.
 
-## Run it locally
+## Pipelines: run it locally
 
 You need [asdf](https://asdf-vm.com/) (or Python 3.12 and [uv](https://docs.astral.sh/uv/)).
 [tippecanoe](https://github.com/felt/tippecanoe) is optional; without it, PMTiles are skipped.
@@ -334,7 +376,7 @@ one Dagster asset that makes its request, shapes the rows a little, and lands th
    it joins the tables already published, and use `meta.expr` or `data_type` where a column needs
    converting.
 4. To publish it, add `meta.published` to the model: `id` (the file and folder name; use the
-   Open Data Philly listing's id when there is one), `topic`, `title`, `source_page`,
+   OpenDataPhilly listing's id when there is one), `topic`, `title`, `source_page`,
    `update_frequency`. Then `(cd dbt && uv run dbt parse --profiles-dir .)` and
    `uv run dg check defs`. A new publisher also needs its name and URL in `PUBLISHERS` in
    `lib/publish.py`: it is named as the producer of every table built from it. Add its
@@ -390,6 +432,7 @@ dbt/
   tests/                            the description checks
 scripts/new_collection.py           writes a staging model from a table's landed rows
 scripts/rewrite_snapshots_geoparquet_1_1.py   one-time, by hand: older snapshots to GeoParquet 1.1
+scripts/catalog_resources.py        the Lake's links as resources for the OpenDataPhilly catalog's pages
 examples/gun-violence-dashboard/    a static page drawn only from published marts
 Containerfile, deploy/              the three images and the Dagster instance for Cloud Run
 cloud_scheduler.py                  the deployment module's schedule kit, unchanged
@@ -397,7 +440,7 @@ tf/                                 OpenTofu for the deployment
 tests/                              pytest, with recorded responses in tests/fixtures
 ```
 
-## Deployment
+## Pipelines: deployment
 
 Dagster runs on Google Cloud Run through the public
 [terraform-google-dagster-cloud-run](https://github.com/JarvusInnovations/terraform-google-dagster-cloud-run)
@@ -450,9 +493,21 @@ module (v0.6.1), following its complete example and an earlier deployment of the
   After a change to a schedule, re-export `tf/schedules.auto.tfvars.json` from the code-server
   image (the CI check `check-dagster.yml` fails until it matches), then plan and apply.
 
+## Who runs this
+
+Philly Data Commons is an [OpenDataPhilly](https://opendataphilly.org/) project: OpenDataPhilly is
+the volunteer-run open data catalog for the Philadelphia region, and the Lake is where its
+datasets become ready to query. [Code for Philly](https://codeforphilly.org/) is a partner whose
+volunteers build it. Hosting (the Google Cloud project that runs Pipelines and serves the Lake) is
+currently provided by a volunteer's company.
+
+To report a problem with the data or the code, or to ask a question, open an issue in this
+repository: <https://github.com/CodeForPhilly/phl-data-commons/issues>. How to contribute is in
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Credits
 
-The Open Data Philly listings loaded here are ported from `tools/sources.json` in
+The OpenDataPhilly listings loaded here are ported from `tools/sources.json` in
 [rcheetham/ODP-Portolan](https://github.com/rcheetham/ODP-Portolan), licensed under the
 [Apache License 2.0](https://github.com/rcheetham/ODP-Portolan/blob/main/LICENSE). The
 published layout, version scheme and change detection follow that project's design. The data

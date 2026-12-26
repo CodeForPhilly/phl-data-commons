@@ -4,7 +4,7 @@ resource "google_artifact_registry_repository" "images" {
   location      = var.region
   repository_id = var.artifact_registry_repository
   format        = "DOCKER"
-  description   = "Dagster images for Philly Data Commons"
+  description   = "Dagster images for Philly Data Commons, an OpenDataPhilly project"
   labels        = var.labels
 
   cleanup_policy_dry_run = false

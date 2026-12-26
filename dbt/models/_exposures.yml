@@ -16,7 +16,7 @@ exposures:
       overlays the boundary layers below on its map. Source:
       https://github.com/themightychris/philly-gun-violence-dashboard (branch static-duckdb).
     owner:
-      name: Code for Philly
+      name: Philly Data Commons maintainers
     depends_on:
       - ref('philly_gun_violence_dashboard_shootings')
       - ref('philly_gun_violence_dashboard_stats')
@@ -39,7 +39,7 @@ exposures:
       files in the browser. It is behind a sign-in. The console can query any published table,
       so this exposure depends on every model with meta.published.
     owner:
-      name: Code for Philly
+      name: Philly Data Commons maintainers
     depends_on:
       - ref('district_year_indicators')
       - ref('philly_gun_violence_dashboard_shootings')
