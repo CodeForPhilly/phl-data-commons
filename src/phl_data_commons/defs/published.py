@@ -14,9 +14,11 @@ import dagster as dg
 
 from phl_data_commons.components.staged_dbt import PUBLISHED
 from phl_data_commons.lib import config, publish
+from phl_data_commons.lib import work as built
 from phl_data_commons.lib.store import open_store
 
 CATALOG = dg.AssetKey(["published", "catalog"])
+MEMORY = {"pdc/memory": "table"}  # holds one table's files: one such step at a time (defs/schedules.py)
 
 
 def sources_of(p: dict, every: list[dict]) -> dict[str, str]:
@@ -41,14 +43,29 @@ def published_asset(model: dg.AssetKey, p: dict, sources: dict[str, str]) -> dg.
     )
     checks = [dg.AssetCheckSpec("no_null_geometries", asset=key, description="Every published row has a geometry.")]
 
-    @dg.multi_asset(name=f"publish_{p['id']}", specs=[spec], check_specs=checks if p["geometry"] else [])
-    def _publish():
+    @dg.multi_asset(name=f"publish_{p['id']}", specs=[spec], check_specs=checks if p["geometry"] else [], op_tags=MEMORY)
+    def _publish(context: dg.AssetExecutionContext):
+        work = built.Work(built.run_key(context))
+        name = built.built_name(p["model"], p["by_year"])
+        build = work.fetch(name)
+        if build is None:  # the dbt step did not build the model (no rows landed yet): nothing to publish
+            context.log.warning(f"{p['model']} was not built in this run; nothing published for {p['id']}.")
+            yield dg.MaterializeResult(asset_key=key, metadata={"rows": 0, "version": "unchanged", "changed": "nothing",
+                                                                "published": f"nothing: {p['model']} was not built"})
+            if p["geometry"]:
+                yield dg.AssetCheckResult(asset_key=key, check_name="no_null_geometries", passed=True,
+                                          severity=dg.AssetCheckSeverity.WARN,
+                                          metadata={"rows_without_geometry": 0, "published": "nothing"})
+            return
         item = publish.Item(id=p["id"], title=p["title"], topic=p["topic"], description=p["description"],
                             columns=p["columns"], source_page=p.get("source_page"),
                             update_frequency=p.get("update_frequency"), spatial=p["geometry"],
                             yearly=p["by_year"], snapshots=p.get("snapshots"), sources=sources, model=p["model"])
-        build = config.build_root() / (p["model"] if p["by_year"] else f"{p['model']}.parquet")
-        res = publish.publish(item, build, open_store(config.public_url()))
+        try:
+            res = publish.publish(item, build, open_store(config.public_url()))
+        finally:
+            work.release(name)
+        work.discard(name)
         undescribed = [c for c, text in p["columns"].items() if not text]
         yield dg.MaterializeResult(asset_key=key, metadata={
             "rows": res.rows, "version": res.version or "unchanged",

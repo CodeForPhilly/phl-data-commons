@@ -41,6 +41,22 @@ def test_a_changed_count_is_due_and_an_unchanged_one_waits_a_week(monkeypatch):
         assert due(instance, monkeypatch, {**counts, "2025": 9}, NOW + timedelta(days=8)) == ["2024", "2025"]
 
 
+def test_a_year_with_a_run_queued_or_in_progress_is_not_asked_again(monkeypatch):
+    """Each night asks only for years with no run waiting, so a backlog never grows by re-asking."""
+    from dagster._core.test_utils import create_run_for_test
+
+    with dg.instance_for_test() as instance:
+        job = SCHEDULE.job_name
+        # (a queued run needs a remote origin to create; NOT_STARTED, the status before QUEUED, stands in for it)
+        create_run_for_test(instance, job_name=job, status=dg.DagsterRunStatus.NOT_STARTED, tags={"dagster/partition": "2024"})
+        create_run_for_test(instance, job_name=job, status=dg.DagsterRunStatus.STARTED, tags={"dagster/partition": "2025"})
+        create_run_for_test(instance, job_name=job, status=dg.DagsterRunStatus.FAILURE, tags={"dagster/partition": NO_DATE})
+        create_run_for_test(instance, job_name="refresh", status=dg.DagsterRunStatus.STARTED, tags={"dagster/partition": "2023"})
+        # 2024 and 2025 wait for their runs; a failed run, or another job's, does not hold a year back
+        assert due(instance, monkeypatch, {"2023": 1, "2024": 7, "2025": 9, NO_DATE: 1}) == ["2023", NO_DATE]
+    assert dg.DagsterRunStatus.QUEUED in carto.NOT_FINISHED
+
+
 def test_run_keys_are_per_year_and_day(monkeypatch):
     monkeypatch.setattr(carto, "counts_by_year", lambda config, t: {"2025": {"source_count": 9}})
     with dg.instance_for_test() as instance:
@@ -106,3 +122,25 @@ def test_a_year_edited_in_place_is_due_when_its_newest_change_moves(monkeypatch,
         path_counts["2024"]["source_changed"] = "2026-12-24"
         assert [r.partition_key for r in schedule(ctx)] == ["2024"]
 
+
+
+def test_the_refresh_ticks_through_the_night_but_asks_for_one_run():
+    """Every tick between 4:00 and 5:45 asks for the same run key, so Dagster launches one refresh;
+    the later ticks are there to wake the instance while that run waits in the queue."""
+    from zoneinfo import ZoneInfo
+
+    from phl_data_commons.defs.schedules import REFRESH_CRONS, nightly_refresh
+
+    assert nightly_refresh.cron_schedule == REFRESH_CRONS
+    ny = ZoneInfo("America/New_York")
+    keys = set()
+    with dg.instance_for_test() as instance:
+        for hour, minute in [(4, 0), (4, 15), (5, 45)]:
+            when = datetime(2026, 12, 27, hour, minute, tzinfo=ny)
+            ctx = dg.build_schedule_context(instance=instance, scheduled_execution_time=when)
+            keys.add(nightly_refresh.evaluate_tick(ctx).run_requests[0].run_key)
+    assert keys == {"refresh-2026-12-27"}
+
+
+def test_year_schedules_tick_again_until_4_45():
+    assert SCHEDULE.cron_schedule == carto.YEARS_CRONS == ["30,45 3 * * *", "*/15 4 * * *"]

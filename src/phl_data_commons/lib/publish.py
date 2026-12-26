@@ -54,7 +54,7 @@ from pathlib import Path
 import duckdb
 import pyarrow.parquet as pq
 
-from .config import NULL_YEAR
+from .config import NULL_YEAR, duckdb_memory_limit
 
 STAC_VERSION = "1.1.0"
 PORTOLAN = "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json"
@@ -143,6 +143,7 @@ class Result:
 
 def connect() -> duckdb.DuckDBPyConnection:
     con = duckdb.connect()
+    con.execute(f"set memory_limit = '{duckdb_memory_limit()}'")  # not 80% of the container: see config
     con.execute("install spatial")  # a no-op once DuckDB has cached the extension
     con.execute("load spatial")
     con.execute("set geometry_always_xy = true")  # GeoJSON and GDAL in longitude, latitude order
@@ -583,7 +584,8 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
                     assets[f"snapshot-{version}"] = {**meta, "href": f"./{snap_rel}", "roles": ["history"],
                                                     "title": f"{item.title}, as published {version}"}
                 res.changed.append(part)
-            sample = dst
+            sample = _columns(dst)
+            dst.unlink()  # put already: the run holds one year's file, not every year's
 
         data = [a for a in assets.values() if "data" in a.get("roles", [])]
         res.rows = sum(a.get("table:row_count", 0) for a in data)
@@ -623,7 +625,7 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
             a["description"] = _asset_description(item, key, a)
 
         res.version = version if res.changed else None
-        columns = _columns(sample) if sample else (doc or {}).get("table:columns", [])
+        columns = sample if sample is not None else (doc or {}).get("table:columns", [])
         collection = {
             "type": "Collection",
             "stac_version": STAC_VERSION,

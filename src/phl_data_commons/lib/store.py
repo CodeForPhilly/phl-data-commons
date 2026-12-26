@@ -81,10 +81,37 @@ class LocalStore:
         return False
 
     def list(self, prefix: str = "", suffix: str = "") -> list[str]:
+        """Files whose path starts with prefix, as object names in a bucket do: "a/rows" matches
+        a/rows/x and a/rows_2024/x."""
         base = self.root / prefix
-        if not base.exists():
+        top = base if base.is_dir() else base.parent
+        if not top.exists():
             return []
-        return sorted(str(p.relative_to(self.root)) for p in base.rglob(f"*{suffix}") if p.is_file())
+        found = (str(p.relative_to(self.root)) for p in ([top] if top.is_file() else top.rglob(f"*{suffix}")) if p.is_file())
+        return sorted(rel for rel in found if rel.startswith(prefix) and rel.endswith(suffix))
+
+    def sizes(self, prefix: str = "", suffix: str = "") -> dict[str, int]:
+        """rel -> size in bytes of every file under prefix."""
+        return {rel: (self.root / rel).stat().st_size for rel in self.list(prefix, suffix)}
+
+    def download_prefix(self, prefix: str, dest: Path, suffix: str = "") -> list[Path]:
+        """Copy every file under prefix to dest, keeping relative paths."""
+        out = []
+        for rel in self.list(prefix, suffix):
+            self.get_file(rel, dest / rel)
+            out.append(dest / rel)
+        return out
+
+    def delete_prefix(self, prefix: str) -> int:
+        """Delete every file under prefix. Returns how many."""
+        rels = self.list(prefix)
+        for rel in rels:
+            (self.root / rel).unlink()
+            for d in (self.root / rel).parents:  # and the folders it leaves empty, as a bucket has none
+                if d == self.root or any(d.iterdir()):
+                    break
+                d.rmdir()
+        return len(rels)
 
 
 class GcsStore:
@@ -138,6 +165,19 @@ class GcsStore:
         start = self._key(prefix) if prefix else (f"{self.prefix}/" if self.prefix else "")
         cut = len(self.prefix) + 1 if self.prefix else 0
         return sorted(b.name[cut:] for b in self.bucket.list_blobs(prefix=start) if b.name.endswith(suffix))
+
+    def sizes(self, prefix: str = "", suffix: str = "") -> dict[str, int]:
+        """rel -> size in bytes of every object under prefix."""
+        start = self._key(prefix) if prefix else (f"{self.prefix}/" if self.prefix else "")
+        cut = len(self.prefix) + 1 if self.prefix else 0
+        return {b.name[cut:]: b.size for b in self.bucket.list_blobs(prefix=start) if b.name.endswith(suffix)}
+
+    def delete_prefix(self, prefix: str) -> int:
+        """Delete every object under prefix. Returns how many."""
+        rels = self.list(prefix)
+        for rel in rels:
+            self.bucket.blob(self._key(rel)).delete()
+        return len(rels)
 
     def download_prefix(self, prefix: str, dest: Path, suffix: str = "") -> list[Path]:
         """Mirror every object under prefix to dest, keeping relative paths."""

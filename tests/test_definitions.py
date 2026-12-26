@@ -94,6 +94,8 @@ def test_schedules_and_jobs_keep_their_names():
     assert {s.name for s in repo.schedule_defs} == {"nightly_refresh"} | {f"nightly_{t}_years" for t in by_year}
     for s in repo.schedule_defs:
         assert s.default_status == dg.DefaultScheduleStatus.RUNNING
+    assert repo.get_job("refresh").tags.get("dagster/priority") == "10"  # ahead of the year loads in the queue
+    assert all("dagster/priority" not in repo.get_job(f"load_{t}_years").tags for t in by_year)
     refresh = repo.get_job("refresh").asset_layer.selected_asset_keys
     assert not {dg.AssetKey(["phila", t]) for t in by_year} & refresh
     assert dg.AssetKey(["phila", "opa_properties_public"]) in refresh  # loaded whole, nightly
