@@ -38,12 +38,12 @@ Runs locally, and is deployed on Google Cloud Run (project `phl-data-commons`, r
 bucket `data.phl.io`, starting at <https://storage.googleapis.com/data.phl.io/catalog.json>
 (see [The Lake: where the files are](#the-lake-where-the-files-are)).
 
-The code defines 76 published collections. On 2026-12-26 the live catalog lists 26 of them: the
+The code defines 78 published collections. On 2026-12-26 the live catalog lists 26 of them: the
 rest are waiting on their first full nightly run since they were added. The launch plan,
 [`plans/opendataphilly-launch.md`](plans/opendataphilly-launch.md), says why and what gets them
 live.
 
-- 72 tables from three publishers load and publish end to end (in a local run):
+- 74 tables from five publishers load and publish end to end (in a local run):
   - **phila**, the City of Philadelphia: 44 ArcGIS layers (boundaries old and new: council
     districts of 1990, 2000, 2016 and 2024, political wards and divisions, census block groups,
     blocks and tracts of each vintage from 1990 to 2020, city limits, ZIP codes, police districts,
@@ -58,6 +58,9 @@ live.
   - **septa**: stations of every mode, lines and routes, stops, the Regional Rail station summary,
     and average daily ridership by mode and by route
   - **indego**: bike share stations
+  - **share_food_program**: the food sites in the city on the Share Food Program's "Find a Food Site" map
+  - **sharing_excess**: the pop-up free food distributions in the city on Sharing Excess's public
+    calendar, one row per occurrence (a repeating event is expanded up to a year ahead)
 - One mart, `district_year_indicators`, counts shootings per council district and year, plus
   polling places, rail stations and kilometres of bike network per district.
 - Two marts back one civic project as it is: `philly_gun_violence_dashboard_shootings` and
@@ -340,6 +343,49 @@ dbt and publishes. Requests go out one page at a time (1,000 rows per page).
 
 Everything is written under `data/`, which git ignores. To put it elsewhere, set `PDC_DATA_ROOT`.
 
+Two sources use a key when one is set, and work without it (tests never see a key or reach either
+service):
+
+| Variable | Used by | Without it |
+| --- | --- | --- |
+| `PDC_AIS_KEY` | `sharing_excess/distribution_events`, which geocodes each event's location with the City's [Address Information System](https://github.com/CityOfPhiladelphia/ais) (AIS). Public requests share a reduced rolling rate limit per client IP; a key only raises it (ask CityGeo: ithelp@phila.gov, copying maps@phila.gov) | geocoding still runs, at one lookup every 1.1 seconds instead of every 0.25 |
+| `PDC_AIS_MAX_LOOKUPS` | the most AIS lookups one run makes (default 300) | |
+| `ANTHROPIC_API_KEY` | `share_food_program/food_sites`: reads each site's opening hours out of its free-text description with a Claude model (`lib/hours.py`) | the hours columns are empty; one log line says so; nothing is sent |
+| `PDC_EXTRACT_MODEL` | the model that reads them (default `claude-haiku-5-5`, the cheapest) | |
+| `PDC_EXTRACT_MAX_CALLS` | the most model calls one run makes (default 200) | |
+
+Each location is sent to AIS once, ever: the answers are kept beside the raw rows, in
+`raw/sharing_excess/distribution_events/geocodes/`, and read back on the next run (`cached` in
+`lib/land.py`), so only a location never seen before is looked up (about 80 on a first run, a few
+a week after). AIS's responses carry no rate-limit headers, so the pace above is set well under the
+limit; a 429 or 503 is waited out as its `Retry-After` says (or 5, 10, 20 seconds; at most 60),
+four tries in all. A location AIS cannot answer for is left out of the table, its rows without
+coordinates, and tried again on the next run; the asset still succeeds and its metadata counts
+lookups, cache hits, match types, failures and lookups over the cap. Delete that folder to look
+everything up again.
+
+The hours work the same way. A description can name a person or give a phone number or email, so it
+is held in memory and sent to the model only: it is never landed, cached, logged or published. The
+model must answer in a fixed shape with no free text (days, HH:MM times, weeks of the month and a few
+yes/no values), checked again in code, which also refuses any answer with something like an email or
+a phone number in it. The cache, `raw/share_food_program/food_sites/hours_cache/`, keeps only a
+sha256 of each description (with the prompt version, schema version and model) and the checked
+answer, so a description is read once; a new model or prompt reads them all again. Never set
+`ANTHROPIC_LOG=debug` for a run: the SDK would log the requests.
+
+To find the cheapest model that reads the hours well, run the comparison (it spends money, about one
+call per description per model; not run by CI or the schedule):
+
+```bash
+export ANTHROPIC_API_KEY=...       # or `ant auth login`
+uv run python scripts/compare_hours_models.py --models claude-haiku-5-5 claude-sonnet-5-5 claude-opus-5-5
+```
+
+It scores each model against the hand-labelled synthetic descriptions in
+`tests/fixtures/hours_labelled.json` and against the last model on today's descriptions, and prints
+checks passed, accuracy and agreement per field, tokens and cost. It writes only answers and metrics,
+under `$PDC_DATA_ROOT/hours-compare/`.
+
 Other commands:
 
 ```bash
@@ -412,6 +458,8 @@ would miss edits.
 src/phl_data_commons/
   definitions.py                    load_from_defs_folder: everything under defs/
   defs/indego/stations.py           one plain asset: Indego's station feed
+  defs/share_food_program/food_sites.py  one plain asset: the markers of a WordPress map (WP Go Maps)
+  defs/sharing_excess/distribution_events.py   one plain asset: a public Google Calendar, as iCalendar
   defs/phila/arcgis.py, arcgis_layers.yaml   the City's ArcGIS layers: one multi-asset over a list
   defs/phila/carto.py, carto_tables.yaml     the City's Carto tables: the same, for Carto, some loaded by year
   defs/septa/arcgis.py, arcgis_layers.yaml   SEPTA's ArcGIS layers, the same way
@@ -426,6 +474,7 @@ src/phl_data_commons/
   lib/publish.py                    snapshots, PMTiles, STAC, thumbnails, styles, README.md and AGENTS.md
   lib/store.py                      the public folder or bucket the publish step writes to
   lib/docs.py                       the dbt docs page, cleaned of local paths and run metadata
+  lib/hours.py                      opening hours read out of free text by a Claude model, checked and cached
 dbt/
   macros/stage.sql                  the body of every staging model
   models/staging/<publisher>/       stg_<publisher>__<table>.sql and .yml, and the publisher's source
@@ -434,6 +483,7 @@ dbt/
   models/overview.md                the first page of the docs site
   tests/                            the description checks
 scripts/new_collection.py           writes a staging model from a table's landed rows
+scripts/compare_hours_models.py     by hand, with a key: which model reads the food sites' hours well, and its cost
 scripts/rewrite_snapshots_geoparquet_1_1.py   one-time, by hand: older snapshots to GeoParquet 1.1
 scripts/catalog_resources.py        the Lake's links as resources for the OpenDataPhilly catalog's pages
 examples/gun-violence-dashboard/    a static page drawn only from published marts
@@ -464,6 +514,30 @@ module (v0.6.1), following its complete example and an earlier deployment of the
   cannot read Cloud Storage with Google credentials (only with HMAC keys, which this project does
   not create), so the dbt step first copies the raw rows and snapshots it needs to the run's own
   disk.
+- Keys reach the run workers from Secret Manager, never from tf or the images (so no key is in tf
+  state): create each secret once (the AIS key the same way, as `pdc-ais-key`), then grant it and
+  name its variable in the module call in `tf/main.tf` (`secret_grants` and
+  `run_worker_secret_env`), and apply:
+
+  ```bash
+  gcloud secrets create pdc-anthropic-api-key --replication-policy=automatic --project phl-data-commons
+  gcloud secrets versions add pdc-anthropic-api-key --data-file=- --project phl-data-commons   # paste, then Ctrl-D
+  ```
+
+  ```hcl
+  secret_grants = {
+    anthropic = { secret_id = "pdc-anthropic-api-key" }
+    ais       = { secret_id = "pdc-ais-key" }
+  }
+  run_worker_secret_env = {
+    ANTHROPIC_API_KEY = "pdc-anthropic-api-key"
+    PDC_AIS_KEY       = "pdc-ais-key"
+  }
+  ```
+
+  Only the run workers get the keys (the module's default for `secret_grants`). `PDC_EXTRACT_MODEL`
+  and `PDC_EXTRACT_MAX_CALLS` are plain settings: add them to `extra_env` to change the defaults.
+
 - The UI is at <https://dagster.phl.io>, a hostname behind Google sign-in: Identity-Aware Proxy
   on the Cloud Run service lets in the accounts of one Google Workspace domain and anyone in
   `iap_members` or `ui_members` (all set in the git-ignored `tf/terraform.tfvars`). Everyone else
