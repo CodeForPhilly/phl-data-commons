@@ -465,8 +465,8 @@ module (v0.6.1), following its complete example and an earlier deployment of the
   on the Cloud Run service lets in the accounts of one Google Workspace domain and anyone in
   `iap_members` or `ui_members` (all set in the git-ignored `tf/terraform.tfvars`). Everyone else
   gets Google's "You don't have access" page; the request never reaches Dagster. The hostname is
-  a Cloud Run domain mapping (no load balancer, no standing cost; Google marks domain mappings
-  preview). The first visit after a quiet spell starts the instance and takes a minute or two.
+  a Cloud Run domain mapping, which Google marks preview. Not a load balancer, because it has a
+  standing cost and a domain mapping has none. The first visit after a quiet spell starts the instance and takes a minute or two.
 
   Members in `ui_members` can also use a local proxy (it needs the gcloud component
   `cloud-run-proxy`):
