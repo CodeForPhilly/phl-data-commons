@@ -152,10 +152,18 @@ states a cadence (daily, weekly and so on) get a Dagster freshness policy.
   incidents, L&I permits and violations, real estate transfers, 311 requests), asks the source for
   its row count per year (and, where the table has a column saying when a row changed, its newest
   value) and reloads any year never loaded or whose numbers moved, plus the two newest years once
-  a week.
+  a week. It skips a year that already has a run queued or in progress, and ticks again every
+  quarter hour until 4:45.
 - `nightly_refresh` (4:00 am) runs the `refresh` job: every other source, dbt, publishing, the
   catalog and the docs page. An ArcGIS layer is refetched only when its `editingInfo.lastEditDate`
-  changed since the last load. Publishing writes nothing for a file whose rows did not change.
+  changed since the last load. Publishing writes nothing for a file whose rows did not change. It
+  goes ahead of the year loads in the run queue (`dagster/priority` 10) and ticks again every
+  quarter hour until 5:45, launching nothing new.
+
+The later ticks are there because runs start only while the on-demand instance is up: a tick wakes
+it while one of its schedule's runs waits in the queue. The rules, and how a refresh fits the run
+worker's memory (the dbt step builds in batches and parks what it built, one table's files at a
+time), are in [`specs/behaviors/nightly-runs.md`](specs/behaviors/nightly-runs.md).
 
 ## The Lake: where the files are
 
@@ -462,8 +470,10 @@ module (v0.6.1), following its complete example and an earlier deployment of the
   one's `raw/` copied in too (`gcloud storage rsync -r`). Rows land under
   `raw/<publisher>/<table>/`. DuckDB
   cannot read Cloud Storage with Google credentials (only with HMAC keys, which this project does
-  not create), so the dbt step first copies the raw rows and snapshots it needs to the run's own
-  disk.
+  not create), so the dbt step copies the raw rows and snapshots each batch needs to the run's
+  own disk, which on Cloud Run is memory, and removes them after the batch; built files wait in
+  `pdc-work/` in the deployment's logs bucket between the dbt step and publishing
+  ([`specs/behaviors/nightly-runs.md`](specs/behaviors/nightly-runs.md)).
 - The UI is at <https://dagster.phl.io>, a hostname behind Google sign-in: Identity-Aware Proxy
   on the Cloud Run service lets in the accounts of one Google Workspace domain and anyone in
   `iap_members` or `ui_members` (all set in the git-ignored `tf/terraform.tfvars`). Everyone else
