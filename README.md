@@ -25,9 +25,11 @@ where measure = 'shooting_victims' order by district_num, year;
 ```
 
 Each source is one small file of ordinary Dagster code that anyone who has done the Dagster
-tutorial can read and fix. The work is done by [dlt](https://dlthub.com/) (landing rows), dbt
-(cleaning, joining and documenting) and Dagster (lineage, checks, schedules). To add a dataset,
-run the checks or report a problem, see [CONTRIBUTING.md](CONTRIBUTING.md).
+tutorial can read and fix. Not a row of configuration read by one shared component (the design
+before PR 6), because a source's request and its dlt landing call should be in plain sight. The
+work is done by [dlt](https://dlthub.com/) (landing rows), dbt (cleaning, joining and documenting)
+and Dagster (lineage, checks, schedules). To add a dataset, run the checks or report a problem, see
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Status
 
