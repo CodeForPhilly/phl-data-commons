@@ -37,14 +37,14 @@ from a CDN.
 
 ## Run it
 
-Against the published bucket, serve this folder with any static server and open it:
+Against the Lake (the published files at `data.phl.io`), serve this folder with any static server and open it:
 
 ```bash
 cd examples/gun-violence-dashboard
 uv run python -m http.server 8000      # then open http://localhost:8000/
 ```
 
-Against files you built locally (see the repository README, "Run it locally"), serve the
+Against files you built locally (see the repository README, "Pipelines: run it locally"), serve the
 repository root, so the page and `data/public/` share an origin, and point the page at them with
 `?base=`:
 

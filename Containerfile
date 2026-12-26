@@ -63,19 +63,19 @@ ENV DAGSTER_HOME=/opt/dagster/dagster_home
 # would load the code in-process as a location named after the module, which the run launcher's
 # job_name_by_code_location does not know.
 FROM base AS webserver
-LABEL org.opencontainers.image.description="Philly Data Commons: Dagster webserver"
+LABEL org.opencontainers.image.description="Philly Data Commons, an OpenDataPhilly project: Dagster webserver"
 WORKDIR /opt/dagster/dagster_home
 EXPOSE 3000
 CMD ["dagster-webserver", "--host", "0.0.0.0", "--port", "3000"]
 
 
 FROM base AS daemon
-LABEL org.opencontainers.image.description="Philly Data Commons: Dagster daemon"
+LABEL org.opencontainers.image.description="Philly Data Commons, an OpenDataPhilly project: Dagster daemon"
 WORKDIR /opt/dagster/dagster_home
 CMD ["dagster-daemon", "run"]
 
 
 FROM base AS code-server
-LABEL org.opencontainers.image.description="Philly Data Commons: Dagster code server and run worker"
+LABEL org.opencontainers.image.description="Philly Data Commons, an OpenDataPhilly project: Dagster code server and run worker"
 EXPOSE 3030
 CMD ["dagster", "api", "grpc", "--host", "0.0.0.0", "--port", "3030", "--module-name", "phl_data_commons.definitions"]
