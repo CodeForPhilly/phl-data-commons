@@ -17,11 +17,14 @@ spec exists for an area, the README is the reference for it.
 ```
 specs/
 ├── README.md          this file
+├── behaviors/
+│   └── nightly-runs.md   the nightly runs' memory bound and their run queue
 └── decisions/         decision records, when there are any: NNNN-<slug>.md
 ```
 
-The extraction plan adds the spec files themselves (architecture, the published layout,
-loading, deployment).
+The extraction plan adds the other spec files (architecture, the published layout, loading,
+deployment). `behaviors/nightly-runs.md` came first, with the fix for the refresh that ran out of
+memory (`plans/refresh-memory.md`).
 
 ## Decision records
 
