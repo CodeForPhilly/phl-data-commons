@@ -15,6 +15,13 @@
       "source": "dbt-labs/dbt-agent-skills",
       "sourceType": "github"
     },
+    "specops": {
+      "commit": "553dbfbeae8962af58ff5bae26bba420e97c3a41",
+      "computedHash": "6e2e21b0f1d962258161609ecb226a9a986aab0169edd1d41fbd48ecd41a9e0a",
+      "skillPath": "skills/specops/SKILL.md",
+      "source": "JarvusInnovations/specops",
+      "sourceType": "github"
+    },
     "using-dbt-for-analytics-engineering": {
       "commit": "b8facde20b7a92c40ce3e6b86b71c4b92aa44040",
       "computedHash": "38a65cf843b61e5748f13f39e68d1e023f2353e4ae0be25268524d659a1b63ab",

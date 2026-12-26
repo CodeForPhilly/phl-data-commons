@@ -25,9 +25,11 @@ where measure = 'shooting_victims' order by district_num, year;
 ```
 
 Each source is one small file of ordinary Dagster code that anyone who has done the Dagster
-tutorial can read and fix. The work is done by [dlt](https://dlthub.com/) (landing rows), dbt
-(cleaning, joining and documenting) and Dagster (lineage, checks, schedules). To add a dataset,
-run the checks or report a problem, see [CONTRIBUTING.md](CONTRIBUTING.md).
+tutorial can read and fix. Not a row of configuration read by one shared component (the design
+before PR 6), because a source's request and its dlt landing call should be in plain sight. The
+work is done by [dlt](https://dlthub.com/) (landing rows), dbt (cleaning, joining and documenting)
+and Dagster (lineage, checks, schedules). To add a dataset, run the checks or report a problem, see
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Status
 
@@ -246,7 +248,7 @@ where snapshot_date = (select max(snapshot_date) from read_parquet(
 
 **Tables published by year** (shooting victims, crime incidents, L&I permits and violations, real
 estate transfers, 311 requests) are logs partitioned by
-year. A log is its own history, so they keep no dated snapshots, only one file per year:
+year, with one file per year. Not dated snapshots, because a log is its own history:
 
 ```sql
 select year, count(*) from read_parquet('gs://data.phl.io/public_safety/shooting_victims/*/*.parquet',
@@ -400,8 +402,9 @@ partition also takes every earlier date), and `changed: <column>` when a column 
 was last edited. It gets its own partitions, job, nightly schedule and shrink check, as described
 at the top of `lib/carto.py`, and `scripts/new_collection.py` gives its staging model the `year`
 column it is published by; its published id must be its name. A large table that holds the current
-state of each record (OPA properties, business licenses) is not a log: no date keeps a row in one
-year, so it is loaded whole.
+state of each record (OPA properties, business licenses) is not a log, and is loaded whole. Not by
+year, because its records change in place and no date keeps a row in one year, so splitting by year
+would miss edits.
 
 ## Layout
 
@@ -465,8 +468,8 @@ module (v0.6.1), following its complete example and an earlier deployment of the
   on the Cloud Run service lets in the accounts of one Google Workspace domain and anyone in
   `iap_members` or `ui_members` (all set in the git-ignored `tf/terraform.tfvars`). Everyone else
   gets Google's "You don't have access" page; the request never reaches Dagster. The hostname is
-  a Cloud Run domain mapping (no load balancer, no standing cost; Google marks domain mappings
-  preview). The first visit after a quiet spell starts the instance and takes a minute or two.
+  a Cloud Run domain mapping, which Google marks preview. Not a load balancer, because it has a
+  standing cost and a domain mapping has none. The first visit after a quiet spell starts the instance and takes a minute or two.
 
   Members in `ui_members` can also use a local proxy (it needs the gcloud component
   `cloud-run-proxy`):
