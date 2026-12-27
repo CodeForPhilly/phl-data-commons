@@ -63,15 +63,26 @@ the run, the catalog and the docs page with it.
 Runs wait in Dagster's queue (two at a time) and start only while the on-demand instance, which
 carries the daemon, is up. It scales to zero about 15 minutes after the last request.
 
-- **A year is asked for once.** A year schedule does not ask for a year that already has a run
-  queued or in progress, and its run key holds the year and the day, so the same night never asks
-  twice. A year not loaded yet is asked for again the next night only if no run for it is waiting.
+- **A year is asked for once while its run waits.** A year schedule does not ask for a year that
+  already has a run queued or in progress, nor for one whose last load still matches the source. A
+  year whose run failed has neither, so the schedule's next tick asks for it again. A year not loaded
+  yet is asked for again the next night only if no run for it is waiting.
+- **One refresh a night.** The night's first refresh tick launches the refresh, tagged
+  `pdc/refresh_day` with the night's date (Eastern); every later tick that night finds a refresh run
+  with that tag, in any status, and skips, naming it. A failed refresh is not launched again by the
+  later ticks: re-run it by hand. Not the run key alone, because Dagster dedupes a schedule's run key
+  only within one tick (a retried tick), not across the night's ticks: on the first night with the
+  extra ticks, each of the 8 launched a full refresh. Not a retry of a failed refresh by the later
+  ticks, because a refresh takes an hour or more and a failure that repeats would take the night's
+  queue with it. A refresh launched by hand has no `pdc/refresh_day` tag and does not stop the
+  night's.
 - **The refresh goes first.** The refresh job has `dagster/priority` 10; year loads have the
   default, 0.
 - **The schedules wake the instance while their runs wait.** Each schedule ticks again through the
   night (the year schedules every quarter hour to 4:45, the refresh every quarter hour to 5:45). A
-  later tick launches nothing new (the run keys are the night's), and the schedule tick wakes the
-  instance when one of the schedule's runs is still queued (`cloud_scheduler.py`). Not the module's
+  later tick launches nothing it has already launched that night (above), and the schedule tick
+  wakes the instance when one of the schedule's runs is still queued, even when the tick itself
+  skipped (`cloud_scheduler.py`). Not the module's
   `wake_schedules`, because they wake the instance whether anything waits or not, and the module's
   plan fails while the wake Job they need does not exist yet (its image is read from what runs).
 
