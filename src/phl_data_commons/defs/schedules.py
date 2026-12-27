@@ -16,9 +16,12 @@ refresh = dg.define_asset_job(
     tags={"dagster/priority": "10"},
     # The steps that hold a table's files in the run's memory (the dbt steps, the shrink checks and
     # each publish, tagged pdc/memory) run one at a time, so the run needs memory for one table, not
-    # several. The loads before them run two at a time.
+    # several. The loads before them run two at a time. Each step is forked from a server that has
+    # loaded the definitions once, not started afresh: with about 90 steps one at a time, loading
+    # them again took 13 seconds a step.
     config={"execution": {"config": {"multiprocess": {
-        "max_concurrent": 2, "tag_concurrency_limits": [{"key": "pdc/memory", "value": "table", "limit": 1}]}}}},
+        "max_concurrent": 2, "tag_concurrency_limits": [{"key": "pdc/memory", "value": "table", "limit": 1}],
+        "start_method": {"forkserver": {"preload_modules": ["phl_data_commons.definitions"]}}}}}},
 )
 
 # 4:00, after the nightly years schedules so it builds on new years, then a tick every quarter hour

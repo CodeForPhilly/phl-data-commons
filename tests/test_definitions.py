@@ -96,6 +96,10 @@ def test_schedules_and_jobs_keep_their_names():
         assert s.default_status == dg.DefaultScheduleStatus.RUNNING
     assert repo.get_job("refresh").tags.get("dagster/priority") == "10"  # ahead of the year loads in the queue
     assert all("dagster/priority" not in repo.get_job(f"load_{t}_years").tags for t in by_year)
+    execution = dg.validate_run_config(repo.get_job("refresh"), {})["execution"]["multi_or_in_process_executor"]
+    # memory-holding steps one at a time, forked from a server with the definitions loaded
+    assert execution["multiprocess"]["tag_concurrency_limits"] == [{"key": "pdc/memory", "value": "table", "limit": 1}]
+    assert "forkserver" in execution["multiprocess"]["start_method"]
     refresh = repo.get_job("refresh").asset_layer.selected_asset_keys
     assert not {dg.AssetKey(["phila", t]) for t in by_year} & refresh
     assert dg.AssetKey(["phila", "opa_properties_public"]) in refresh  # loaded whole, nightly
