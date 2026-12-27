@@ -76,7 +76,10 @@ module "dagster" {
     PDC_PUBLIC_URL = "gs://${google_storage_bucket.public.name}"
   }
 
-  run_timeout_seconds = 7200
+  # A ceiling, not a reservation. Three hours: the first refresh after the year tables landed
+  # measured about 70 min of build and publish (every year of 50 new tables, with vector tiles)
+  # after about 54 min of loads, over two hours; later nights skip unchanged years.
+  run_timeout_seconds = 10800
 
   deploy_identity = var.github_repository == null ? null : {
     repository       = var.github_repository
