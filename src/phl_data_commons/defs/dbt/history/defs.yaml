@@ -10,3 +10,4 @@ attributes:
     - build
   op:
     name: dbt_history
+    tags: {pdc/memory: table}

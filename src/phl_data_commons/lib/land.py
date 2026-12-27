@@ -20,6 +20,11 @@ from .config import data_root, public_url, raw_is_remote, raw_url
 
 NAMES = NamingConvention()  # dlt's own snake_case, so a column hint and its data agree
 
+# dlt keeps every loaded file in its pipelines folder unless told otherwise. That folder is under
+# $PDC_DATA_ROOT, which on Cloud Run is memory: a refresh that loads every table would hold a second
+# copy of all of them there. The rows are in the raw root once loaded; keep only the package metadata.
+dlt.config["load.delete_completed_jobs"] = True
+
 
 def pipeline(publisher: str, table: str, name: str = "") -> dlt.Pipeline:
     """The dlt pipeline that lands a table at <raw root>/<publisher>/<table>/. name: a pipeline
@@ -49,21 +54,39 @@ def feature_row(feature: dict, skip: frozenset[str] = frozenset()) -> dict:
     return row
 
 
+def raw_store():
+    from .store import open_store
+
+    return open_store(raw_url())
+
+
+def raw_sizes(raw_paths: list[str]) -> dict[str, int]:
+    """<publisher>/<table> -> bytes of its landed rows (0: nothing landed yet)."""
+    store = raw_store()
+    return {path: sum(store.sizes(f"{path}/rows", suffix=".parquet").values()) for path in raw_paths}
+
+
 def stage_raw(raw_paths: list[str]) -> int:
-    """Copy the raw rows of these tables (<publisher>/<table>) from the bucket to local disk for
-    dbt, replacing any older copy. A no-op when the raw root is already local. Returns the number
-    of files."""
+    """Copy the raw rows of these tables (<publisher>/<table>) from where dlt lands them to the folder
+    dbt reads, replacing any older copy. A no-op when that is the same folder. Returns the number of
+    files."""
     if not raw_is_remote():
         return 0
-    from .store import GcsStore
-
-    store = GcsStore(raw_url())
+    store = raw_store()
     local = data_root() / "raw"
     n = 0
     for path in raw_paths:
         shutil.rmtree(local / path, ignore_errors=True)
         n += len(store.download_prefix(f"{path}/rows", local, suffix=".parquet"))
     return n
+
+
+def unstage_raw(raw_paths: list[str]) -> None:
+    """Remove the copies stage_raw made, once dbt has built from them. A no-op when dbt reads the
+    landing folder itself."""
+    if raw_is_remote():
+        for path in raw_paths:
+            shutil.rmtree(data_root() / "raw" / path, ignore_errors=True)
 
 
 def stage_snapshots(ids: list[str]) -> int:

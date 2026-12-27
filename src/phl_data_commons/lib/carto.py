@@ -18,7 +18,8 @@ A table too large to reload whole each night is loaded by year. Its asset has on
 year from first_year to this year, and one for rows with no date (config.NULL_YEAR); each partition
 replaces only its own raw table, rows_<year>. A nightly schedule, nightly_<name>_years, asks the
 table for each year's row count (and newest `changed` value) and reloads the years never loaded or
-whose numbers moved, plus the two newest years once a week. Its staging model is published one file
+whose numbers moved, plus the two newest years once a week, but never a year that already has a run
+queued or in progress; it ticks again until 4:45 to wake the instance while its runs wait. Its staging model is published one file
 per year, and a blocking check, partitions_never_shrink, stops the publish step when a rebuilt year
 has fewer rows than the year already published. The published id is the table's name.
 
@@ -35,6 +36,7 @@ from dlt.sources.helpers import requests  # requests with retries; raises on an 
 
 from phl_data_commons.lib import config as settings
 from phl_data_commons.lib import publish
+from phl_data_commons.lib import work as built
 from phl_data_commons.lib.land import NAMES, feature_row, landed, pipeline
 from phl_data_commons.lib.store import open_store
 
@@ -42,6 +44,7 @@ TYPES = {"number": "double", "boolean": "bool"}  # any other: text (dates arrive
 SKIP = {"the_geom", "the_geom_webmercator", "gdb_geomattr_data"}  # Carto's internals; the shape lands as geometry
 NO_DATE = settings.NULL_YEAR  # the partition for rows without a date
 BY_YEAR = {"pdc/loads": "by_year"}  # the tag on every asset loaded by year; the refresh job leaves them out
+MEMORY = {"pdc/memory": "table"}  # a step that reads one table's built files (defs/schedules.py)
 
 
 def read(path: Path) -> tuple[dict, dict[str, dict]]:
@@ -111,6 +114,23 @@ def counts_by_year(config: dict, t: dict) -> dict[str, dict]:
     return out
 
 
+# 3:30, then a tick every quarter hour until 4:45: each asks only for years with no run in flight and
+# not asked for already today (the run key holds the day), so the later ticks usually launch nothing,
+# and they wake the instance while one of the schedule's runs still waits in the queue (runs start only
+# while the instance and its daemon are up; cloud_scheduler.py wakes it for a schedule whose run is
+# queued).
+YEARS_CRONS = ["30,45 3 * * *", "*/15 4 * * *"]
+
+NOT_FINISHED = [dg.DagsterRunStatus.QUEUED, dg.DagsterRunStatus.NOT_STARTED, dg.DagsterRunStatus.STARTING,
+                dg.DagsterRunStatus.STARTED, dg.DagsterRunStatus.CANCELING]
+
+
+def years_in_flight(instance: dg.DagsterInstance, job_name: str) -> set[str]:
+    """The years of a load job that already have a run queued or in progress."""
+    runs = instance.get_runs(filters=dg.RunsFilter(job_name=job_name, statuses=NOT_FINISHED))
+    return {r.tags["dagster/partition"] for r in runs if "dagster/partition" in r.tags}
+
+
 def by_year(publisher: str, config: dict, name: str, t: dict) -> dict:
     """The asset of a table loaded by year, its job and nightly schedule, and the blocking check on
     its staging model (once the staging model exists)."""
@@ -133,7 +153,7 @@ def by_year(publisher: str, config: dict, name: str, t: dict) -> dict:
 
     job = dg.define_asset_job(f"load_{name}_years", selection=[key])
 
-    @dg.schedule(name=f"nightly_{name}_years", job=job, cron_schedule="30 3 * * *",
+    @dg.schedule(name=f"nightly_{name}_years", job=job, cron_schedule=YEARS_CRONS,
                  execution_timezone="America/New_York", default_status=dg.DefaultScheduleStatus.RUNNING)
     def nightly(context: dg.ScheduleEvaluationContext):
         """Reload each year never loaded or whose row count (or newest `changed` value) moved, and the
@@ -141,9 +161,13 @@ def by_year(publisher: str, config: dict, name: str, t: dict) -> dict:
         now = context.scheduled_execution_time or datetime.now(UTC)
         counts = counts_by_year(config, t)
         newest = sorted(y for y in counts if y != NO_DATE)[-2:]
+        pending = years_in_flight(context.instance, job.name)
         for year, source in sorted(counts.items()):
             if year not in partitions.get_partition_keys():
                 context.log.warning(f"{name}: {source['source_count']} rows dated {year}, which has no partition yet")
+                continue
+            if year in pending:  # a run for it is already queued or running: asking again only lengthens the queue
+                context.log.info(f"{name}: {year} already has a run queued or in progress; not asked again")
                 continue
             records = context.instance.fetch_materializations(
                 dg.AssetRecordsFilter(asset_key=key, asset_partitions=[year]), limit=1).records
@@ -157,14 +181,22 @@ def by_year(publisher: str, config: dict, name: str, t: dict) -> dict:
     staging = f"stg_{publisher}__{name}"
     if (settings.DBT_DIR / "models" / "staging" / publisher / f"{staging}.sql").exists():
 
-        @dg.asset_check(asset=staging, name="partitions_never_shrink", blocking=True,
+        @dg.asset_check(asset=staging, name="partitions_never_shrink", blocking=True, op_tags=MEMORY,
                         description="No year built has fewer rows than the year already published.")
-        def never_shrink() -> dg.AssetCheckResult:
+        def never_shrink(context: dg.AssetCheckExecutionContext) -> dg.AssetCheckResult:
             store = open_store(settings.public_url())
             path = next((c for c in store.list(suffix=f"/{name}/collection.json") if c.count("/") == 2), None)
             text = store.read_text(path) if path else None
             published = publish.published_counts(json.loads(text) if text else None, name)
-            shrunk = publish.shrinkage(published, publish.built_counts(settings.build_root() / staging))
+            work = built.Work(built.run_key(context))
+            build = work.fetch(staging)  # parked by the dbt step when deployed; None: not built in this run
+            try:
+                counts = publish.built_counts(build) if build else {}
+            finally:
+                work.release(staging)
+            if build is None and not published:  # nothing landed, nothing published: nothing can shrink
+                return dg.AssetCheckResult(passed=True, metadata={"shrunk_years": "none", "built": False})
+            shrunk = publish.shrinkage(published, counts)
             return dg.AssetCheckResult(passed=not shrunk, description=publish.shrink_message(name, shrunk) if shrunk else None,
                                        metadata={"shrunk_years": ", ".join(shrunk) or "none"})
 

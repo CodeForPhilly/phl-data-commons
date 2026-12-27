@@ -11,3 +11,4 @@ attributes:
     - build
   op:
     name: dbt_build
+    tags: {pdc/memory: table}  # one step that holds a table's files at a time (defs/schedules.py)

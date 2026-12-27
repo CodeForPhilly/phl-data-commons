@@ -57,6 +57,10 @@ Out of scope:
   run's disk for DuckDB, the UI hostname behind Identity-Aware Proxy, the deploy workflow on
   `develop`, and OpenTofu applied by a person.
 
+`specs/behaviors/nightly-runs.md` already holds the nightly runs' memory bound and their run-queue
+rules (from `plans/refresh-memory.md`): link to it from `loading.md` and `deployment.md` rather than
+restating those rules.
+
 ## Approach
 
 1. Write each spec from the README section that covers it, checked against the merged pull

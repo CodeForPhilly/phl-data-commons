@@ -31,6 +31,16 @@ module "dagster" {
   deployment_mode = "on-demand"
   ondemand_daemon = "sidecar"
 
+  # The code server's share of the instance. The module's default, 0.5 vCPU, loads the definitions
+  # in 14 to 23 seconds, and the startup probe gave up at about 22 seconds on four deploys in three
+  # days (the probe itself is fixed in the module). One vCPU halves the import time; the webserver
+  # and daemon keep the module's defaults.
+  consolidated_resources = {
+    webserver   = { cpu = "250m", memory = "512Mi" }
+    code_server = { cpu = "1", memory = "1Gi" }
+    daemon      = { cpu = "250m", memory = "512Mi" }
+  }
+
   state_bucket = {
     create = true
     prefix = "dagster"
@@ -66,7 +76,10 @@ module "dagster" {
     PDC_PUBLIC_URL = "gs://${google_storage_bucket.public.name}"
   }
 
-  run_timeout_seconds = 7200
+  # A ceiling, not a reservation. Three hours: the first refresh after the year tables landed
+  # measured about 70 min of build and publish (every year of 50 new tables, with vector tiles)
+  # after about 54 min of loads, over two hours; later nights skip unchanged years.
+  run_timeout_seconds = 10800
 
   deploy_identity = var.github_repository == null ? null : {
     repository       = var.github_repository

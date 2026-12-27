@@ -40,7 +40,28 @@ def raw_url() -> str:
 
 
 def raw_is_remote() -> bool:
-    return raw_url().startswith("gs://")
+    """Whether dlt lands raw rows somewhere other than the folder dbt reads ($PDC_DATA_ROOT/raw): a
+    bucket when deployed (or another local folder), from which the dbt step copies what it needs."""
+    url = raw_url()
+    return url.startswith("gs://") or Path(url.removeprefix("file://")).resolve() != (data_root() / "raw").resolve()
+
+
+def work_url() -> str | None:
+    """Where a built file waits between the dbt step and the steps that read it (the shrink check,
+    publishing), so the run's memory holds one table at a time: PDC_WORK_URL, else a pdc-work/ folder
+    in the deployment's logs bucket (DAGSTER_LOGS_BUCKET, which the module sets and deletes after 30
+    days). None (no setting, no bucket): built files stay where dbt writes them, as on a laptop."""
+    if os.environ.get("PDC_WORK_URL"):
+        return os.environ["PDC_WORK_URL"]
+    bucket = os.environ.get("DAGSTER_LOGS_BUCKET")
+    return f"gs://{bucket}/pdc-work" if bucket else None
+
+
+def duckdb_memory_limit() -> str:
+    """The memory DuckDB may use in each process (dbt's and publishing's). Set explicitly: DuckDB's
+    default, 80% of the container's memory, leaves nothing for the files the run holds in /tmp, which
+    counts against the same limit on Cloud Run."""
+    return os.environ.get("PDC_DUCKDB_MEMORY_LIMIT", "1GB")
 
 
 def public_url() -> str:
