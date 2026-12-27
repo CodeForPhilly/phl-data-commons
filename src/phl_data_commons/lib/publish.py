@@ -137,9 +137,9 @@ class Result:
     changed: list[str] = field(default_factory=list)  # asset keys written this run ("" = current)
     unchanged: list[str] = field(default_factory=list)
     reformatted: list[str] = field(default_factory=list)  # same rows, rewritten in the current format
-    # spatial, with no geometry in any row (nothing could be located, a geocoder down): not published
-    # this run, and the file published before stays. GeoParquet's row-group statistics (the bbox
-    # covering column) need some geometry, and DuckDB reads such a column back as plain BLOB.
+    # spatial, with no geometry in any row of any part (nothing could be located, a geocoder down):
+    # not published this run, and the files published before stay. GeoParquet's row-group statistics
+    # (the bbox covering column) need some geometry.
     unlocated: list[str] = field(default_factory=list)
     version: str | None = None
     rows: int = 0
@@ -592,13 +592,17 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
 
     try:
         parts = _partitions(build) if item.yearly else {"": build}
+        if item.spatial:
+            for part, src in parts.items():
+                parts[part] = _with_geometry(con, src, work)
+            # No geometry in any part (a geocoder down): the table is not published this run. A part
+            # with none beside located ones (a year of undated, unlocated rows) publishes as usual.
+            if not any(con.execute(f"select count(geometry) from read_parquet('{src}')").fetchone()[0] for src in parts.values()):
+                res.unlocated = list(parts)
         for part, src in parts.items():
-            if item.spatial:
-                src = parts[part] = _with_geometry(con, src, work)
             key = f"{item.id}-{part}" if part else item.id
             current_rel = f"year={part}/{item.id}.parquet" if part else f"{item.id}.parquet"
-            if item.spatial and not con.execute(f"select count(geometry) from read_parquet('{src}')").fetchone()[0]:
-                res.unlocated.append(part)
+            if part in res.unlocated:
                 continue
             h = content_hash(con, src)
             cur = assets.get(key)
