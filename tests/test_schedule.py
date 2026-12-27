@@ -1,9 +1,10 @@
 """Which years of a table loaded by year (shooting victims) its nightly years schedule reloads (no
 network: the per-year counts are given directly)."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import dagster as dg
+import pytest
 
 from phl_data_commons.defs.phila.carto import phila_carto
 from phl_data_commons.lib import carto
@@ -124,22 +125,57 @@ def test_a_year_edited_in_place_is_due_when_its_newest_change_moves(monkeypatch,
 
 
 
-def test_the_refresh_ticks_through_the_night_but_asks_for_one_run():
-    """Every tick between 4:00 and 5:45 asks for the same run key, so Dagster launches one refresh;
-    the later ticks are there to wake the instance while that run waits in the queue."""
+# The refresh's ticks on one night (Eastern): 4:00, then every quarter hour to 5:45.
+NIGHT = [(4, 0), (4, 15), (4, 30), (4, 45), (5, 0), (5, 15), (5, 30), (5, 45)]
+
+
+def refresh_tick(instance, day: date, hour: int, minute: int):
     from zoneinfo import ZoneInfo
+
+    from phl_data_commons.defs.schedules import nightly_refresh
+
+    when = datetime(day.year, day.month, day.day, hour, minute, tzinfo=ZoneInfo("America/New_York"))
+    return nightly_refresh.evaluate_tick(dg.build_schedule_context(instance=instance, scheduled_execution_time=when))
+
+
+@pytest.mark.parametrize("status", [
+    # (a queued run needs a remote origin to create; NOT_STARTED, the status before QUEUED, stands in for it)
+    dg.DagsterRunStatus.NOT_STARTED, dg.DagsterRunStatus.STARTED, dg.DagsterRunStatus.SUCCESS,
+    dg.DagsterRunStatus.FAILURE])
+def test_the_refresh_ticks_through_the_night_but_launches_one_run(status):
+    """The first tick of the night asks for the refresh; once a run of it exists, in any status (a
+    failed one included: one launch a night), every later tick skips. Dagster dedupes a schedule's
+    run key only within one tick, so the same run key on every tick launched 8 refreshes a night."""
+    from dagster._core.test_utils import create_run_for_test
 
     from phl_data_commons.defs.schedules import REFRESH_CRONS, nightly_refresh
 
     assert nightly_refresh.cron_schedule == REFRESH_CRONS
-    ny = ZoneInfo("America/New_York")
-    keys = set()
+    night = date(2026, 12, 27)
     with dg.instance_for_test() as instance:
-        for hour, minute in [(4, 0), (4, 15), (5, 45)]:
-            when = datetime(2026, 12, 27, hour, minute, tzinfo=ny)
-            ctx = dg.build_schedule_context(instance=instance, scheduled_execution_time=when)
-            keys.add(nightly_refresh.evaluate_tick(ctx).run_requests[0].run_key)
-    assert keys == {"refresh-2026-12-27"}
+        [first] = refresh_tick(instance, night, *NIGHT[0]).run_requests
+        assert first.run_key == "refresh-2026-12-27" and first.tags["pdc/refresh_day"] == "2026-12-27"
+        run = create_run_for_test(instance, job_name="refresh", status=status, tags=first.tags)
+        for hour, minute in NIGHT[1:]:
+            later = refresh_tick(instance, night, hour, minute)
+            assert later.run_requests == [] and run.run_id in later.skip_message, (hour, minute)
+        # the next night asks again
+        [following] = refresh_tick(instance, date(2026, 12, 28), *NIGHT[0]).run_requests
+        assert following.tags["pdc/refresh_day"] == "2026-12-28"
+
+
+def test_a_refresh_launched_by_hand_does_not_stop_the_nights():
+    from dagster._core.test_utils import create_run_for_test
+
+    with dg.instance_for_test() as instance:
+        create_run_for_test(instance, job_name="refresh", status=dg.DagsterRunStatus.SUCCESS)
+        create_run_for_test(instance, job_name="refresh", status=dg.DagsterRunStatus.STARTED,
+                            tags={"dagster/priority": "10"})
+        # another job's run with the night's tag does not count either
+        create_run_for_test(instance, job_name="load_shooting_victims_years", status=dg.DagsterRunStatus.STARTED,
+                            tags={"pdc/refresh_day": "2026-12-27"})
+        [request] = refresh_tick(instance, date(2026, 12, 27), 4, 15).run_requests
+        assert request.tags["pdc/refresh_day"] == "2026-12-27"
 
 
 def test_year_schedules_tick_again_until_4_45():
