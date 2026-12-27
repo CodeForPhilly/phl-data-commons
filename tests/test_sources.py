@@ -1,12 +1,18 @@
 """The loaders, against recorded responses (tests/fixtures): no request leaves the machine."""
 
+import json
 import re
+from datetime import date
 
 import dagster as dg
 import duckdb
+import pytest
 import responses
 
 from phl_data_commons.defs.phila import arcgis, carto
+from phl_data_commons.defs.share_food_program import food_sites
+from phl_data_commons.defs.sharing_excess import distribution_events
+from phl_data_commons.lib.land import cached
 from tests.conftest import FIXTURES, fixture
 
 
@@ -105,3 +111,160 @@ def test_an_arcgis_layer_is_refetched_when_its_rows_are_gone(data_root, instance
         shutil.rmtree(data_root / "raw" / "septa" / "regional_rail_stations" / "rows")
         assert dg.materialize([septa.septa_arcgis], selection=[key], instance=instance).success
         assert query.call_count == 2
+
+
+def test_share_food_program_lands_approved_markers_in_the_city_without_free_text(data_root, instance):
+    with responses.RequestsMock() as rsps:
+        rsps.add(responses.GET, food_sites.URL, body=(FIXTURES / "share_food_program_features.json").read_text())
+        result = dg.materialize([food_sites.food_sites], instance=instance)
+    assert result.success
+    [mat] = result.get_asset_materialization_events()
+    assert mat.materialization.metadata["rows"].value == 2  # the last marker is not approved
+    assert mat.materialization.metadata["outside_philadelphia"].value == 1  # Norristown
+    rows = duckdb.sql(f"select * from '{data_root}/raw/share_food_program/food_sites/rows/*.parquet' order by id")
+    assert "description" not in rows.columns  # free text that can name a person
+    first, second = (dict(zip(rows.columns, r, strict=True)) for r in rows.fetchall())
+    assert first["id"] == 85 and first["open_days"] == "Wednesday, Saturday" and first["category_ids"] == "5,8"
+    assert first["service_area"] == "City of Philadelphia" and first["visit_frequency"] == "Once per distribution"
+    assert isinstance(first["lat"], float) and isinstance(first["lng"], float)
+    # an address with no city or state, kept because its marker is inside the City's extent
+    assert second["address"] == "320 Arch Street" and second["service_area"] is None
+    assert second["title"].startswith("Friends Pantry & Community Fridge")
+    assert second["open_days"] == "Wednesday, Thursday, Friday, Saturday, Sunday"
+    assert first["hours"] is None and first["hours_outcome"] is None  # no ANTHROPIC_API_KEY: not read
+
+
+def test_sharing_excess_expands_repeating_events_into_occurrences():
+    rows = distribution_events.occurrences((FIXTURES / "sharing_excess_calendar.ics").read_bytes(), date(2026, 12, 19))
+    assert all("description" not in r for r in rows)  # free text that has named volunteers
+    by_uid = {}
+    for r in rows:
+        by_uid.setdefault(r["uid"], []).append(r)
+    weekly = [(r["start_at"].isoformat(), r["summary"]) for r in by_uid["weekly0001@google.com"]]
+    assert weekly == [  # 12-19 is excluded (EXDATE); 12-12 was moved an hour later on its own
+        ("2026-12-05T17:00:00+00:00", "Carroll Park Pop-Up"),
+        ("2026-12-12T18:00:00+00:00", "Carroll Park Pop-Up (one hour later)"),
+        ("2026-12-26T17:00:00+00:00", "Carroll Park Pop-Up")]
+    assert {r["rrule"] for r in by_uid["weekly0001@google.com"]} == {"FREQ=WEEKLY;UNTIL=20261227T045959Z;BYDAY=SA"}
+    monthly = by_uid["monthly0001@google.com"]  # no end date: expanded up to a year after the load day
+    assert len(monthly) == 13 and monthly[-1]["start_at"].isoformat() == "2027-11-27T17:00:00+00:00"
+    assert monthly[5]["start_at"].isoformat() == "2027-04-24T16:00:00+00:00"  # 12 pm in Philadelphia, EDT
+    [single] = by_uid["single0001@google.com"]
+    assert single["rrule"] is None and single["location"].startswith("Malcolm X Memorial Park, 5200 Larchwood Ave")
+    [allday] = by_uid["allday0001@google.com"]
+    assert allday["all_day"] and allday["start_at"].isoformat() == "2027-01-01T05:00:00+00:00"
+
+
+def test_sharing_excess_lands_one_row_per_occurrence_in_philadelphia(data_root, instance, no_waiting):
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as rsps:
+        rsps.add(responses.GET, distribution_events.URL, body=(FIXTURES / "sharing_excess_calendar.ics").read_bytes())
+        rsps.add(responses.GET, PARK_URL, body=(FIXTURES / "ais_search.json").read_text())
+        rsps.add(responses.GET, re.compile(re.escape(distribution_events.AIS) + ".*"), status=500)  # AIS down for the rest
+        result = dg.materialize([distribution_events.distribution_events], instance=instance)
+    assert result.success  # a failed lookup leaves coordinates empty; the asset still succeeds
+    [mat] = result.get_asset_materialization_events()
+    meta = {k: v.value for k, v in mat.materialization.metadata.items()}
+    assert meta["outside_philadelphia"] == 2 and meta["no_location"] == 1  # Camden, and one with no location
+    assert meta["ais_lookups"] == 3 and meta["ais_failed"] == 2 and meta["rows_geocoded"] == 1
+    rows = duckdb.sql(f"select * from '{data_root}/raw/sharing_excess/distribution_events/rows/*.parquet'")
+    assert "description" not in rows.columns
+    [(n, distinct, philadelphia)] = duckdb.sql("select count(*), count(distinct (uid, start_at)), "
+                                               "count(*) filter (where location like '%Philadelphia, PA%') from rows").fetchall()
+    assert n == distinct == philadelphia and n >= 5  # the repeating event with no end grows with the load day
+    types = dict(duckdb.sql(f"select column_name, column_type from (describe select * from "
+                            f"'{data_root}/raw/sharing_excess/distribution_events/rows/*.parquet')").fetchall())
+    assert types["start_at"] == types["end_at"] == "TIMESTAMP WITH TIME ZONE"
+
+
+def test_ais_query_keeps_the_street_or_the_corner():
+    q = distribution_events.ais_query
+    assert q("Malcolm X Memorial Park, 5200 Larchwood Ave, Philadelphia, PA 19143, USA") == "5200 LARCHWOOD AVE"
+    assert q("South 52nd Street & Larchwood Avenue, S 52nd St & Larchwood Ave, Philadelphia, PA 19143, USA") == \
+        "S 52ND ST AND LARCHWOOD AVE"
+    assert q("Rittenhouse Square, Philadelphia, PA, USA") == "RITTENHOUSE SQUARE"
+
+
+def ais_calls(rsps):
+    return [c for c in rsps.calls if c.request.url.startswith(distribution_events.AIS)]
+
+
+def events_at(*locations):
+    return [{"location": loc} for loc in locations]
+
+
+PARK = "Malcolm X Memorial Park, 5200 Larchwood Ave, Philadelphia, PA 19143, USA"
+CORNER = "S 48th St & Florence Ave, Philadelphia, PA 19143, USA"
+PARK_URL = distribution_events.AIS + "5200%20LARCHWOOD%20AVE"
+CORNER_URL = distribution_events.AIS + "S%2048TH%20ST%20AND%20FLORENCE%20AVE"
+
+
+@pytest.fixture
+def no_waiting(monkeypatch):
+    waits = []
+    monkeypatch.setattr(distribution_events.clock, "sleep", waits.append)
+    return waits
+
+
+def test_geocoding_asks_ais_once_per_location_ever_without_a_key(data_root, no_waiting):
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as rsps:
+        rsps.add(responses.GET, PARK_URL, body=(FIXTURES / "ais_search.json").read_text())
+        rsps.add(responses.GET, CORNER_URL, status=404, json={"status": 404, "error": "Not Found"})
+        rows = events_at(PARK, PARK, CORNER)
+        counts = distribution_events.geocode(rows)
+        calls = ais_calls(rsps)
+        assert len(calls) == 2 and "Authorization" not in calls[0].request.headers
+        assert "phl-data-commons" in calls[0].request.headers["User-Agent"]
+    assert counts["ais_lookups"] == 2 and counts["ais_cache_hits"] == 0 and counts["ais_failed"] == 0
+    assert counts["ais_unmatched"] == 1 and json.loads(counts["ais_match_types"]) == {"exact": 1, "unmatched": 1}
+    assert no_waiting == [distribution_events.AIS_PAUSE]  # one pause, between the two lookups
+    assert rows[0] == {"location": PARK, "lat": 39.9531, "lng": -75.2271, "geocode_match": "exact"}
+    assert rows[2]["lat"] is None and rows[2]["geocode_match"] == "unmatched"
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as rsps:  # next run: from the lookup table
+        again = events_at(PARK, CORNER)
+        counts = distribution_events.geocode(again)
+        assert ais_calls(rsps) == [] and again[0]["lng"] == -75.2271
+    assert counts["ais_lookups"] == 0 and counts["ais_cache_hits"] == 2
+    assert {c["query"] for c in cached("sharing_excess", "distribution_events", "geocodes")} == \
+        {"5200 LARCHWOOD AVE", "S 48TH ST AND FLORENCE AVE"}
+
+
+def test_a_key_only_raises_the_pace_and_stays_out_of_the_url(data_root, no_waiting, monkeypatch):
+    monkeypatch.setenv("PDC_AIS_KEY", "test-key")
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as rsps:
+        rsps.add(responses.GET, PARK_URL, body=(FIXTURES / "ais_search.json").read_text())
+        rsps.add(responses.GET, CORNER_URL, status=404, json={})
+        distribution_events.geocode(events_at(PARK, CORNER))
+        calls = ais_calls(rsps)
+    assert calls[0].request.headers["Authorization"] == "Gatekeeper-Key test-key"
+    assert all("test-key" not in c.request.url for c in calls)
+    assert no_waiting == [distribution_events.AIS_PAUSE_WITH_KEY]
+
+
+def test_a_429_is_waited_out_as_retry_after_says(data_root, no_waiting):
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as rsps:
+        rsps.add(responses.GET, PARK_URL, status=429, headers={"Retry-After": "7"})
+        rsps.add(responses.GET, PARK_URL, body=(FIXTURES / "ais_search.json").read_text())
+        rows = events_at(PARK)
+        counts = distribution_events.geocode(rows)
+        assert len(ais_calls(rsps)) == 2
+    assert no_waiting == [7.0] and counts["rate_limited"] == 1 and rows[0]["geocode_match"] == "exact"
+
+
+def test_a_lookup_that_keeps_failing_is_left_for_the_next_run(data_root, no_waiting):
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as rsps:
+        rsps.add(responses.GET, PARK_URL, status=503)  # no Retry-After: 5, 10, 20 seconds
+        rows = events_at(PARK)
+        counts = distribution_events.geocode(rows)
+        assert len(ais_calls(rsps)) == distribution_events.AIS_ATTEMPTS
+    assert no_waiting == [5.0, 10.0, 20.0] and counts["ais_failed"] == 1 and rows[0]["lat"] is None
+    assert cached("sharing_excess", "distribution_events", "geocodes") == []  # not kept: tried again next run
+
+
+def test_the_cap_stops_lookups(data_root, no_waiting, monkeypatch):
+    monkeypatch.setenv("PDC_AIS_MAX_LOOKUPS", "1")
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as rsps:
+        rsps.add(responses.GET, PARK_URL, body=(FIXTURES / "ais_search.json").read_text())
+        rsps.add(responses.GET, CORNER_URL, status=404, json={})
+        counts = distribution_events.geocode(events_at(PARK, CORNER))
+        assert len(ais_calls(rsps)) == 1
+    assert counts["ais_lookups"] == 1 and counts["ais_over_cap"] == 1

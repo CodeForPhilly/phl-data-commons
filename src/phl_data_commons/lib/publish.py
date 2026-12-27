@@ -85,6 +85,8 @@ PUBLISHERS = {
     "phila": {"name": "City of Philadelphia", "url": "https://www.phila.gov/"},
     "septa": {"name": "Southeastern Pennsylvania Transportation Authority (SEPTA)", "url": "https://www.septa.org/"},
     "indego": {"name": "Indego", "url": "https://www.rideindego.com/"},
+    "share_food_program": {"name": "Share Food Program", "url": "https://www.sharefoodprogram.org/"},
+    "sharing_excess": {"name": "Sharing Excess", "url": "https://www.sharingexcess.com/"},
 }
 # Who keeps this copy: the last provider of every collection. The url stays the repository's until
 # it moves to the opendataphilly organization.
@@ -135,6 +137,10 @@ class Result:
     changed: list[str] = field(default_factory=list)  # asset keys written this run ("" = current)
     unchanged: list[str] = field(default_factory=list)
     reformatted: list[str] = field(default_factory=list)  # same rows, rewritten in the current format
+    # spatial, with no geometry in any row of any part (nothing could be located, a geocoder down):
+    # not published this run, and the files published before stay. GeoParquet's row-group statistics
+    # (the bbox covering column) need some geometry.
+    unlocated: list[str] = field(default_factory=list)
     version: str | None = None
     rows: int = 0
     null_geometries: int = 0
@@ -586,11 +592,18 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
 
     try:
         parts = _partitions(build) if item.yearly else {"": build}
+        if item.spatial:
+            for part, src in parts.items():
+                parts[part] = _with_geometry(con, src, work)
+            # No geometry in any part (a geocoder down): the table is not published this run. A part
+            # with none beside located ones (a year of undated, unlocated rows) publishes as usual.
+            if not any(con.execute(f"select count(geometry) from read_parquet('{src}')").fetchone()[0] for src in parts.values()):
+                res.unlocated = list(parts)
         for part, src in parts.items():
-            if item.spatial:
-                src = parts[part] = _with_geometry(con, src, work)
             key = f"{item.id}-{part}" if part else item.id
             current_rel = f"year={part}/{item.id}.parquet" if part else f"{item.id}.parquet"
+            if part in res.unlocated:
+                continue
             h = content_hash(con, src)
             cur = assets.get(key)
             same_rows = bool(cur) and cur.get("pdc:content_hash") == h
@@ -629,6 +642,8 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
             dst.unlink()  # put already: the run holds one year's file, not every year's
 
         data = [a for a in assets.values() if "data" in a.get("roles", [])]
+        if not data:  # never published, and nothing to publish yet
+            return res
         res.rows = sum(a.get("table:row_count", 0) for a in data)
         res.null_geometries = sum(a.get("pdc:null_geometries", 0) for a in data)
 
@@ -637,6 +652,8 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
         years = sorted(p for p in parts if p != NULL_YEAR)
         newest = years[-1] if item.yearly and years else ""
         drawn = parts[newest] if newest or not item.yearly else None
+        if newest in res.unlocated:  # nothing to draw: tiles, style and thumbnail stay as published
+            drawn = None
         if (res.changed or res.reformatted) and item.spatial and drawn:
             tiles = _pmtiles(con, drawn, work / f"{item.id}.pmtiles", item.id)
             if tiles:

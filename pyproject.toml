@@ -3,6 +3,7 @@ name = "phl_data_commons"
 requires-python = ">=3.12,<3.13"
 version = "0.1.0"
 dependencies = [
+    "anthropic>=2.23.0",
     "dagster==1.13.33",
     "dagster-contrib-gcp>=0.0.10",
     "dagster-dbt==0.29.33",
@@ -12,8 +13,10 @@ dependencies = [
     "dbt-duckdb>=1.12.0",
     "dlt[duckdb,gs,parquet]>=1.33.0",
     "google-cloud-scheduler>=2.21.0",
+    "icalendar>=7.3.3",
     "pillow>=13.0.0",
     "pyyaml>=6.0.5",
+    "recurring-ical-events>=3.10.3",
 ]
 
 [dependency-groups]
