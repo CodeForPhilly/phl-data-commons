@@ -114,11 +114,12 @@ def counts_by_year(config: dict, t: dict) -> dict[str, dict]:
     return out
 
 
-# 3:30, then a tick every quarter hour until 4:45: each asks only for years with no run in flight and
-# not asked for already today (the run key holds the day), so the later ticks usually launch nothing,
-# and they wake the instance while one of the schedule's runs still waits in the queue (runs start only
-# while the instance and its daemon are up; cloud_scheduler.py wakes it for a schedule whose run is
-# queued).
+# 3:30, then a tick every quarter hour until 4:45: each asks only for years with no run in flight
+# whose last load no longer matches the source, so the later ticks usually launch nothing. Not the run
+# key, which holds the day: Dagster dedupes a schedule's run key only within one tick, so a year whose
+# run failed is asked for again at the next tick. The later ticks also wake the instance while one of
+# the schedule's runs still waits in the queue (runs start only while the instance and its daemon are
+# up; cloud_scheduler.py wakes it for a schedule whose run is queued).
 YEARS_CRONS = ["30,45 3 * * *", "*/15 4 * * *"]
 
 NOT_FINISHED = [dg.DagsterRunStatus.QUEUED, dg.DagsterRunStatus.NOT_STARTED, dg.DagsterRunStatus.STARTING,

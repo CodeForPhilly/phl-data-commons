@@ -158,7 +158,8 @@ states a cadence (daily, weekly and so on) get a Dagster freshness policy.
   catalog and the docs page. An ArcGIS layer is refetched only when its `editingInfo.lastEditDate`
   changed since the last load. Publishing writes nothing for a file whose rows did not change. It
   goes ahead of the year loads in the run queue (`dagster/priority` 10) and ticks again every
-  quarter hour until 5:45, launching nothing new.
+  quarter hour until 5:45. It launches one refresh a night: a later tick that finds the night's
+  refresh run (tagged `pdc/refresh_day`), in any status, failed included, skips.
 
 The later ticks are there because runs start only while the on-demand instance is up: a tick wakes
 it while one of its schedule's runs waits in the queue. The rules, and how a refresh fits the run

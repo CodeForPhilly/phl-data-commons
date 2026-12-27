@@ -25,15 +25,29 @@ refresh = dg.define_asset_job(
 )
 
 # 4:00, after the nightly years schedules so it builds on new years, then a tick every quarter hour
-# until 6:00 that launches nothing new (one run a day, by its run key) and wakes the instance while
-# that run still waits in the queue: runs start only while the instance and its daemon are up
-# (cloud_scheduler.py wakes it for a schedule whose run is queued).
+# to 5:45. The 4:00 tick launches the night's refresh; the later ticks find it and skip
+# (nightly_refresh). They are there to wake the instance while that run still waits in the queue:
+# runs start only while the instance and its daemon are up, and cloud_scheduler.py wakes it when one
+# of the schedule's runs is queued, even on a tick that skipped.
 REFRESH_CRONS = ["0 4 * * *", "15,30,45 4 * * *", "*/15 5 * * *"]
+
+# The night a scheduled refresh belongs to (its date, Eastern). A refresh launched by hand has none.
+REFRESH_DAY = "pdc/refresh_day"
 
 
 @dg.schedule(name="nightly_refresh", job=refresh, cron_schedule=REFRESH_CRONS, execution_timezone="America/New_York",
              default_status=dg.DefaultScheduleStatus.RUNNING)
 def nightly_refresh(context: dg.ScheduleEvaluationContext):
-    """One refresh a night: every tick of the night asks for the same run key."""
-    day = context.scheduled_execution_time.astimezone(ZoneInfo("America/New_York")).date()
-    return dg.RunRequest(run_key=f"refresh-{day.isoformat()}")
+    """One refresh a night: the night's first tick launches it, tagged with the night; every later
+    tick finds a refresh run with that tag, in any status, and skips.
+
+    Not the run key alone: Dagster dedupes a schedule's run key only within one tick (a retried tick),
+    not across ticks, so each tick asking for the same key launched a refresh of its own. A failed
+    refresh is not launched again by the later ticks (one launch a night; re-run it by hand), since
+    retrying an hour-long run that keeps failing would fill the night. A refresh launched by hand has
+    no tag, so it does not stop the night's."""
+    day = context.scheduled_execution_time.astimezone(ZoneInfo("America/New_York")).date().isoformat()
+    runs = context.instance.get_runs(filters=dg.RunsFilter(job_name=refresh.name, tags={REFRESH_DAY: day}), limit=1)
+    if runs:
+        return dg.SkipReason(f"the refresh for {day} was already launched: run {runs[0].run_id} ({runs[0].status.value})")
+    return dg.RunRequest(run_key=f"refresh-{day}", tags={REFRESH_DAY: day})
