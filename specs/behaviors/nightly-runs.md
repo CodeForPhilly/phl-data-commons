@@ -41,6 +41,10 @@ against the same limit as the processes.
   only in the raw root, not also in dlt's pipelines folder under `/tmp`.
 - **Publishing a table by year holds one year's file at a time.** Each year's file is put and then
   removed from the publish step's work folder before the next is written.
+- **Vector tiles are fed a chunk of rows at a time.** tippecanoe reads the rows as GeoJSON on its
+  standard input, 50,000 rows at a time, the same text in the same order as one file. Not one
+  GeoJSON file of the whole table, because it is several times the table's Parquet size (1.3 GB for
+  the OPA properties) and its folder is `/tmp`.
 - **One memory-holding step at a time.** In the refresh job, the steps that hold a table's files
   (tagged `pdc/memory: table`: the dbt steps, the shrink checks, the publishes) run one at a time; at
   most two steps of any kind run at once.

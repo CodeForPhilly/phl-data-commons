@@ -186,3 +186,31 @@ def test_a_table_not_built_publishes_nothing_and_the_catalog_still_runs(data_roo
     assert mats[("published", "crime_incidents")]["published"].value.startswith("nothing")
     assert ("published", "catalog") in mats
     assert not (data_root / "public" / "public_safety").exists()
+
+
+def test_every_step_that_holds_a_tables_files_is_tagged_to_run_alone():
+    from phl_data_commons.definitions import defs
+
+    repo = defs.get_repository_def()
+    plan = repo.get_job("refresh")
+    tagged = {n.name for n in plan.graph.node_dict.values() if n.definition.tags.get("pdc/memory") == "table"}
+    publishes = {n for n in plan.graph.node_dict if n.startswith("publish_")}
+    assert publishes and publishes <= tagged
+    assert {"dbt_build", "dbt_history"} <= tagged
+    assert {n for n in plan.graph.node_dict if n.endswith("partitions_never_shrink")} <= tagged
+    assert not {n for n in tagged if n.endswith(("_arcgis", "_carto"))}  # the loads are not held back
+
+
+def test_a_year_whose_geometries_are_all_null_still_publishes(tmp_path, monkeypatch):
+    """DuckDB writes such a year's file without its GeoParquet metadata (its geometry reads back as
+    bytes); publishing reads it as a geometry again instead of failing."""
+    monkeypatch.setattr(publish.shutil, "which", lambda _: None)
+    con = publish.connect()
+    b = tmp_path / "build" / "stg_stops"
+    build(con, b / "year=2024" / "data_0.parquet", [(1, "a", -75.16)])
+    null_year = b / f"year={config.NULL_YEAR}" / "data_0.parquet"
+    null_year.parent.mkdir(parents=True)
+    con.execute(f"copy (select 2::bigint as id, 'b' as name, null::geometry as geometry) to '{null_year}' (format parquet)")
+    assert con.execute(f"select column_type from (describe select geometry from '{null_year}')").fetchall() == [("BLOB",)]
+    res = publish.publish(item(yearly=True), b, LocalStore(tmp_path / "public"), now=DAY1)
+    assert sorted(res.changed) == sorted(["2024", config.NULL_YEAR]) and res.null_geometries == 1

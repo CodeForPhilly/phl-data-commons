@@ -77,6 +77,7 @@ BBOX_DESCRIPTION = ("Added by Philly Data Commons: the bounding box of the row's
                     "longitude and latitude), the GeoParquet 1.1 covering column readers use to skip row groups.")
 # The extent STAC requires for a table with no geometry: the City of Philadelphia.
 PHILADELPHIA_BBOX = [-75.2803, 39.8670, -74.9557, 40.1379]
+PMTILES_CHUNK = 50_000  # rows of GeoJSON handed to tippecanoe at a time
 COLOR = "#1f6feb"  # the default style's one color, also used for the thumbnail
 
 # Who produced each publisher's data (the first part of a staging model's name, stg_<publisher>__).
@@ -175,6 +176,21 @@ def geometry_types(con, path: Path) -> list[str]:
     rows = con.execute(f"select distinct ST_GeometryType(geometry)::varchar, ST_HasZ(geometry) from read_parquet('{path}') "
                        "where geometry is not null").fetchall()
     return sorted(GEOMETRY_TYPES[t] + (" Z" if z else "") for t, z in rows)
+
+
+def _with_geometry(con, src: Path, work: Path) -> Path:
+    """src, or a copy of it whose geometry is a GEOMETRY again. DuckDB writes a file whose geometries
+    are all null (a year with one undated, unlocated row) without its GeoParquet metadata, so its
+    geometry reads back as plain WKB bytes."""
+    kind = con.execute(f"select column_type from (describe select geometry from read_parquet('{src}'))").fetchone()[0]
+    if kind.upper().startswith("GEOMETRY"):
+        return src
+    out = work / "typed" / src.parent.name / src.name
+    out.parent.mkdir(parents=True, exist_ok=True)
+    table = pq.read_table(src)  # every geometry is null here, so the file is a few rows at most
+    geo = {"version": "1.1.0", "primary_column": "geometry", "columns": {"geometry": {"encoding": "WKB", "geometry_types": []}}}
+    pq.write_table(table.replace_schema_metadata({**(table.schema.metadata or {}), b"geo": json.dumps(geo).encode()}), out)
+    return out
 
 
 def _write(con, src: Path, dst: Path, spatial: bool) -> None:
@@ -287,18 +303,34 @@ def _style(item: Item, types: list[str]) -> dict:
             "sources": {"data": {"type": "vector", "url": f"../{item.id}.pmtiles"}}, "layers": layers}
 
 
-def _pmtiles(con, src: Path, dst: Path, layer: str) -> str | None:
-    """Vector tiles through tippecanoe; skipped (None) when tippecanoe is not installed."""
+def _pmtiles(con, src: Path, dst: Path, layer: str, chunk: int = PMTILES_CHUNK) -> str | None:
+    """Vector tiles through tippecanoe; skipped (None) when tippecanoe is not installed.
+
+    tippecanoe reads the rows as GeoJSON text on its standard input, written a chunk of rows at a
+    time: the whole table as GeoJSON is several times its Parquet size (1.3 GB for the OPA
+    properties), and on Cloud Run the temp folder that would hold it is memory. GeoJSONSeq has no
+    header or footer, so the chunks in order are the same text as one file."""
     exe = shutil.which("tippecanoe")
     if exe is None:
         return None
+    rows = con.execute(f"select count(*) from read_parquet('{src}') where geometry is not null").fetchone()[0]
     with tempfile.TemporaryDirectory() as tmp:
-        seq = Path(tmp) / f"{layer}.geojsonseq"
-        con.execute(f"copy (select columns(lambda c: c != '{BBOX}') from read_parquet('{src}') where geometry is not null) "
-                    f"to '{seq}' (format gdal, driver 'GeoJSONSeq')")
         out = Path(tmp) / f"{layer}.pmtiles"
-        subprocess.run([exe, "-q", "-f", "-zg", "--drop-densest-as-needed", "--extend-zooms-if-still-dropping",
-                        "-l", layer, "-o", str(out), str(seq)], check=True, capture_output=True)
+        proc = subprocess.Popen([exe, "-q", "-f", "-zg", "--drop-densest-as-needed", "--extend-zooms-if-still-dropping",
+                                 "-l", layer, "-o", str(out)], stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            for offset in range(0, rows, chunk):
+                seq = Path(tmp) / "chunk.geojsonseq"
+                con.execute(f"copy (select columns(lambda c: c != '{BBOX}') from read_parquet('{src}') where geometry is not null "
+                            f"limit {chunk} offset {offset}) to '{seq}' (format gdal, driver 'GeoJSONSeq')")
+                with open(seq, "rb") as f:
+                    shutil.copyfileobj(f, proc.stdin)
+                seq.unlink()
+        finally:
+            proc.stdin.close()
+        err = proc.stderr.read()
+        if proc.wait() != 0:
+            raise subprocess.CalledProcessError(proc.returncode, exe, stderr=err)
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(out, dst)
     return str(dst)
@@ -323,6 +355,9 @@ def _described(columns: list[dict], docs: dict[str, str]) -> list[dict]:
 
 
 def _bbox(con, path: Path) -> list[float] | None:
+    kind = con.execute(f"select column_type from (describe select geometry from read_parquet('{path}'))").fetchone()[0]
+    if not kind.upper().startswith("GEOMETRY"):  # every geometry null: the file reads back as bytes, and has no extent
+        return None
     row = con.execute(f"select ST_XMin(e), ST_YMin(e), ST_XMax(e), ST_YMax(e) from "
                       f"(select ST_Extent_Agg(geometry) e from read_parquet('{path}'))").fetchone()
     return None if row[0] is None else [round(v, 7) for v in row]
@@ -548,6 +583,8 @@ def publish(item: Item, build: Path, store, now: datetime | None = None) -> Resu
     try:
         parts = _partitions(build) if item.yearly else {"": build}
         for part, src in parts.items():
+            if item.spatial:
+                src = parts[part] = _with_geometry(con, src, work)
             key = f"{item.id}-{part}" if part else item.id
             current_rel = f"year={part}/{item.id}.parquet" if part else f"{item.id}.parquet"
             h = content_hash(con, src)
