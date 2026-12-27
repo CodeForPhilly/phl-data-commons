@@ -316,21 +316,25 @@ def _pmtiles(con, src: Path, dst: Path, layer: str, chunk: int = PMTILES_CHUNK) 
     rows = con.execute(f"select count(*) from read_parquet('{src}') where geometry is not null").fetchone()[0]
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / f"{layer}.pmtiles"
-        proc = subprocess.Popen([exe, "-q", "-f", "-zg", "--drop-densest-as-needed", "--extend-zooms-if-still-dropping",
-                                 "-l", layer, "-o", str(out)], stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-        try:
-            for offset in range(0, rows, chunk):
-                seq = Path(tmp) / "chunk.geojsonseq"
-                con.execute(f"copy (select columns(lambda c: c != '{BBOX}') from read_parquet('{src}') where geometry is not null "
-                            f"limit {chunk} offset {offset}) to '{seq}' (format gdal, driver 'GeoJSONSeq')")
-                with open(seq, "rb") as f:
-                    shutil.copyfileobj(f, proc.stdin)
-                seq.unlink()
-        finally:
-            proc.stdin.close()
-        err = proc.stderr.read()
-        if proc.wait() != 0:
-            raise subprocess.CalledProcessError(proc.returncode, exe, stderr=err)
+        with open(Path(tmp) / "tippecanoe.log", "w+b") as log:  # a file, not a pipe: a full pipe would stall tippecanoe
+            proc = subprocess.Popen([exe, "-q", "-f", "-zg", "--drop-densest-as-needed", "--extend-zooms-if-still-dropping",
+                                     "-l", layer, "-o", str(out)], stdin=subprocess.PIPE, stderr=log)
+            try:
+                for offset in range(0, rows, chunk):
+                    seq = Path(tmp) / "chunk.geojsonseq"
+                    con.execute(f"copy (select columns(lambda c: c != '{BBOX}') from read_parquet('{src}') "
+                                f"where geometry is not null limit {chunk} offset {offset}) "
+                                f"to '{seq}' (format gdal, driver 'GeoJSONSeq')")
+                    with open(seq, "rb") as f:
+                        shutil.copyfileobj(f, proc.stdin)
+                    seq.unlink()
+            finally:
+                proc.stdin.close()
+            code = proc.wait()
+            log.seek(0)
+            err = log.read().decode(errors="replace")
+        if code != 0:
+            raise subprocess.CalledProcessError(code, exe, stderr=err)
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(out, dst)
     return str(dst)
