@@ -1,5 +1,6 @@
 ---
-status: in-progress
+status: done
+pr: 14
 depends: [refresh-memory]
 specs:
   - specs/behaviors/nightly-runs.md
@@ -41,8 +42,8 @@ year schedules' behaviour (only the comment that credited their run key).
 
 ## Validation
 
-- [ ] The test above fails on the code before the fix and passes after
-- [ ] `uv run ruff check`, `dbt parse`, `uv run pytest`, `uv run dg check defs` pass, locally and
+- [x] The test above fails on the code before the fix and passes after
+- [x] `uv run ruff check`, `dbt parse`, `uv run pytest`, `uv run dg check defs` pass, locally and
       in CI
 
 ## Notes
